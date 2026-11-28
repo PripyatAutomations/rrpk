@@ -150,7 +150,9 @@ for x in ${BUILD}; do
         echo "Refusing to install $source. Use --all for a synchronized client/server rebuild." >&2
         exit 1
     fi
-    if ! sudo apt-get install -y -- "${packages[@]}"; then
+    # Also enforce no removals inside APT itself, in case the available
+    # package set changes between the simulated and actual transaction.
+    if ! sudo apt-get install -y --no-remove -- "${packages[@]}"; then
         echo "Installation of $source returned an APT/dpkg error; inspect the package names above." >&2
         echo "Built packages remain in deb/. Check dpkg --audit before retrying." >&2
         exit 1
