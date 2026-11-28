@@ -131,6 +131,25 @@ for x in ${BUILD}; do
     printf '  %s\n' "${packages[@]}"
 
     echo "=== Installing $source ==="
+    # Shared SDK upgrades can make APT propose removing an installed
+    # application whose dependency range has not yet been rebuilt. A
+    # client-only build must never remove the server, or vice versa.
+    # Check the exact transaction before any package is installed.
+    simulation=$(LC_ALL=C apt-get --assume-no --simulate install -- "${packages[@]}") || {
+        echo "APT could not resolve the proposed $source installation; nothing installed for this component." >&2
+        exit 1
+    }
+    protected_regex=''
+    case "$RRPK_SCOPE" in
+        client) protected_regex='^Remv rustyrig-server([[:space:]]|$|-)' ;;
+        server) protected_regex='^Remv (rustyrig-client([[:space:]]|$|-)|gmatrix([[:space:]]|$))' ;;
+    esac
+    if [[ -n "$protected_regex" ]] &&
+       grep -E "$protected_regex" <<< "$simulation"; then
+        echo "ERROR: APT would remove installed packages from the opposite RustyRig side." >&2
+        echo "Refusing to install $source. Use --all for a synchronized client/server rebuild." >&2
+        exit 1
+    fi
     if ! sudo apt-get install -y -- "${packages[@]}"; then
         echo "Installation of $source returned an APT/dpkg error; inspect the package names above." >&2
         echo "Built packages remain in deb/. Check dpkg --audit before retrying." >&2
