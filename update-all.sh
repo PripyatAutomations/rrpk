@@ -1,8 +1,12 @@
 #!/bin/bash
 set -euo pipefail
 shopt -s nullglob
+cd "$(dirname "$0")"
 . .modules
+. .package-scope.sh
+rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$status"; }
 
+# Source trees are shared prerequisites for either package family.
 OLD_PWD=$(pwd)
 MY_SUM=$(sha256sum $0)
 git pull
