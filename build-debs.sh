@@ -4,6 +4,9 @@ shopt -s nullglob
 
 cd "$(dirname "$0")"
 . .modules
+. .package-scope.sh
+rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$status"; }
+echo "Debian package selection: $RRPK_SCOPE"
 
 mkdir -p deb
 
@@ -22,7 +25,7 @@ esac
 echo "Debian build parallelism: ${DEB_BUILD_OPTIONS} (RRPK_JOBS=$jobs)"
 
 
-./update-all.sh
+./update-all.sh "$@"
 
 # Do not spend time compiling when dpkg already has unfinished operations.
 audit=$(dpkg --audit)
@@ -70,6 +73,16 @@ for x in ${BUILD}; do
         sed -i "1s/([^)]*)/($version)/" "$changelog"
         [[ $(dpkg-parsechangelog -S Version) == "$version" ]]
         echo "Debian build version: $version (release: $base)"
+        if [[ "$x" == rustyrig-fw ]]; then
+            profile=$(rrpk_scope_profile)
+            if [[ -n "$profile" ]]; then
+                export DEB_BUILD_PROFILES="$profile"
+            else
+                unset DEB_BUILD_PROFILES
+            fi
+        else
+            unset DEB_BUILD_PROFILES
+        fi
         make deb
     )
 
@@ -98,6 +111,12 @@ for x in ${BUILD}; do
             exit 1
         }
 
+        package_name=$(dpkg-deb -f "src/$deb" Package)
+        if ! rrpk_scope_package "$package_name"; then
+            echo "ERROR: $source generated $package_name despite --$RRPK_SCOPE build selection." >&2
+            echo "Fix the Debian build profile rather than filtering unwanted packages after building." >&2
+            exit 1
+        fi
         mv -f -- "src/$deb" "deb/$deb"
         packages+=( "./deb/$deb" )
     done
