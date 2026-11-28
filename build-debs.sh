@@ -7,6 +7,21 @@ cd "$(dirname "$0")"
 
 mkdir -p deb
 
+# Keep source packages sequential: each installed SDK is required by the next.
+# Compile each individual package in parallel via Debian's standard interface.
+# Respect an explicitly supplied parallel=N rather than overriding it.
+jobs="${RRPK_JOBS:-$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1)}"
+if [[ ! "$jobs" =~ ^[1-9][0-9]*$ ]]; then
+    echo "RRPK_JOBS must be a positive integer (got: $jobs)" >&2
+    exit 1
+fi
+case " ${DEB_BUILD_OPTIONS:-} " in
+    *" parallel="*) ;;
+    *) export DEB_BUILD_OPTIONS="${DEB_BUILD_OPTIONS:+$DEB_BUILD_OPTIONS }parallel=$jobs" ;;
+esac
+echo "Debian build parallelism: ${DEB_BUILD_OPTIONS} (RRPK_JOBS=$jobs)"
+
+
 ./update-all.sh
 
 # Do not spend time compiling when dpkg already has unfinished operations.
