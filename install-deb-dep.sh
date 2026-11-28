@@ -76,7 +76,7 @@ fi
 # those named packages. Let dpkg evaluate versions, alternatives and
 # build profiles rather than duplicating Debian's dependency parser.
 . .modules
-internal='^(librustyaxe-dev|librustyirc-dev|librustyscript-dev|librustyui-dev|librustyui-curses-dev|librrprotocol-dev)
+internal='^(librustyaxe-dev|librustyirc-dev|librustyscript-dev|librustyui-dev|librustyui-curses-dev|librrprotocol-dev)$'
 for component in ${BUILD}; do
     control="src/$component/debian/control"
     if [[ ! -r "$control" ]]; then
