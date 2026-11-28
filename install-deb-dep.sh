@@ -2,9 +2,12 @@
 set -euo pipefail
 
 cd "$(dirname "$0")"
+. .modules
+. .package-scope.sh
+rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$status"; }
 
-# This wrapper builds ALL Debian packages, not a single firmware profile.
-# Install the complete external Build-Depends union in one transaction.
+# Install external build dependencies shared by client and server profiles.
+# Source modules are built in dependency order, not fetched as binary SDKs.
 # RustyRig libraries are built and installed in .modules order, not from APT.
 packages=(build-essential git make jq python3 perl pkg-config debhelper fakeroot
     libglib2.0-dev libncurses-dev libbsd-dev libcrypt-dev libssl-dev
@@ -102,31 +105,3 @@ for component in ${BUILD}; do
 done
 echo "Debian build dependencies are ready."
 
-
-for component in ${BUILD}; do
-    control="src/$component/debian/control"
-    if [[ ! -r "$control" ]]; then
-        echo "Skipping metadata check for $component: source not fetched."
-        continue
-    fi
-    # Parse the source stanza with Dpkg's native control/dependency API.
-    deps=$(perl -MDpkg::Control -MDpkg::Deps -e '
-        my ($file, $internal) = @ARGV;
-        my $control = Dpkg::Control->new(type => Dpkg::Control::CTRL_INFO_SRC());
-        $control->load($file) or die "Cannot read $file";
-        my @fields = grep { defined && length } map { $control->{$_} }
-            qw(Build-Depends Build-Depends-Arch Build-Depends-Indep);
-        my $deps = deps_parse(join(", ", @fields));
-        defined $deps or die "Invalid dependencies in $file";
-        my @external = grep {
-            !($_->isa("Dpkg::Deps::Simple") && $_->{package} =~ /$internal/)
-        } $deps->get_deps();
-        print join(", ", map { $_->output() } @external);
-    ' "$control" "$internal")
-    if [[ -n "$deps" ]] && ! dpkg-checkbuilddeps -d "$deps" "$control"; then
-        echo "External build dependencies still missing for $component." >&2
-        echo "Check the dependency versions and active Debian build profiles." >&2
-        exit 1
-    fi
-done
-echo "Debian build dependencies are ready."
