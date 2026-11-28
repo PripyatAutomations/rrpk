@@ -45,3 +45,14 @@ Do something like this:
 	./cleanup.sh; sudo ./uninstall-$DISTRO.sh; ./build-$DISTRO.sh
 
 	or use ./reinstall-debs.sh or the like if it exists!
+
+PARALLEL DEBIAN BUILDS
+======================
+./build-debs.sh builds source packages in dependency order and uses all
+available logical CPUs within each package. To limit compile parallelism:
+
+    RRPK_JOBS=8 ./build-debs.sh
+
+If DEB_BUILD_OPTIONS already contains parallel=N, that value wins. This is
+standard Debian debhelper parallelism, not simultaneous installation of
+packages that depend on each other.
