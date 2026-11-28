@@ -4,10 +4,22 @@ shopt -s nullglob
 
 cd "$(dirname "$0")"
 . .modules
+. .package-scope.sh
+rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$status"; }
 
-# Remove generated Debian packages and build manifests.
-rm -f -- src/*.{deb,udeb,buildinfo,changes} \
-          deb/*.{deb,udeb,buildinfo,changes}
+# A scoped clean must not discard .deb files belonging to the other side.
+# The projects share build objects, so distclean still cleans each source.
+rm -f -- src/*.{deb,udeb,buildinfo,changes}
+if [[ "$RRPK_SCOPE" == all ]]; then
+    rm -f -- deb/*.{deb,udeb,buildinfo,changes}
+else
+    for deb in deb/*.deb; do
+        package=$(dpkg-deb -f "$deb" Package)
+        if rrpk_scope_package "$package"; then
+            rm -f -- "$deb"
+        fi
+    done
+fi
 
 # Clean each configured project.
 for x in ${BUILD}; do
