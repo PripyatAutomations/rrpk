@@ -13,7 +13,7 @@ packages=(build-essential git make jq python3 perl pkg-config debhelper fakeroot
     libglib2.0-dev libncurses-dev libbsd-dev libcrypt-dev libssl-dev
     libwslay-dev libsrtp2-dev libargon2-dev libev-dev libarchive-dev
     libsqlite3-dev libspatialite-dev libcurl4-openssl-dev sqlite3
-    libflac-dev libogg-dev libvorbis-dev libpulse-dev libasound2-dev librtlsdr-dev
+    libflac-dev libogg-dev libvorbis-dev libpulse-dev libasound2-dev libudev-dev librtlsdr-dev
     libliquid-dev libfftw3-dev libgtk-3-dev
     libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libhamlib-dev)
 
@@ -60,7 +60,7 @@ fi
 
 # Confirm the external SDKs really are available before a long build.
 pc=(glib-2.0 gio-2.0 openssl libwslay ncursesw libsrtp2 sqlite3 spatialite
-    libcurl flac ogg vorbis libpulse gtk+-3.0 gstreamer-1.0
+    libcurl flac ogg vorbis libpulse alsa libudev gtk+-3.0 gstreamer-1.0
     gstreamer-app-1.0 hamlib)
 missing=()
 for module in "${pc[@]}"; do
