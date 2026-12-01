@@ -10,19 +10,30 @@ echo "Debian package selection: $RRPK_SCOPE"
 
 mkdir -p deb
 
-# Keep source packages sequential: each installed SDK is required by the next.
-# Compile each individual package in parallel via Debian's standard interface.
-# Respect an explicitly supplied parallel=N rather than overriding it.
-jobs="${RRPK_JOBS:-$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1)}"
+# Keep source packages sequential to satisfy installed-SDK dependencies.
+# Parallelize compilation inside every package, respecting -jN or -j N.
+# Without an explicit count use nproc; Debian parallel=N environment remains
+# supported for callers that already set it. No RRPK-specific env needed.
+jobs="${RRPK_BUILD_JOBS:-}"
+if [[ -n "$jobs" ]]; then
+    # Command-line selection supersedes inherited Debian job settings.
+    DEB_BUILD_OPTIONS=" ${DEB_BUILD_OPTIONS:-} "
+    DEB_BUILD_OPTIONS=$(sed -E 's/(^|[[:space:]])parallel=[^[:space:]]+//g' <<< "$DEB_BUILD_OPTIONS" | xargs)
+    export DEB_BUILD_OPTIONS="${DEB_BUILD_OPTIONS:+$DEB_BUILD_OPTIONS }parallel=$jobs"
+else
+    options=" ${DEB_BUILD_OPTIONS:-} "
+    if [[ $options =~ [[:space:]]parallel=([^[:space:]]+) ]]; then
+        jobs="${BASH_REMATCH[1]}"
+    else
+        jobs=$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1)
+        export DEB_BUILD_OPTIONS="${DEB_BUILD_OPTIONS:+$DEB_BUILD_OPTIONS }parallel=$jobs"
+    fi
+fi
 if [[ ! "$jobs" =~ ^[1-9][0-9]*$ ]]; then
-    echo "RRPK_JOBS must be a positive integer (got: $jobs)" >&2
+    echo "Invalid build parallelism: $jobs (expected positive integer)" >&2
     exit 1
 fi
-case " ${DEB_BUILD_OPTIONS:-} " in
-    *" parallel="*) ;;
-    *) export DEB_BUILD_OPTIONS="${DEB_BUILD_OPTIONS:+$DEB_BUILD_OPTIONS }parallel=$jobs" ;;
-esac
-echo "Debian build parallelism: ${DEB_BUILD_OPTIONS} (RRPK_JOBS=$jobs)"
+echo "Debian build parallelism: -j$jobs (DEB_BUILD_OPTIONS=$DEB_BUILD_OPTIONS)"
 
 
 ./update-all.sh "$@"
