@@ -3,6 +3,7 @@
 # remain shared dependencies in either mode.
 rrpk_scope_parse() {
     local server=0 client=0
+    RRPK_BUILD_JOBS=''
     if (($# == 0)); then
         RRPK_SCOPE=all
         return 0
@@ -12,16 +13,32 @@ rrpk_scope_parse() {
             --with-server) server=1 ;;
             --with-client) client=1 ;;
             --all) server=1; client=1 ;;
+            -j|--jobs)
+                if (($# < 2)); then
+                    echo "Missing job count after $1" >&2
+                    return 2
+                fi
+                shift
+                RRPK_BUILD_JOBS=$1
+                ;;
+            -j*|--jobs=*)
+                RRPK_BUILD_JOBS=${1#-j}
+                RRPK_BUILD_JOBS=${RRPK_BUILD_JOBS#--jobs=}
+                ;;
             -h|--help)
-                printf 'Usage: %s [--all | --with-server | --with-client]\n' "${0##*/}"
+                printf 'Usage: %s [--all | --with-server | --with-client] [-jN | -j N | --jobs=N]\n' "${0##*/}"
                 return 10 ;;
             *)
                 printf 'Unknown option: %s\n' "$1" >&2
-                printf 'Usage: %s [--all | --with-server | --with-client]\n' "${0##*/}" >&2
+                printf 'Usage: %s [--all | --with-server | --with-client] [-jN | -j N | --jobs=N]\n' "${0##*/}" >&2
                 return 2 ;;
         esac
         shift
     done
+    if [[ -n $RRPK_BUILD_JOBS && ! $RRPK_BUILD_JOBS =~ ^[1-9][0-9]*$ ]]; then
+        printf 'Invalid job count: %s (expected a positive integer)\n' "$RRPK_BUILD_JOBS" >&2
+        return 2
+    fi
     if ((server && client)); then RRPK_SCOPE=all
     elif ((server)); then RRPK_SCOPE=server
     else RRPK_SCOPE=client
