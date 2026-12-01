@@ -94,7 +94,11 @@ for x in ${BUILD}; do
         else
             unset DEB_BUILD_PROFILES
         fi
-        make deb
+        # Pass the chosen count into the package's make/deb wrapper too.
+        # dpkg-buildpackage has its own make process and cannot borrow
+        # rrpk's jobserver; DEB_BUILD_OPTIONS=parallel=N alone does not
+        # control every repository's make deb recipe.
+        make deb DEB_BUILD_JOBS="$jobs"
     )
 
     changes=( "src/${source}_"*.changes )
