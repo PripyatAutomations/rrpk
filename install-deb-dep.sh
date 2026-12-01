@@ -13,7 +13,7 @@ packages=(build-essential git make jq python3 perl pkg-config debhelper fakeroot
     libglib2.0-dev libncurses-dev libbsd-dev libcrypt-dev libssl-dev
     libwslay-dev libsrtp2-dev libargon2-dev libev-dev libarchive-dev
     libsqlite3-dev libspatialite-dev libcurl4-openssl-dev sqlite3
-    libflac-dev libogg-dev libvorbis-dev libpulse-dev librtlsdr-dev
+    libflac-dev libogg-dev libvorbis-dev libpulse-dev libasound2-dev librtlsdr-dev
     libliquid-dev libfftw3-dev libgtk-3-dev
     libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libhamlib-dev)
 
