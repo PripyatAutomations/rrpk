@@ -41,7 +41,8 @@ rrpk_scope_parse() {
     fi
     if ((server && client)); then RRPK_SCOPE=all
     elif ((server)); then RRPK_SCOPE=server
-    else RRPK_SCOPE=client
+    elif ((client)); then RRPK_SCOPE=client
+    else RRPK_SCOPE=all
     fi
 }
 rrpk_scope_package() {
