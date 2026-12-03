@@ -47,15 +47,34 @@ rrpk_as_root() {
 }
 
 
-./update-all.sh "$@"
-
-# Do not spend time compiling when dpkg already has unfinished operations.
-audit=$(rrpk_as_root dpkg --audit)
-if [[ -n "$audit" ]]; then
-    printf 'Unfinished dpkg operations:\n%s\n' "$audit" >&2
-    echo "Repair the package manager before building (inspect dpkg --audit)." >&2
+# A previous interrupted APT run can leave packages unpacked but not
+# configured, including RustyRig's shared libraries. Finish ONLY the pending
+# configure/trigger operations; never run an automatic apt --fix-broken
+# transaction here because that may propose removing client/server packages.
+# Check before update-all to avoid stashing/building against a broken dpkg DB.
+if ! audit=$(rrpk_as_root dpkg --audit); then
+    echo "Unable to inspect the Debian package database (dpkg --audit)." >&2
     exit 1
 fi
+if [[ -n "$audit" ]]; then
+    printf 'Unfinished dpkg operations found; attempting dpkg --configure -a:\n%s\n' "$audit" >&2
+    if ! rrpk_as_root dpkg --configure -a; then
+        echo "dpkg configuration failed; resolve the error above before building." >&2
+        echo "Try sudo dpkg --configure -a manually; do not run an automatic removal transaction." >&2
+        exit 1
+    fi
+    if ! audit=$(rrpk_as_root dpkg --audit); then
+        echo "Unable to recheck the Debian package database." >&2
+        exit 1
+    fi
+    if [[ -n "$audit" ]]; then
+        printf 'Unfinished dpkg operations remain:\n%s\n' "$audit" >&2
+        echo "Package configuration still needs repair; stopping before build." >&2
+        exit 1
+    fi
+fi
+
+./update-all.sh "$@"
 
 for x in ${BUILD}; do
     dir="src/$x"
