@@ -7,6 +7,14 @@ cd "$(dirname "$0")"
 . .package-scope.sh
 rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$status"; }
 echo "Debian package selection: $RRPK_SCOPE"
+# Follow rustyrig-fw's default enabled SSTV worker, with an explicit
+# override for local builders who do not want the external decoder.
+export WITH_SSTV="${WITH_SSTV:-yes}"
+case "$WITH_SSTV" in
+    yes|no|true|false|1|0) ;;
+    *) echo "Invalid WITH_SSTV=$WITH_SSTV (expected yes or no)" >&2; exit 2 ;;
+esac
+echo "SSTV decoder packaging: WITH_SSTV=$WITH_SSTV"
 
 mkdir -p deb
 
@@ -195,7 +203,7 @@ for x in ${BUILD}; do
         # dpkg-buildpackage has its own make process and cannot borrow
         # rrpk's jobserver; DEB_BUILD_OPTIONS=parallel=N alone does not
         # control every repository's make deb recipe.
-        make deb DEB_BUILD_JOBS="$jobs"
+        make deb DEB_BUILD_JOBS="$jobs" WITH_SSTV="$WITH_SSTV"
     )
 
     changes=( "src/${source}_"*.changes )
