@@ -5,6 +5,8 @@ on:
     paths:
       - 'build-debs.sh'
       - 'tests/deb-repair.sh'
+      - 'repair-callsign-overlap.sh'
+      - 'tests/callsign-overlap.sh'
       - '.github/workflows/deb-repair.yml'
   pull_request:
     paths:
@@ -17,4 +19,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Verify Debian build and bounded local version repair
-        run: bash tests/deb-repair.sh
+        run: |
+          bash tests/deb-repair.sh
+          bash tests/callsign-overlap.sh
