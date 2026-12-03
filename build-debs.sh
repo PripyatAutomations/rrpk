@@ -35,11 +35,22 @@ if [[ ! "$jobs" =~ ^[1-9][0-9]*$ ]]; then
 fi
 echo "Debian build parallelism: -j$jobs (DEB_BUILD_OPTIONS=$DEB_BUILD_OPTIONS)"
 
+# Only package-manager operations need root. Keep Git, package builds and
+# generated files owned by the invoking user. A root invocation works even
+# on minimal hosts without sudo installed.
+rrpk_as_root() {
+    if (( EUID == 0 )); then
+        "$@"
+    else
+        sudo -- "$@"
+    fi
+}
+
 
 ./update-all.sh "$@"
 
 # Do not spend time compiling when dpkg already has unfinished operations.
-audit=$(dpkg --audit)
+audit=$(rrpk_as_root dpkg --audit)
 if [[ -n "$audit" ]]; then
     printf 'Unfinished dpkg operations:\n%s\n' "$audit" >&2
     echo "Repair the package manager before building (inspect dpkg --audit)." >&2
@@ -167,7 +178,7 @@ for x in ${BUILD}; do
     fi
     # Also enforce no removals inside APT itself, in case the available
     # package set changes between the simulated and actual transaction.
-    if ! sudo apt-get install -y --no-remove -- "${packages[@]}"; then
+    if ! rrpk_as_root apt-get install -y --no-remove -- "${packages[@]}"; then
         echo "Installation of $source returned an APT/dpkg error; inspect the package names above." >&2
         echo "Built packages remain in deb/. Check dpkg --audit before retrying." >&2
         exit 1
@@ -190,7 +201,7 @@ for x in ${BUILD}; do
             exit 1
         fi
     done
-    audit=$(dpkg --audit)
+    audit=$(rrpk_as_root dpkg --audit)
     if [[ -n "$audit" ]]; then
         printf 'Unfinished dpkg operations after installing %s:\n%s\n' "$source" "$audit" >&2
         exit 1
