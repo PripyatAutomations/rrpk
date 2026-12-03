@@ -56,3 +56,15 @@ available logical CPUs within each package. To limit compile parallelism:
 If DEB_BUILD_OPTIONS already contains parallel=N, that value wins. This is
 standard Debian debhelper parallelism, not simultaneous installation of
 packages that depend on each other.
+
+SSTV DECODER PACKAGING
+======================
+SSTV is enabled by default in rustyrig-fw modem builds and the generated
+rustyrig-modems Debian package. The build obtains the optional decoder's
+source into rustyrig-fw/ext/sstv-ref if it isn't already present; existing
+checkouts are preserved. To omit this worker:
+
+    WITH_SSTV=no ./build-debs.sh
+
+The external sstv-ref source has no declared redistribution license. Verify
+permission before redistributing packages containing the compiled worker.
