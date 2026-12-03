@@ -1,0 +1,20 @@
+name: Debian interrupted-upgrade recovery
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'build-debs.sh'
+      - 'tests/deb-repair.sh'
+      - '.github/workflows/deb-repair.yml'
+  pull_request:
+    paths:
+      - 'build-debs.sh'
+      - 'tests/deb-repair.sh'
+      - '.github/workflows/deb-repair.yml'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Debian build and bounded local version repair
+        run: bash tests/deb-repair.sh
