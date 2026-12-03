@@ -47,6 +47,69 @@ rrpk_as_root() {
 }
 
 
+# Restore the specific shared packages needed by an interrupted RustyRig
+# upgrade, if their EXACT .debs are already in rrpk's local build outputs.
+# Never downgrade, remove packages, or guess a version from the filename.
+rrpk_repair_local_rustyrig_versions() {
+    local common_deps server_deps required_common required_server
+    local name wanted installed expected_arch file found
+    local -a missing=() repairs=()
+    common_deps=$(dpkg-query -W -f='${Depends}' rustyrig-client 2>/dev/null || true)
+    server_deps=$(dpkg-query -W -f='${Depends}' rustyrig-server-hamlib 2>/dev/null || true)
+    [[ -n $server_deps ]] || server_deps=$(dpkg-query -W -f='${Depends}' rustyrig-server-gpsd 2>/dev/null || true)
+    required_common=$(sed -nE 's/.*rustyrig-common[[:space:]]*\(=[[:space:]]*([^)]*)\).*/\1/p' <<< "$common_deps")
+    required_server=$(sed -nE 's/.*rustyrig-server[[:space:]]*\(=[[:space:]]*([^)]*)\).*/\1/p' <<< "$server_deps")
+    if [[ -z $required_common || -z $required_server || $required_common != "$required_server" ]]; then
+        echo "Cannot infer one consistent RustyRig version from unpacked client and server modules." >&2
+        return 1
+    fi
+    for name in rustyrig-common rustyrig-server; do
+        wanted=$required_common
+        installed=$(dpkg-query -W -f='${Version}' "$name" 2>/dev/null || true)
+        [[ $installed != "$wanted" ]] || continue
+        expected_arch=all
+        [[ $name != rustyrig-server ]] || expected_arch=$(dpkg --print-architecture)
+        found=''
+        for file in "./deb/${name}_${wanted}_"*.deb \
+                    "./src/${name}_${wanted}_"*.deb \
+                    "./src/rustyrig-fw/${name}_${wanted}_"*.deb; do
+            [[ -f $file ]] || continue
+            if [[ $(dpkg-deb -f "$file" Package 2>/dev/null) == "$name" &&
+                  $(dpkg-deb -f "$file" Version 2>/dev/null) == "$wanted" &&
+                  $(dpkg-deb -f "$file" Architecture 2>/dev/null) == "$expected_arch" ]]; then
+                found=$file
+                break
+            fi
+        done
+        if [[ -z $found ]]; then
+            missing+=("${name}_${wanted}_${expected_arch}.deb")
+        else
+            repairs+=("$found")
+        fi
+    done
+    if ((${#missing[@]})); then
+        printf 'Missing matching local packages needed to repair the installation:\n' >&2
+        printf '  %s\n' "${missing[@]}" >&2
+        echo "Build/obtain these exact package versions before attempting configuration." >&2
+        return 1
+    fi
+    ((${#repairs[@]})) || return 1
+    echo "Attempting bounded, non-removing RustyRig repair using:"
+    printf '  %s\n' "${repairs[@]}"
+    local plan
+    if ! plan=$(LC_ALL=C rrpk_as_root apt-get --no-install-recommends \
+            --no-remove --assume-no --simulate install -- "${repairs[@]}"); then
+        echo "APT could not simulate a safe local version repair." >&2
+        return 1
+    fi
+    if grep -Eq '^(Remv |Purg )' <<< "$plan"; then
+        echo "APT proposed removing packages; rejecting local version repair." >&2
+        return 1
+    fi
+    rrpk_as_root apt-get install -y --no-install-recommends \
+        --no-remove -- "${repairs[@]}"
+}
+
 # A previous interrupted APT run can leave packages unpacked but not
 # configured, including RustyRig's shared libraries. Finish ONLY the pending
 # configure/trigger operations; never run an automatic apt --fix-broken
@@ -59,9 +122,13 @@ fi
 if [[ -n "$audit" ]]; then
     printf 'Unfinished dpkg operations found; attempting dpkg --configure -a:\n%s\n' "$audit" >&2
     if ! rrpk_as_root dpkg --configure -a; then
-        echo "dpkg configuration failed; resolve the error above before building." >&2
-        echo "Try sudo dpkg --configure -a manually; do not run an automatic removal transaction." >&2
-        exit 1
+        echo "dpkg could not finish configuration. Checking for an interrupted RustyRig version upgrade..." >&2
+        if ! rrpk_repair_local_rustyrig_versions ||
+           ! rrpk_as_root dpkg --configure -a; then
+            echo "Package configuration still failed; stop before rebuilding." >&2
+            echo "Inspect dpkg --audit and local deb/ artifacts; do not use an automatic removal transaction." >&2
+            exit 1
+        fi
     fi
     if ! audit=$(rrpk_as_root dpkg --audit); then
         echo "Unable to recheck the Debian package database." >&2
