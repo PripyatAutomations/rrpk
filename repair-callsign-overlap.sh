@@ -38,12 +38,24 @@ for name in rustyrig-common rustyrig-server; do
         sed -i '\|^/etc/rustyrig/callsign-lookup.cfg$|d' "$dir/DEBIAN/conffiles"
     fi
     if [[ -f $dir/DEBIAN/md5sums ]]; then
-        sed -i '\|^etc/rustyrig/callsign-lookup.cfg[[:space:]]*$|d' "$dir/DEBIAN/md5sums"
+        sed -i '\|[[:space:]]etc/rustyrig/callsign-lookup.cfg$|d' "$dir/DEBIAN/md5sums"
     fi
     out="$work/${name}_${version}_${pkgarch}.deb"
     dpkg-deb --build --root-owner-group "$dir" "$out" >/dev/null
     repaired+=("$out")
 done
+# CI and operator validation: verify the repacked archives without invoking
+# APT or modifying the installed dpkg database.
+if [[ ${2:-} == --prepare-only ]]; then
+    for package in "${repaired[@]}"; do
+        if dpkg-deb --contents "$package" | grep -Fq '/etc/rustyrig/callsign-lookup.cfg'; then
+            echo "Conflicting config still present in $package" >&2
+            exit 1
+        fi
+    done
+    echo "PASS: repacked packages do not claim callsign-lookup.cfg"
+    exit 0
+fi
 chmod 0755 "$work"
 chmod 0644 "${repaired[@]}"
 if (( EUID == 0 )); then
