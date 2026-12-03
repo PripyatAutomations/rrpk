@@ -161,7 +161,7 @@ for x in ${BUILD}; do
     # application whose dependency range has not yet been rebuilt. A
     # client-only build must never remove the server, or vice versa.
     # Check the exact transaction before any package is installed.
-    simulation=$(LC_ALL=C apt-get --assume-no --simulate install -- "${packages[@]}") || {
+    simulation=$(LC_ALL=C rrpk_as_root apt-get --assume-no --simulate install -- "${packages[@]}") || {
         echo "APT could not resolve the proposed $source installation; nothing installed for this component." >&2
         exit 1
     }
