@@ -1,0 +1,26 @@
+name: Debian last-good snapshot tests
+on:
+  push:
+    branches: [master, main]
+    paths:
+      - '.last-good.sh'
+      - 'build-debs.sh'
+      - 'reinstall-debs.sh'
+      - 'restore-last-good.sh'
+      - 'cleanup.sh'
+      - '.package-scope.sh'
+      - 'tests/test-last-good.sh'
+      - '.github/workflows/last-good.yml'
+  workflow_dispatch:
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Syntax-check scripts
+        run: |
+          bash -n .last-good.sh build-debs.sh reinstall-debs.sh \
+            restore-last-good.sh cleanup.sh .package-scope.sh tests/test-last-good.sh
+      - name: Run rollback fixture tests
+        run: bash tests/test-last-good.sh
