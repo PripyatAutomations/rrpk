@@ -22,3 +22,14 @@ for x in ${BUILD}; do
     echo "=== Installing $source ==="
     sudo make -C "$dir" install
 done
+
+# Independent source repositories don't expose the core's 'world' target.
+# Add-ons only become active when they have their own install contract.
+for x in ${OPTIONAL_BUILD:-}; do
+    dir="src/$x"
+    [[ -d "$dir" && -f "$dir/Makefile" ]] || continue
+    echo "=== Building optional add-on $x ($dir) ==="
+    make -C "$dir" -j"$(nproc)" all
+    echo "=== Installing optional add-on $x ==="
+    sudo make -C "$dir" install
+done
