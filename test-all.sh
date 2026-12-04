@@ -10,9 +10,9 @@ fi
 # shellcheck source=.modules
 . ./.modules
 
-read -r -a modules <<< "${BUILD:-}"
+read -r -a modules <<< "${SOURCES:-$BUILD}"
 if (( ${#modules[@]} == 0 )); then
-    printf 'No modules configured in .modules (BUILD)\n' >&2
+    printf 'No modules configured in .modules (SOURCES)\n' >&2
     exit 1
 fi
 
@@ -31,7 +31,7 @@ log=$(realpath -- "$log") || exit 1
     printf 'Host: %s\n' "$(hostname)"
     printf 'Working directory: %s\n' "$PWD"
     printf 'Log: %s\n' "$log"
-    printf 'Modules: %s\n\n' "$BUILD"
+    printf 'Modules: %s\n\n' "${SOURCES:-$BUILD}"
 
     passed=0
     failed=0
