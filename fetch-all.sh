@@ -3,10 +3,12 @@ set -euo pipefail
 shopt -s nullglob
 cd "$(dirname "$0")"
 . .modules
+. .package-scope.sh
+rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$status"; }
 
 mkdir -p cross deb src
 
-for i in ${SOURCES:-$BUILD}; do
+for i in $(rrpk_selected_sources); do
    if [[ -d "src/$i/.git" ]]; then
       echo "Already cloned: src/$i"
       continue
