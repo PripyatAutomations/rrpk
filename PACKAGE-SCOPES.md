@@ -7,6 +7,7 @@ All rrpk helper scripts accept the same selectors (no option means `--all`):
 | `--all` | Server, client, and their shared dependencies |
 | `--with-server` | `rustyrig-server*`, plus shared libraries, common, fwdsp, bridge and applicable modems |
 | `--with-client` | `rustyrig-client*`, `gmatrix`, plus shared libraries, common, fwdsp, bridge and applicable modems |
+| `--with-testdata` | Opt into fetching/building/installing `rustyrig-testdata` alongside whichever application scope was selected |
 
 Both `--with-server --with-client` also mean `--all`. Unknown options fail.
 
@@ -33,31 +34,38 @@ The build script uses the Debian profile `pkg.rustyrig.server-only` for `--with-
 
 ## Additional source repositories
 
-`rrpk` tracks two optional repositories alongside the core `BUILD`
-modules:
+The optional **production** source is
+[rustyrig-modems-gpl3](https://github.com/PripyatAutomations/rustyrig-modems-gpl3).
+`./fetch-all.sh`, `./update-all.sh` and `./build-debs.sh` fetch,
+build and install its separately licensed workers by default because users
+can select those modems without ever installing test recordings.
 
-* [rustyrig-modems-gpl3](https://github.com/PripyatAutomations/rustyrig-modems-gpl3)
-  — independent GPLv3 modem-worker packages. Keep their executables and
-  license terms separate from GPLv2 RustyRig core libraries.
-* [rustyrig-testdata](https://github.com/PripyatAutomations/rustyrig-testdata)
-  — independently licensed sample recordings and synthetic receive fixtures.
+**The large test-only repository is NOT a production prerequisite.**
+[rustyrig-testdata](https://github.com/PripyatAutomations/rustyrig-testdata)
+is deliberately excluded from normal source downloads, builds and package
+installs. To opt into the recording fixtures, add `--with-testdata`:
 
-`./fetch-all.sh` clones both; `./update-all.sh` pulls them, also cloning
-any missing checkout. An empty, newly initialized repository is accepted.
+```sh
+./fetch-all.sh --with-testdata
+./update-all.sh --with-testdata
+./build-debs.sh --all --with-testdata
+./reinstall-debs.sh --with-client --with-testdata
+./build-nopkg.sh --with-testdata
+./test-all.sh --with-testdata
+```
 
-**Debian builds only:** `./build-debs.sh` automatically adds these modules
-*after* the core modules when each source checkout contains `Makefile`,
-`debian/control` and `debian/changelog`. Until then, `rrpk` fetches them
-without attempting a build or package install. Once those files exist, the
-optional repository is expected to support the same `make deb` workflow
-and emit Debian `.changes` and `.deb` artifacts. No package names,
-dependencies, or licensing metadata are invented by `rrpk`.
+With no flag, ordinary decoder unit tests remain self-contained.
+Only the integration checks that use the optional recording generator
+are skipped until `rustyrig-testdata` has been installed, or a sibling
+checkout is present. The optional generator is installed at
+`/usr/share/rustyrig/testdata/tools/generate-modem-testdata.py`.
 
-`build-nopkg.sh` builds and installs the optional repositories after the core,
-using their own `all` / `install` targets. `cleanup.sh` invokes their `clean`
-targets without assuming they support the core `distclean`; `test-all.sh`
-includes their tests. Other platform packaging scripts remain core-only until
-the add-ons provide target-specific recipes.
+`rrpk` only attempts to build a standalone source package if its
+`Makefile`, `debian/control` and `debian/changelog` are present.
+It does not treat a license-only repository as a buildable module.
+Unpackaged builds install only the production add-on unless explicitly
+given `--with-testdata`. Scoped cleanup also leaves testdata alone
+without the flag.
 
 ```sh
 ./fetch-all.sh
