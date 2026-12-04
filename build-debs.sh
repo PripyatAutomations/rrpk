@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 . .modules
 . .package-scope.sh
 rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$status"; }
-echo "Debian package selection: $RRPK_SCOPE"
+echo "Debian package selection: $RRPK_SCOPE (audio-backends: $RRPK_AUDIO_BACKENDS; headless-audio: $RRPK_HEADLESS_AUDIO)"
 # Follow rustyrig-fw's default enabled SSTV worker, with an explicit
 # override for local builders who do not want the external decoder.
 export WITH_SSTV="${WITH_SSTV:-yes}"
@@ -164,7 +164,14 @@ for x in ${BUILD}; do
     source=$(sed -n 's/^Source:[[:space:]]*//p' "$dir/debian/control" | head -n1)
 
     echo "=== Building $source ($dir) ==="
-    if ! (cd "$dir" && dpkg-checkbuilddeps); then
+    # Match dpkg-checkbuilddeps and dpkg-buildpackage profiles. Without
+    # this, selecting one backend still requires the other SDK.
+    build_profiles=''
+    case "$x" in
+        rustyrig-fw) build_profiles=$(rrpk_scope_profile) ;;
+        librustyaxe) build_profiles=$(rrpk_audio_build_profiles) ;;
+    esac
+    if ! (cd "$dir" && DEB_BUILD_PROFILES="$build_profiles" dpkg-checkbuilddeps); then
         echo "Unmet build dependencies for $source. Run sudo ./install-deb-dep.sh and check that preceding RustyRig packages installed successfully." >&2
         exit 1
     fi
@@ -197,13 +204,8 @@ for x in ${BUILD}; do
         sed -i "1s/([^)]*)/($version)/" "$changelog"
         [[ $(dpkg-parsechangelog -S Version) == "$version" ]]
         echo "Debian build version: $version (release: $base)"
-        if [[ "$x" == rustyrig-fw ]]; then
-            profile=$(rrpk_scope_profile)
-            if [[ -n "$profile" ]]; then
-                export DEB_BUILD_PROFILES="$profile"
-            else
-                unset DEB_BUILD_PROFILES
-            fi
+        if [[ -n "$build_profiles" ]]; then
+            export DEB_BUILD_PROFILES="$build_profiles"
         else
             unset DEB_BUILD_PROFILES
         fi
@@ -246,7 +248,11 @@ for x in ${BUILD}; do
             exit 1
         fi
         mv -f -- "src/$deb" "deb/$deb"
-        packages+=( "./deb/$deb" )
+        if rrpk_audio_package_selected "$package_name"; then
+            packages+=( "./deb/$deb" )
+        else
+            echo "Built $package_name; skipping installation (audio backend choice)"
+        fi
     done
 
     # Keep build manifests alongside the binaries.
