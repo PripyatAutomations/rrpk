@@ -32,3 +32,13 @@ for x in ${BUILD}; do
     echo "=== Cleaning $x ==="
     make -C "$dir" distclean
 done
+
+# Optional independent packages use 'clean', not the core 'distclean'.
+# Never fail a reinstall just because a brand-new optional repo was not
+# cloned, or lacks the expected build rules.
+for x in ${OPTIONAL_BUILD:-}; do
+    dir="src/$x"
+    [[ -d "$dir" && -f "$dir/Makefile" ]] || continue
+    echo "=== Cleaning optional $x ==="
+    make -C "$dir" clean
+done
