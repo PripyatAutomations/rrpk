@@ -1,0 +1,73 @@
+# rrpk package-manager scripts
+
+Run the portable frontends from the **rrpk repository root**:
+
+```sh
+./install-deps.sh --with-server --headless-audio
+./reinstall.sh --with-server -j4
+./uninstall.sh --with-client
+```
+
+`install-deps.sh`, `reinstall.sh` and `uninstall.sh` determine the
+package family from `/etc/os-release`, verify the matching package-manager
+executable exists, then dispatch to the scripts in this directory.
+Supported package managers: APT (Debian, Devuan, Ubuntu derivatives), pacman
+(Arch derivatives) and DNF (Fedora/RHEL derivatives). Override detection
+only when necessary with `RRPK_PACKAGE_FAMILY=deb|arch|rpm`.
+Unknown distros are rejected rather than silently treated as Debian.
+
+The Debian family currently implements all three operations. Arch/RPM
+dependency installers delegate to the profile-aware source dependency
+installer in `src/rustyrig-fw`; package-based reinstall and uninstall
+routines for those families are **not implemented yet**. Those requests
+fail with a clear message rather than running an inappropriate operation.
+Windows/QEMU build placeholders also explicitly fail until implemented.
+
+Build helpers live here too:
+
+- `build-debs.sh`: dependency-ordered Debian build **and** package installation.
+- `build-clean-debs.sh`: clean-chroot Debian build.
+- `build-nopkg.sh`: dependency-ordered source build and untracked install.
+- `build-*.sh`: platform-specific build targets (only where implemented).
+- `cleanup.sh`, `setup-clean-chroot.sh`, `install-deb-test-deps.sh`
+  and `dev-deps.sh`: packaging maintenance/dependency helpers.
+
+The scripts change into rrpk's root before resolving `src/`, `deb/`,
+`.modules`, `.package-scope.sh` and other shared inputs. The user-facing repository root does not duplicate build scripts. Use
+`./toolkit.sh` for maintainer operations, or invoke the explicit script
+from `packaging/` when working on the packager.
+
+**Compilation defaults to `-j4`.** Use `-jN`, `-j N` or
+`--jobs=N` with the existing scope parser to override where supported;
+for Debian, `DEB_BUILD_OPTIONS=parallel=N` also works. This setting
+limits compilation only, not APT/dpkg package-manager operations. Install
+steps remain dependency-ordered; do not run multiple source-package builds
+against the same checkout concurrently.
+
+The Debian `reinstall` path preserves the last-known-good packages,
+does not uninstall the opposite client/server family, and retains the
+existing `--all`, `--with-server`, `--with-client`, test-data and
+audio-backend selectors.
+
+Validate the dispatcher and wrapper syntax without installing software:
+
+```sh
+bash tests/test-package-manager-dispatch.sh
+bash tests/deb-repair.sh
+```
+
+Run `./toolkit.sh --help` from rrpk root for the maintainer command list.
+
+The per-distro build entry point for maintainers is `./toolkit.sh build`;
+there are no top-level `build-*` script aliases.
+
+Other packaging maintenance belongs in this directory too:
+`restore-last-good.sh`, `repair-callsign-overlap.sh` and `uninstall-nopkg.sh`.
+Invoke them through `./toolkit.sh restore|repair-callsign|source-uninstall`.
+Old root-level package-specific wrappers are intentionally absent.
+
+Source-management and maintenance utilities are in `tools/` and can be
+invoked through `./toolkit.sh fetch|update|test|bump|push|countlines`.
+
+Detailed packaging references: [scopes](../doc/PACKAGE-SCOPES.md),
+[clean builds](../doc/CLEAN-BUILDS.md), [rollback](../doc/LAST-GOOD.md).

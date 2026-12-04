@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Create/update a pristine Debian sid pbuilder base. Nothing installed in the host root filesystem.
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 base="${RRPK_PBUILDER_BASE:-$PWD/.pbuilder/sid-base.tgz}"
 mirror="${RRPK_DEBIAN_MIRROR:-https://deb.debian.org/debian}"
 mkdir -p "$(dirname "$base")"

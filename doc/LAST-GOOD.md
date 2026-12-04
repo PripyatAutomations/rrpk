@@ -1,6 +1,6 @@
 # Last-good Debian packages
 
-`build-debs.sh` and `reinstall-debs.sh` maintain exactly **one**
+`packaging/build-debs.sh` and `reinstall.sh` maintain exactly **one**
 rollback snapshot at `last-good/`, ignored by Git. It contains validated
 `.deb` files and `SHA256SUMS`, not an archive of every past version.
 
@@ -19,7 +19,7 @@ rollback snapshot at `last-good/`, ignored by Git. It contains validated
 To roll back **manually**, run:
 
 ```sh
-bash ./restore-last-good.sh
+./toolkit.sh restore
 ```
 
 The helper verifies checksums, selects only packages currently installed,

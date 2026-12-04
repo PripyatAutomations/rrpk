@@ -1,19 +1,22 @@
 #!/bin/bash
 set -euo pipefail
 shopt -s nullglob
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 . .modules
 . .package-scope.sh
 rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$status"; }
+# Keep the same default as the Debian packager; -jN overrides it.
+jobs="${RRPK_BUILD_JOBS:-4}"
+[[ $jobs =~ ^[1-9][0-9]*$ ]] || { echo "Invalid job count: $jobs" >&2; exit 2; }
 
-./update-all.sh "$@"
+./tools/update-all.sh "$@"
 
 for x in ${BUILD}; do
     dir=src/$x
     source=$(sed -n 's/^Source:[[:space:]]*//p' "$dir/debian/control")
 
     echo "=== Building $source ($dir) ==="
-    make -C "$dir" -k $(nproc) world
+    make -C "$dir" -j"$jobs" world
 
     echo "******************************"
     echo "* We will continue with sudo *"
@@ -30,7 +33,7 @@ while IFS= read -r x; do
     dir="src/$x"
     [[ -d "$dir" && -f "$dir/Makefile" ]] || continue
     echo "=== Building optional add-on $x ($dir) ==="
-    make -C "$dir" -j"$(nproc)" all
+    make -C "$dir" -j"$jobs" all
     echo "=== Installing optional add-on $x ==="
     sudo make -C "$dir" install
 done < <(rrpk_optional_source_modules)

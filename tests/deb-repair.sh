@@ -3,7 +3,7 @@
 # must never run a removing APT transaction. No root privileges needed.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
-bash -n "$root/build-debs.sh"
+bash -n "$root/packaging/build-debs.sh"
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 mkdir -p "$tmp/deb" "$tmp/bin" "$tmp/pkg/DEBIAN"
@@ -52,7 +52,7 @@ export PATH="$tmp/bin:$PATH"
 rrpk_as_root() { "$@"; }
 # Load just the side-effect-free declaration, not the complete build script.
 source <(sed -n '/^rrpk_repair_local_rustyrig_versions() {/,/^}$/p' \
-            "$root/build-debs.sh")
+            "$root/packaging/build-debs.sh")
 cd "$tmp"
 rrpk_repair_local_rustyrig_versions
 grep -Fq -- "--no-remove" "$RRPK_TEST_LOG"

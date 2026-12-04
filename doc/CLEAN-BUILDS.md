@@ -1,16 +1,16 @@
 # Clean Debian sid builds
 
-This is a separate verification path from `build-debs.sh`. It must not
+This is a separate verification path from `packaging/build-debs.sh`. It must not
 install generated RustyRig binaries onto the development host.
 
 ## Host setup (Devuan/Debian)
 
 ```sh
 sudo apt-get install pbuilder debootstrap devscripts dpkg-dev lintian git gzip
-bash setup-clean-chroot.sh
-./update-all.sh --all
+bash packaging/setup-clean-chroot.sh
+./toolkit.sh update --all
 git -C src/rustyrig-fw submodule update --init ext/ft8_lib
-bash build-clean-debs.sh --all -j4
+bash packaging/build-clean-debs.sh --all -j4
 ```
 
 Use `--with-server`, `--with-client`, `--with-testdata`, or `-jN`
@@ -19,9 +19,9 @@ profiles remain in `src/rustyrig-fw/config/`; client-only/server-only
 selection also sets the Debian build profile for the dependency solver.
 
 ```sh
-RRPK_CLEAN_OUTPUT=/tmp/rrpk-sid bash build-clean-debs.sh --all
-RRPK_PBUILDER_BASE=/somewhere/sid-base.tgz bash build-clean-debs.sh --all
-RRPK_DEBIAN_MIRROR=https://deb.debian.org/debian bash setup-clean-chroot.sh
+RRPK_CLEAN_OUTPUT=/tmp/rrpk-sid bash packaging/build-clean-debs.sh --all
+RRPK_PBUILDER_BASE=/somewhere/sid-base.tgz bash packaging/build-clean-debs.sh --all
+RRPK_DEBIAN_MIRROR=https://deb.debian.org/debian bash packaging/setup-clean-chroot.sh
 ```
 
 Each source is snapshot from its **committed** HEAD. Commit source changes

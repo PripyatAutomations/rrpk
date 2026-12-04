@@ -2,7 +2,7 @@
 set -euo pipefail
 shopt -s nullglob
 
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 . .modules
 . .package-scope.sh
 . .last-good.sh
@@ -26,8 +26,8 @@ current_build_debs=()
 
 # Keep source packages sequential to satisfy installed-SDK dependencies.
 # Parallelize compilation inside every package, respecting -jN or -j N.
-# Without an explicit count use nproc; Debian parallel=N environment remains
-# supported for callers that already set it. No RRPK-specific env needed.
+# Default to -j4 unless an explicit -jN/--jobs=N or DEB_BUILD_OPTIONS
+# parallel=N overrides it. Never pass compiler parallelism to APT.
 jobs="${RRPK_BUILD_JOBS:-}"
 if [[ -n "$jobs" ]]; then
     # Command-line selection supersedes inherited Debian job settings.
@@ -39,7 +39,7 @@ else
     if [[ $options =~ [[:space:]]parallel=([^[:space:]]+) ]]; then
         jobs="${BASH_REMATCH[1]}"
     else
-        jobs=$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1)
+        jobs=4
         export DEB_BUILD_OPTIONS="${DEB_BUILD_OPTIONS:+$DEB_BUILD_OPTIONS }parallel=$jobs"
     fi
 fi
@@ -155,7 +155,7 @@ if [[ -n "$audit" ]]; then
     fi
 fi
 
-./update-all.sh "$@"
+./tools/update-all.sh "$@"
 
 # Optional repos become Debian build inputs when their own packaging exists.
 # Newly created/empty repos remain tracked sources, not build failures.
@@ -178,7 +178,7 @@ for x in ${BUILD}; do
         librustyaxe) build_profiles=$(rrpk_audio_build_profiles) ;;
     esac
     if ! (cd "$dir" && DEB_BUILD_PROFILES="$build_profiles" dpkg-checkbuilddeps); then
-        echo "Unmet build dependencies for $source. Run sudo ./install-deb-dep.sh and check that preceding RustyRig packages installed successfully." >&2
+        echo "Unmet build dependencies for $source. Run sudo ./install-deps.sh and check that preceding RustyRig packages installed successfully." >&2
         exit 1
     fi
     rm -f -- "src/${source}_"*.changes
@@ -332,4 +332,4 @@ rrpk_finalize_debs "$PWD" "${current_build_debs[@]}"
 if [[ ! -d last-good ]]; then
     rrpk_last_good_backup "$PWD"
 fi
-echo "For regression recovery, inspect last-good/ or run bash ./restore-last-good.sh."
+echo "For regression recovery, inspect last-good/ or run ./toolkit.sh restore."

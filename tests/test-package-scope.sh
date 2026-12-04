@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-for script in build-debs.sh reinstall-debs.sh cleanup.sh uninstall-debs.sh update-all.sh install-deb-dep.sh .package-scope.sh; do
+for script in packaging/build-debs.sh packaging/reinstall-deb.sh packaging/cleanup.sh packaging/uninstall-deb.sh tools/update-all.sh packaging/install-deps-deb.sh .package-scope.sh; do
     bash -n "$script"
 done
 . .package-scope.sh

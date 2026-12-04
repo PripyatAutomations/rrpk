@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Bump every RustyRig-owned checkout in the rrpk source bundle.
 set -euo pipefail
-ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$ROOT"
 
 usage() {
