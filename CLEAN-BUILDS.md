@@ -37,7 +37,7 @@ without redistribution rights; the default Debian build disables it.
 
 Output: `clean-build/results/` (packages), `clean-build/repository/`
 (internal APT repo), and `clean-build/logs/` (individual source, build,
-and Lintian reports). Lintian runs `-EviIL +pedantic --fail-on error`.
+and Lintian reports). Lintian runs `-EviIL +pedantic --fail-on error,warning`.
 Review all warnings/info/pedantic reports and fix issues where feasible;
 do not suppress tags without explaining a genuine exception.
 
