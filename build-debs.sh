@@ -5,6 +5,7 @@ shopt -s nullglob
 cd "$(dirname "$0")"
 . .modules
 . .package-scope.sh
+. .last-good.sh
 rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$status"; }
 echo "Debian package selection: $RRPK_SCOPE (audio-backends: $RRPK_AUDIO_BACKENDS; headless-audio: $RRPK_HEADLESS_AUDIO)"
 # Follow rustyrig-fw's default enabled SSTV worker, with an explicit
@@ -17,6 +18,11 @@ esac
 echo "SSTV decoder packaging: WITH_SSTV=$WITH_SSTV"
 
 mkdir -p deb
+# Only completed, checksum-verified builds may replace last-good/.
+# On failure, a partial deb/ remains for debugging; last-good/ stays intact.
+rrpk_last_good_backup "$PWD"
+rm -f -- deb/.rrpk-good.sha256
+current_build_debs=()
 
 # Keep source packages sequential to satisfy installed-SDK dependencies.
 # Parallelize compilation inside every package, respecting -jN or -j N.
@@ -248,6 +254,7 @@ for x in ${BUILD}; do
             exit 1
         fi
         mv -f -- "src/$deb" "deb/$deb"
+        current_build_debs+=("$deb")
         if rrpk_audio_package_selected "$package_name"; then
             packages+=( "./deb/$deb" )
         else
@@ -316,3 +323,13 @@ for x in ${BUILD}; do
     fi
 done
 
+
+# Publish a success marker only after the *entire* selected build and all APT
+# installs have succeeded. Retain only this run's .debs in deb/. last-good/
+# remains the previous verified build for quick, explicit rollback.
+rrpk_finalize_debs "$PWD" "${current_build_debs[@]}"
+# First-ever successful build: establish a baseline if no previous one exists.
+if [[ ! -d last-good ]]; then
+    rrpk_last_good_backup "$PWD"
+fi
+echo "For regression recovery, inspect last-good/ or run ./restore-last-good.sh."
