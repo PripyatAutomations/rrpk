@@ -16,7 +16,7 @@ NEW_SUM=$(sha256sum $0)
 
 mkdir -p cross deb src
 
-for i in ${SOURCES:-$BUILD}; do
+for i in $(rrpk_selected_sources); do
    if [[ ! -d "src/$i/.git" ]]; then
       if [[ -e "src/$i" ]]; then
          echo "Refusing to replace non-Git source directory: src/$i" >&2
