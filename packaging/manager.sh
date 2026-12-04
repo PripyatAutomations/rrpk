@@ -21,7 +21,7 @@ rrpk_package_family() {
       case "$word" in
          debian|devuan|ubuntu|linuxmint|pop|raspbian|kali|mx|neon) echo deb; return ;;
          arch|manjaro|endeavouros|artix|garuda) echo arch; return ;;
-         fedora|rhel|centos|rocky|almalinux|ol|opensuse|suse) echo rpm; return ;;
+         fedora|rhel|centos|rocky|almalinux|ol) echo rpm; return ;;
       esac
    done
    echo "Unsupported distribution: ID=$id ID_LIKE=$like (set RRPK_PACKAGE_FAMILY=deb|arch|rpm)" >&2
@@ -32,6 +32,18 @@ rrpk_package_dispatch() {
    shift
    root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
    family=$(rrpk_package_family) || return
+   # Do not assume that identifying a distro guarantees the appropriate
+   # manager is installed. In particular openSUSE uses zypper, not DNF.
+   local manager
+   case "$family" in
+      deb) manager=apt-get ;;
+      arch) manager=pacman ;;
+      rpm) manager=dnf ;;
+   esac
+   if ! command -v "$manager" >/dev/null 2>&1; then
+      echo "Missing package manager $manager for $family" >&2
+      return 1
+   fi
    script="$root/packaging/$action-$family.sh"
    if [[ ! -f $script ]]; then
       echo "No $action implementation for package family $family: $script" >&2
