@@ -10,7 +10,31 @@ fi
 # shellcheck source=.modules
 . ./.modules
 
-read -r -a modules <<< "${SOURCES:-$BUILD}"
+# Tests work offline without the optional recordings by default.
+# --with-testdata explicitly fetches the fixture repository and tests it.
+RRPK_WITH_TESTDATA=0
+log_arg=''
+for arg in "$@"; do
+    case "$arg" in
+        --with-testdata) RRPK_WITH_TESTDATA=1 ;;
+        --help|-h)
+            printf 'Usage: %s [--with-testdata] [LOG_PATH]\n' "${0##*/}"
+            exit 0 ;;
+        -*)
+            printf 'Unknown option: %s\n' "$arg" >&2
+            exit 2 ;;
+        *)
+            if [[ -n $log_arg ]]; then
+                printf 'Only one log destination is accepted\n' >&2
+                exit 2
+            fi
+            log_arg=$arg ;;
+    esac
+done
+if [[ $RRPK_WITH_TESTDATA == 1 ]]; then
+    ./fetch-all.sh --with-testdata || exit 1
+fi
+read -r -a modules <<< "$(rrpk_selected_sources)"
 if (( ${#modules[@]} == 0 )); then
     printf 'No modules configured in .modules (SOURCES)\n' >&2
     exit 1
@@ -18,7 +42,7 @@ fi
 
 mkdir -p logs || exit 1
 timestamp=$(date +%Y%m%d-%H%M%S)
-log=${1:-"logs/test-all-${timestamp}.log"}
+log=${log_arg:-"logs/test-all-${timestamp}.log"}
 mkdir -p -- "$(dirname -- "$log")" || exit 1
 : > "$log" || exit 1
 log=$(realpath -- "$log") || exit 1
@@ -31,7 +55,7 @@ log=$(realpath -- "$log") || exit 1
     printf 'Host: %s\n' "$(hostname)"
     printf 'Working directory: %s\n' "$PWD"
     printf 'Log: %s\n' "$log"
-    printf 'Modules: %s\n\n' "${SOURCES:-$BUILD}"
+    printf 'Modules: %s\n\n' "${modules[*]}"
 
     passed=0
     failed=0
