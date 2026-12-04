@@ -12,3 +12,6 @@ deb/*
 
 # external sources
 src/*
+
+# cleanup scripts
+rustyrig-branch-audit.tsv
