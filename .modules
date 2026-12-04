@@ -15,9 +15,10 @@ rrpk_optional_source_modules() {
 }
 
 rrpk_selected_sources() {
-    printf '%s\n' ${SOURCES:-$BUILD}
     if [[ ${RRPK_WITH_TESTDATA:-0} == 1 ]]; then
-        printf '%s\n' ${TESTDATA_BUILD:-}
+        printf '%s %s\n' "${SOURCES:-$BUILD}" "$TESTDATA_BUILD"
+    else
+        printf '%s\n' "${SOURCES:-$BUILD}"
     fi
 }
 
