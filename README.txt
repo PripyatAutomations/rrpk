@@ -1,3 +1,32 @@
+
+PACKAGING SCRIPT LAYOUT (2026-12)
+=================================
+Supported top-level entry points:
+    ./install-deps.sh    Detect APT/pacman/DNF, install build dependencies
+    ./reinstall.sh       Detect distro and run its package reinstall helper
+    ./uninstall.sh       Detect distro and run its package removal helper
+    ./build-debs.sh      Build and install Debian packages
+
+Implementation scripts now live under packaging/; old build-*, dependency,
+cleanup and Debian names remain wrappers. All scripts run relative to rrpk's
+root, so src/ and deb/ paths are unchanged.
+
+Debian reinstall/uninstall and dependency installation are implemented.
+Arch/RPM dependency installation is implemented via the source profile;
+reinstall/uninstall for Arch/RPM are NOT YET IMPLEMENTED and error explicitly.
+Unsupported Windows and QEMU build placeholders likewise report an error.
+
+Build concurrency defaults to -j4, with -jN, -j N, or --jobs=N overrides.
+Debian also accepts DEB_BUILD_OPTIONS=parallel=N. Compilation is parallel;
+package installation remains ordered to preserve versioned SDK dependencies.
+Example:
+    ./reinstall.sh --with-server -j4
+    ./reinstall.sh --with-client --jobs=8
+    ./install-deps.sh --with-server --headless-audio
+
+Read packaging/README.md for details. Verify lightweight dispatch logic with:
+    bash tests/test-package-manager-dispatch.sh
+
 Rusty Rig Remote Packaging Kit (R3PK)
 -------------------------------------
 You'll need to drop ISOs for the desired targets in iso/ if you want to use
@@ -51,7 +80,7 @@ PARALLEL DEBIAN BUILDS
 ./build-debs.sh builds source packages in dependency order and uses all
 available logical CPUs within each package. To limit compile parallelism:
 
-    RRPK_JOBS=8 ./build-debs.sh
+    ./build-debs.sh -j8
 
 If DEB_BUILD_OPTIONS already contains parallel=N, that value wins. This is
 standard Debian debhelper parallelism, not simultaneous installation of
