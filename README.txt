@@ -68,3 +68,36 @@ checkouts are preserved. To omit this worker:
 
 The external sstv-ref source has no declared redistribution license. Verify
 permission before redistributing packages containing the compiled worker.
+
+OPTIONAL AUDIO BACKENDS
+=======================
+PulseAudio/PipeWire-Pulse and native ALSA support are separately packaged as
+librustyaxe-pulse and librustyaxe-alsa. Neither is a required dependency of
+librustyaxe1, rrclient or rrserver. Select a backend at initial install:
+
+    ./install-deb-dep.sh --with-server --headless-audio --audio-backends=pulse
+    ./build-debs.sh --with-server --headless-audio --audio-backends=pulse
+
+Later add ALSA without losing the already-installed Pulse module:
+
+    ./install-deb-dep.sh --with-server --headless-audio --audio-backends=alsa
+    ./build-debs.sh --with-server --headless-audio --audio-backends=alsa
+
+Accepted backend choices: keep (default), pulse, alsa, both, none.
+"keep" retains and updates just the backends already installed.
+Explicit pulse/alsa choices ADD the requested backend, while retaining
+and upgrading other installed backends. "none" does not add a new backend
+and does not remove installed ones. To uninstall one, use apt remove.
+
+A backend .deb can also be installed later using apt when its version
+matches the installed librustyaxe1. Restart rrclient/rrserver to detect
+the newly installed module. In client/server configuration:
+
+    [modules]
+    librustyaxe-pulse=noload
+
+disables that backend independently without uninstalling it. The
+modules currently provide shared device discovery; full PCM stream and
+card-profile operations still need migration to the module ABI. The
+headless-server build avoids direct Pulse/ALSA SDKs. A normal rrclient
+build currently retains its direct libpulse dependency.
