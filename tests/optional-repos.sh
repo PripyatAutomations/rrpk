@@ -4,6 +4,9 @@ cd "$(dirname "$0")/.."
 bash -n fetch-all.sh
 bash -n update-all.sh
 bash -n build-debs.sh
+bash -n build-nopkg.sh
+bash -n cleanup.sh
+bash -n test-all.sh
 bash -n .modules
 . .modules
 
@@ -34,4 +37,7 @@ mapfile -t ready < <(rrpk_optional_deb_build_modules "$tmp")
 [[ "${ready[0]}" == rustyrig-modems-gpl3 ]]
 [[ "${ready[1]}" == rustyrig-testdata ]]
 
-echo "PASS: new RustyRig sources tracked; optional Debian builds wait for packaging"
+grep -Fq 'for x in ${OPTIONAL_BUILD:-}; do' cleanup.sh
+grep -Fq 'for x in ${OPTIONAL_BUILD:-}; do' build-nopkg.sh
+grep -Fq 'SOURCES:-$BUILD' test-all.sh
+echo "PASS: optional sources fetched, packaged, tested and cleaned independently"
