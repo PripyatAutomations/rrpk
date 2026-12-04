@@ -6,6 +6,7 @@ rrpk_scope_parse() {
     RRPK_BUILD_JOBS=''
     RRPK_WITH_TESTDATA=0
     RRPK_AUDIO_BACKENDS=keep  # preserve individually installed backends
+    RRPK_HEADLESS_AUDIO=0
     if (($# == 0)); then
         RRPK_SCOPE=all
         return 0
@@ -16,6 +17,7 @@ rrpk_scope_parse() {
             --with-client) client=1 ;;
             --all) server=1; client=1 ;;
             --with-testdata) RRPK_WITH_TESTDATA=1 ;;
+            --headless-audio) RRPK_HEADLESS_AUDIO=1 ;;
             --audio-backends)
                 if (($# < 2)); then
                     echo "Missing backend selection after $1" >&2
@@ -38,7 +40,7 @@ rrpk_scope_parse() {
                 RRPK_BUILD_JOBS=${RRPK_BUILD_JOBS#--jobs=}
                 ;;
             -h|--help)
-                printf 'Usage: %s [--all | --with-server | --with-client] [--with-testdata] [--audio-backends=keep|pulse|alsa|both|none] [-jN | -j N | --jobs=N]\n' "${0##*/}"
+                printf 'Usage: %s [--all | --with-server | --with-client] [--with-testdata] [--headless-audio] [--audio-backends=keep|pulse|alsa|both|none] [-jN | -j N | --jobs=N]\n' "${0##*/}"
                 return 10 ;;
             *)
                 printf 'Unknown option: %s\n' "$1" >&2
@@ -60,6 +62,10 @@ rrpk_scope_parse() {
     elif ((client)); then RRPK_SCOPE=client
     else RRPK_SCOPE=all
     fi
+    if ((RRPK_HEADLESS_AUDIO)) && [[ $RRPK_SCOPE != server ]]; then
+        echo "--headless-audio requires --with-server (not client/all)" >&2
+        return 2
+    fi
 }
 rrpk_scope_package() {
     local name=$1
@@ -71,7 +77,8 @@ rrpk_scope_package() {
 }
 rrpk_scope_profile() {
     case "$RRPK_SCOPE" in
-        server) printf '%s' pkg.rustyrig.server-only ;;
+        server) printf '%s' pkg.rustyrig.server-only
+                if ((RRPK_HEADLESS_AUDIO)); then printf ' %s' pkg.rustyrig.headless-audio; fi ;;
         client) printf '%s' pkg.rustyrig.client-only ;;
     esac
 }
@@ -95,4 +102,11 @@ rrpk_audio_package_selected() {
             esac ;;
         *) return 0 ;;
     esac
+}
+
+rrpk_audio_build_profiles() {
+    local profiles=()
+    rrpk_audio_package_selected librustyaxe-pulse || profiles+=(pkg.librustyaxe.no-pulse)
+    rrpk_audio_package_selected librustyaxe-alsa || profiles+=(pkg.librustyaxe.no-alsa)
+    printf '%s' "${profiles[*]}"
 }
