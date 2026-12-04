@@ -1,3 +1,6 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
 codeql database create security-db \
     --language=c-cpp \
     --command="make -B -j4"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Commit and push first-party rrpk source repositories, never third-party deps.
 set -euo pipefail
-ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$ROOT"
 
 usage() {
