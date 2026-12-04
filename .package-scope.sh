@@ -90,12 +90,12 @@ rrpk_scope_profile() {
 rrpk_audio_package_selected() {
     local package=$1
     case "$package" in
-        librustyaxe-pulse)
+        librustyaxe-pulseaudio)
             case "$RRPK_AUDIO_BACKENDS" in
                 pulse|both) return 0 ;;
             esac
             # Preserve this installed package on an ALSA-only upgrade.
-            [[ $(dpkg-query -W -f='${Status}' librustyaxe-pulse 2>/dev/null || :) == 'install ok installed' ]]
+            [[ $(dpkg-query -W -f='${Status}' librustyaxe-pulseaudio 2>/dev/null || :) == 'install ok installed' ]]
             ;;
         librustyaxe-alsa)
             case "$RRPK_AUDIO_BACKENDS" in
@@ -109,7 +109,7 @@ rrpk_audio_package_selected() {
 
 rrpk_audio_build_profiles() {
     local profiles=()
-    rrpk_audio_package_selected librustyaxe-pulse || profiles+=(pkg.librustyaxe.no-pulse)
+    rrpk_audio_package_selected librustyaxe-pulseaudio || profiles+=(pkg.librustyaxe.no-pulse)
     rrpk_audio_package_selected librustyaxe-alsa || profiles+=(pkg.librustyaxe.no-alsa)
     printf '%s' "${profiles[*]}"
 }
