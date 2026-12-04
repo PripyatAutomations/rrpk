@@ -38,4 +38,19 @@ done
 for script in "$root"/packaging/*.sh; do
    bash -n "$script"
 done
-echo "PASS: rrpk distro detection, wrappers and packaging syntax"
+# Every root build command still resolves, but real work belongs in
+# packaging/. None of the wrappers should contain package operations.
+for name in build-debs.sh build-clean-debs.sh build-nopkg.sh \
+            build-fedora-x64-qemu.sh build-pi4-deb-qemu_chroot.sh \
+            build-win64-cross.sh build-win64-win1x_qemu.sh; do
+   bash -n "$root/$name"
+   test -f "$root/packaging/$name"
+   grep -Fq "packaging/$name" "$root/$name"
+done
+grep -Fq 'jobs=4' "$root/packaging/build-debs.sh"
+grep -Fq 'jobs=4' "$root/packaging/build-clean-debs.sh"
+grep -Fq 'jobs="${RRPK_BUILD_JOBS:-4}"' "$root/packaging/build-nopkg.sh"
+! grep -Fq 'make -C "$dir" -k' "$root/packaging/build-nopkg.sh"
+# The repair regression must read functions from the moved implementation.
+grep -Fq 'packaging/build-debs.sh' "$root/tests/deb-repair.sh"
+echo "PASS: rrpk distro detection, wrappers, -j4 defaults and packaging syntax"
