@@ -1,1 +1,8 @@
+# Core packages: always built in dependency order.
 BUILD="librustyaxe librrprotocol callsign-lookup rustyrig-fw"
+
+# Additional RustyRig repositories: always clone/pull, build only when
+# a source package is present. Keeping them out of BUILD avoids breaking
+# rrpk while the newly created repositories are still being initialized.
+OPTIONAL_BUILD="rustyrig-modems-gpl3 rustyrig-testdata"
+SOURCES="$BUILD $OPTIONAL_BUILD"
