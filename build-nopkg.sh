@@ -1,36 +1,5 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# Compatibility wrapper: implementation moved into packaging/.
 set -euo pipefail
-shopt -s nullglob
-cd "$(dirname "$0")"
-. .modules
-. .package-scope.sh
-rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$status"; }
-
-./update-all.sh "$@"
-
-for x in ${BUILD}; do
-    dir=src/$x
-    source=$(sed -n 's/^Source:[[:space:]]*//p' "$dir/debian/control")
-
-    echo "=== Building $source ($dir) ==="
-    make -C "$dir" -k $(nproc) world
-
-    echo "******************************"
-    echo "* We will continue with sudo *"
-    echo "* Press ^C (ctrl-c) to abort *"
-    echo "******************************"
-    echo ""
-    echo "=== Installing $source ==="
-    sudo make -C "$dir" install
-done
-
-# Independent source repositories don't expose the core's 'world' target.
-# Add-ons only become active when they have their own install contract.
-while IFS= read -r x; do
-    dir="src/$x"
-    [[ -d "$dir" && -f "$dir/Makefile" ]] || continue
-    echo "=== Building optional add-on $x ($dir) ==="
-    make -C "$dir" -j"$(nproc)" all
-    echo "=== Installing optional add-on $x ==="
-    sudo make -C "$dir" install
-done < <(rrpk_optional_source_modules)
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+exec bash "$root/packaging/build-nopkg.sh" "$@"
