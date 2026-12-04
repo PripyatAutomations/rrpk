@@ -59,7 +59,7 @@ for m in "${modules[@]}"; do
     (("${#dscs[@]}" == 1)) || { echo "Expected one .dsc for $m" >&2; exit 1; }
     # Signed local repositories are preferable for distribution; trusted=yes
     # applies only to this isolated, locally bind-mounted pbuilder environment.
-    dpkg-scanpackages "$repo" /dev/null > "$repo/Packages" 2>"$logs/apt-index.log"
+    ( cd "$repo" && dpkg-scanpackages . /dev/null ) > "$repo/Packages" 2>"$logs/apt-index.log"
     gzip -n -kf "$repo/Packages"
     echo "=== clean sid: $m ==="
     if ! "${root[@]}" pbuilder --build --basetgz "$base" \
