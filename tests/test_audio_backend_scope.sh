@@ -38,6 +38,18 @@ MOCK_PULSE=1
 [[ $(rrpk_audio_build_profiles) == pkg.librustyaxe.no-alsa ]]
 MOCK_ALSA=1
 [[ -z $(rrpk_audio_build_profiles) ]]
+# Installing the second module later is additive: the old module must
+# continue upgrading alongside librustyaxe1 (same-version Depends).
+rrpk_scope_parse --with-server --audio-backends=alsa
+[[ -z $(rrpk_audio_build_profiles) ]]
+MOCK_ALSA=0
+rrpk_scope_parse --with-server --audio-backends=pulse
+[[ -z $(rrpk_audio_build_profiles) ]]
+rrpk_scope_parse --with-server --audio-backends=none
+[[ $(rrpk_audio_build_profiles) == pkg.librustyaxe.no-alsa ]]
+rrpk_scope_parse --with-server --audio-backends=keep
+MOCK_ALSA=1
+[[ -z $(rrpk_audio_build_profiles) ]]
 MOCK_PULSE=0
 [[ $(rrpk_audio_build_profiles) == pkg.librustyaxe.no-pulse ]]
 if rrpk_scope_parse --all --headless-audio 2>/dev/null; then
