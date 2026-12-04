@@ -20,6 +20,8 @@ RustyRig rrpk maintainer toolkit
   ./toolkit.sh update [same options]          Update source checkouts
   ./toolkit.sh test [same options]            Run rrpk tests
   ./toolkit.sh restore                        Restore last known-good Debian .debs
+  ./toolkit.sh repair-callsign [version]      Repair legacy r31 .deb ownership
+  ./toolkit.sh source-uninstall              Uninstall unpackaged source build
   ./toolkit.sh help
 
 User installation commands are ./install-deps.sh, ./reinstall.sh and
@@ -45,6 +47,8 @@ case "$action" in
    fetch) exec bash "$root/fetch-all.sh" "$@" ;;
    update) exec bash "$root/update-all.sh" "$@" ;;
    test) exec bash "$root/test-all.sh" "$@" ;;
-   restore) exec bash "$root/restore-last-good.sh" "$@" ;;
+   restore) exec bash "$root/packaging/restore-last-good.sh" "$@" ;;
+   repair-callsign) exec bash "$root/packaging/repair-callsign-overlap.sh" "$@" ;;
+   source-uninstall) exec bash "$root/packaging/uninstall-nopkg.sh" "$@" ;;
    *) echo "Unknown toolkit command: $action" >&2; usage >&2; exit 2 ;;
 esac

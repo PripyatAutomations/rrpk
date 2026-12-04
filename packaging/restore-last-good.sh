@@ -2,7 +2,7 @@
 # Explicit opt-in rollback to the one validated last-good build.
 set -euo pipefail
 shopt -s nullglob
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 . .last-good.sh
 
 if (($#)); then

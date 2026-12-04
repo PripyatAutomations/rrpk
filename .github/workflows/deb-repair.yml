@@ -5,7 +5,7 @@ on:
     paths:
       - 'packaging/build-debs.sh'
       - 'tests/deb-repair.sh'
-      - 'repair-callsign-overlap.sh'
+      - 'packaging/repair-callsign-overlap.sh'
       - 'tests/callsign-overlap.sh'
       - '.github/workflows/deb-repair.yml'
   pull_request:

@@ -60,3 +60,8 @@ Run `./toolkit.sh --help` from rrpk root for the maintainer command list.
 
 The per-distro build entry point for maintainers is `./toolkit.sh build`;
 there are no top-level `build-*` script aliases.
+
+Other packaging maintenance belongs in this directory too:
+`restore-last-good.sh`, `repair-callsign-overlap.sh` and `uninstall-nopkg.sh`.
+Invoke them through `./toolkit.sh restore|repair-callsign|source-uninstall`.
+Old root-level package-specific wrappers are intentionally absent.

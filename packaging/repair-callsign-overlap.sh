@@ -4,7 +4,7 @@
 # Repack copies of the two faulty local .debs; never modify source packages,
 # installed configuration, or the original artifacts.
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 version="${1:-1.0.6+r31}"
 if [[ ! $version =~ ^[0-9][a-zA-Z0-9.+:~_-]*$ ]]; then
     echo "Invalid package version" >&2

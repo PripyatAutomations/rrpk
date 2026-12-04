@@ -14,5 +14,5 @@ rrpk_last_good_backup "$PWD"
 # Fetch build-system fixes before running distclean: otherwise a stale
 # makefile can abort the reinstall before build-debs.sh gets to update.
 ./update-all.sh "$@"
-./cleanup.sh "$@"
+./packaging/cleanup.sh "$@"
 exec ./packaging/build-debs.sh "$@"
