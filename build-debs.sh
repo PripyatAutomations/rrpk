@@ -178,7 +178,7 @@ for x in ${BUILD}; do
         librustyaxe) build_profiles=$(rrpk_audio_build_profiles) ;;
     esac
     if ! (cd "$dir" && DEB_BUILD_PROFILES="$build_profiles" dpkg-checkbuilddeps); then
-        echo "Unmet build dependencies for $source. Run sudo ./install-deb-dep.sh and check that preceding RustyRig packages installed successfully." >&2
+        echo "Unmet build dependencies for $source. Run sudo ./install-deps.sh and check that preceding RustyRig packages installed successfully." >&2
         exit 1
     fi
     rm -f -- "src/${source}_"*.changes
