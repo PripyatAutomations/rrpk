@@ -116,7 +116,7 @@ for m in "${modules[@]}"; do
         [[ -f $results/$deb ]] || exit 1
         cp -f "$results/$deb" "$repo/$deb"
       done
-    lintian -EviIL +pedantic --fail-on error "$change" >"$logs/$m.lintian.log" 2>&1 || {
+    lintian -EviIL +pedantic --fail-on error,warning "$change" >"$logs/$m.lintian.log" 2>&1 || {
         cat "$logs/$m.lintian.log" >&2; echo "Lintian failed for $m" >&2; exit 1;
     }
     cat "$logs/$m.lintian.log"
