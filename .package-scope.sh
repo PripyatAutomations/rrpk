@@ -83,23 +83,26 @@ rrpk_scope_profile() {
     esac
 }
 
-# Backend packages are individually optional. "keep" installs an updated
-# backend only when the same backend is already installed.
+# Backend packages are individually optional. Explicit selections ADD a
+# backend; already-installed packages are still upgraded in lockstep with
+# librustyaxe1, preventing APT dependency conflicts or unwanted removal.
+# "none" means install no NEW audio backends, never uninstall existing ones.
 rrpk_audio_package_selected() {
     local package=$1
     case "$package" in
         librustyaxe-pulse)
             case "$RRPK_AUDIO_BACKENDS" in
                 pulse|both) return 0 ;;
-                alsa|none) return 1 ;;
-                keep) [[ $(dpkg-query -W -f='${Status}' librustyaxe-pulse 2>/dev/null || :) == 'install ok installed' ]] ;;
-            esac ;;
+            esac
+            # Preserve this installed package on an ALSA-only upgrade.
+            [[ $(dpkg-query -W -f='${Status}' librustyaxe-pulse 2>/dev/null || :) == 'install ok installed' ]]
+            ;;
         librustyaxe-alsa)
             case "$RRPK_AUDIO_BACKENDS" in
                 alsa|both) return 0 ;;
-                pulse|none) return 1 ;;
-                keep) [[ $(dpkg-query -W -f='${Status}' librustyaxe-alsa 2>/dev/null || :) == 'install ok installed' ]] ;;
-            esac ;;
+            esac
+            [[ $(dpkg-query -W -f='${Status}' librustyaxe-alsa 2>/dev/null || :) == 'install ok installed' ]]
+            ;;
         *) return 0 ;;
     esac
 }
