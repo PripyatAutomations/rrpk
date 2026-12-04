@@ -30,3 +30,34 @@ bash tests/test-package-scope.sh
 * Build dependency installation uses a common external prerequisite set for now. The `--with-*` flags choose which source-built application packages to package/install, rather than removing common SDKs.
 
 The build script uses the Debian profile `pkg.rustyrig.server-only` for `--with-server` and `pkg.rustyrig.client-only` for `--with-client`. These profiles are scoped to `rustyrig-fw`; the other source packages still build as dependencies in the order defined by `.modules`.
+
+## Additional source repositories
+
+`rrpk` tracks two optional repositories alongside the core `BUILD`
+modules:
+
+* [rustyrig-modems-gpl3](https://github.com/PripyatAutomations/rustyrig-modems-gpl3)
+  — independent GPLv3 modem-worker packages. Keep their executables and
+  license terms separate from GPLv2 RustyRig core libraries.
+* [rustyrig-testdata](https://github.com/PripyatAutomations/rustyrig-testdata)
+  — independently licensed sample recordings and synthetic receive fixtures.
+
+`./fetch-all.sh` clones both; `./update-all.sh` pulls them, also cloning
+any missing checkout. An empty, newly initialized repository is accepted.
+
+**Debian builds only:** `./build-debs.sh` automatically adds these modules
+*after* the core modules when each source checkout contains `Makefile`,
+`debian/control` and `debian/changelog`. Until then, `rrpk` fetches them
+without attempting a build or package install. Once those files exist, the
+optional repository is expected to support the same `make deb` workflow
+and emit Debian `.changes` and `.deb` artifacts. No package names,
+dependencies, or licensing metadata are invented by `rrpk`.
+
+`build-nopkg.sh` and other platform builds still handle core modules only;
+they need their own separate install contracts before enabling these add-ons.
+
+```sh
+./fetch-all.sh
+./update-all.sh
+bash tests/optional-repos.sh
+```
