@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# Rebuild the RustyRig Debian package set in fresh sid pbuilder chroots.
+# Each build starts from the same base tarball; only declared dependencies
+# (and prior RustyRig binary packages in the local APT repo) are available.
+set -euo pipefail
+shopt -s nullglob
+cd "$(dirname "$0")"
+. .modules
+. .package-scope.sh
+rrpk_scope_parse "$@" || { rc=$?; [[ $rc == 10 ]] && exit 0; exit "$rc"; }
+for command in pbuilder dpkg-buildpackage dpkg-scanpackages lintian git; do
+    command -v "$command" >/dev/null || { echo "Missing $command" >&2; exit 1; }
+done
+base="${RRPK_PBUILDER_BASE:-$PWD/.pbuilder/sid-base.tgz}"
+[[ -f $base ]] || { echo "Create $base with bash setup-clean-chroot.sh" >&2; exit 1; }
+# Don't let an old local package satisfy a dependency silently.
+out="${RRPK_CLEAN_OUTPUT:-$PWD/clean-build}"
+mkdir -p "$out"
+out=$(realpath "$out")
+repo="$out/repository"
+results="$out/results"
+logs="$out/logs"
+mkdir -p "$repo" "$results" "$logs"
+if [[ -n ${RRPK_BUILD_JOBS:-} ]]; then jobs=$RRPK_BUILD_JOBS; else jobs=$(nproc); fi
+[[ $jobs =~ ^[1-9][0-9]*$ ]] || { echo "Invalid job count" >&2; exit 2; }
+if (( EUID == 0 )); then root=(); else root=(sudo); fi
+# For reproducible dependency testing, a fresh APT index per run.
+rm -f "$repo"/Packages "$repo"/Packages.gz
+find "$repo" -maxdepth 1 -type f \( -name '*.deb' -o -name '*.udeb' \) -delete
+profile=$(rrpk_scope_profile)
+if [[ -n $profile ]]; then
+    debopts="-j$jobs -P$profile"
+else
+    debopts="-j$jobs"
+fi
+modules=( ${BUILD} )
+while IFS= read -r m; do
+    [[ -z $m ]] || modules+=("$m")
+done < <(rrpk_optional_deb_build_modules)
+for m in "${modules[@]}"; do
+    source_dir="$PWD/src/$m"
+    [[ -f $source_dir/debian/control && -f $source_dir/debian/changelog ]] ||
+        { echo "Missing packaged checkout: $source_dir (run update-all.sh)" >&2; exit 1; }
+    [[ -d $source_dir/.git ]] || { echo "Not a Git checkout: $source_dir" >&2; exit 1; }
+    work=$(mktemp -d)
+    trap 'rm -rf "${work:-}"' EXIT
+    mkdir -p "$work/$m"
+    # A committed source snapshot prevents packaging developer build artifacts.
+    git -C "$source_dir" archive HEAD | tar -x -C "$work/$m"
+    # Do not inadvertently package stale objects or user secrets.
+    (
+        cd "$work/$m"
+        dpkg-buildpackage -S -us -uc -d
+    ) >"$logs/$m.source.log" 2>&1 || {
+        cat "$logs/$m.source.log" >&2
+        exit 1
+    }
+    dscs=("$work"/*.dsc)
+    (("${#dscs[@]}" == 1)) || { echo "Expected one .dsc for $m" >&2; exit 1; }
+    # Signed local repositories are preferable for distribution; trusted=yes
+    # applies only to this isolated, locally bind-mounted pbuilder environment.
+    dpkg-scanpackages "$repo" /dev/null > "$repo/Packages" 2>"$logs/apt-index.log"
+    gzip -n -kf "$repo/Packages"
+    echo "=== clean sid: $m ==="
+    if ! "${root[@]}" pbuilder --build --basetgz "$base" \
+        --buildresult "$results" \
+        --bindmounts "$repo" \
+        --othermirror "deb [trusted=yes] file://$repo ./" \
+        --debbuildopts "$debopts" "${dscs[0]}" >"$logs/$m.build.log" 2>&1; then
+        tail -n 100 "$logs/$m.build.log" >&2
+        echo "FAILED: $m; see $logs/$m.build.log" >&2
+        exit 1
+    fi
+    # Copy only the packages referenced by this build's latest .changes.
+    changes=( "$results"/*.changes )
+    (("${#changes[@]}" > 0)) || { echo "No .changes for $m" >&2; exit 1; }
+    change=$(ls -t "${changes[@]}" | head -1)
+    awk '/^Files:/{f=1;next} f && /^[^ ]/{f=0} f && /\.u?deb$/ {print $5}' "$change" |
+      while IFS= read -r deb; do
+        [[ -f $results/$deb ]] || exit 1
+        cp -f "$results/$deb" "$repo/$deb"
+      done
+    lintian -EviIL +pedantic --fail-on error "$change" >"$logs/$m.lintian.log" 2>&1 || {
+        cat "$logs/$m.lintian.log" >&2; echo "Lintian failed for $m" >&2; exit 1;
+    }
+    cat "$logs/$m.lintian.log"
+    rm -rf "$work"
+    trap - EXIT
+done
+echo "Clean sid builds complete: $results"
+echo "Logs: $logs"
