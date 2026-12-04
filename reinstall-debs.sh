@@ -2,7 +2,12 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 . .package-scope.sh
+. .last-good.sh
 rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$status"; }
+
+# Capture the previous fully installed package set BEFORE cleanup removes
+# deb/*.deb. A regression or failed build must not replace last-good/.
+rrpk_last_good_backup "$PWD"
 
 # build-debs.sh already installs the just-built binaries with apt. Never
 # uninstall the opposite side (or the shared SDK) during a scoped reinstall.
