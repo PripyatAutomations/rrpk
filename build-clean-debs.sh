@@ -34,6 +34,11 @@ if (( EUID == 0 )); then root=(); else root=(sudo); fi
 # For reproducible dependency testing, a fresh APT index per run.
 rm -f "$repo"/Packages "$repo"/Packages.gz
 find "$repo" -maxdepth 1 -type f \( -name '*.deb' -o -name '*.udeb' \) -delete
+server_profile="${PROFILE:-rrserver}"
+client_profile="${CLIENT_PROFILE:-rrclient}"
+for selected in "$server_profile" "$client_profile"; do
+    [[ $selected =~ ^[a-zA-Z0-9_-]+$ ]] || { echo "Invalid JSON profile name: $selected" >&2; exit 2; }
+done
 profile=$(rrpk_scope_profile)
 debopts="-j$jobs"
 profile_opts=()
@@ -53,6 +58,14 @@ for m in "${modules[@]}"; do
     # A committed source snapshot prevents packaging developer build artifacts.
     git -C "$source_dir" archive HEAD | tar -x -C "$work/$m"
     if [[ "$m" == rustyrig-fw ]]; then
+        for selected in "$server_profile" "$client_profile"; do
+            [[ -f "$work/$m/config/$selected.config.json" ]] || {
+                echo "Missing config/$selected.config.json" >&2; exit 1;
+            }
+        done
+        # Set the normal make defaults in the temporary source only; the
+        # original checkout is never rewritten by packaging.
+        sed -i "s/^PROFILE ?= rrserver$/PROFILE ?= $server_profile/; s/^CLIENT_PROFILE ?= rrclient$/CLIENT_PROFILE ?= $client_profile/" "$work/$m/debian/rules"
         # Native source packages must contain their pinned MIT-licensed FT8
         # dependency. pbuilder must not fetch a submodule from the network.
         sub="$source_dir/ext/ft8_lib"
