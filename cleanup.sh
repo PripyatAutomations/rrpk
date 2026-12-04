@@ -21,6 +21,10 @@ else
     done
 fi
 
+# A partially cleaned deb/ is not a validated complete build. Keep the
+# independent last-good/ snapshot untouched.
+rm -f -- deb/.rrpk-good.sha256
+
 # Clean each configured project.
 for x in ${BUILD}; do
     dir="src/$x"
