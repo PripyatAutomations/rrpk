@@ -151,6 +151,14 @@ fi
 
 ./update-all.sh "$@"
 
+# Optional repos become Debian build inputs when their own packaging exists.
+# Newly created/empty repos remain tracked sources, not build failures.
+mapfile -t optional_deb_modules < <(rrpk_optional_deb_build_modules)
+for module in "${optional_deb_modules[@]}"; do
+    echo "Optional Debian source package ready: $module"
+    BUILD+=" $module"
+done
+
 for x in ${BUILD}; do
     dir="src/$x"
     source=$(sed -n 's/^Source:[[:space:]]*//p' "$dir/debian/control" | head -n1)
