@@ -20,6 +20,11 @@ out=$(realpath "$out")
 repo="$out/repository"
 results="$out/results"
 logs="$out/logs"
+hooks="$out/hooks"
+mkdir -p "$hooks"
+# pbuilder does not refresh APT indices at build start by default.
+printf '#!/bin/sh\nset -e\napt-get update\n' > "$hooks/D10apt-update"
+chmod 0755 "$hooks/D10apt-update"
 mkdir -p "$repo" "$results" "$logs"
 # The output set for this invocation must not mix manifests from older runs.
 find "$results" -maxdepth 1 -type f \\( -name "*.changes" -o -name "*.buildinfo" -o -name "*.deb" \\) -delete
@@ -30,11 +35,9 @@ if (( EUID == 0 )); then root=(); else root=(sudo); fi
 rm -f "$repo"/Packages "$repo"/Packages.gz
 find "$repo" -maxdepth 1 -type f \( -name '*.deb' -o -name '*.udeb' \) -delete
 profile=$(rrpk_scope_profile)
-if [[ -n $profile ]]; then
-    debopts="-j$jobs -P$profile"
-else
-    debopts="-j$jobs"
-fi
+debopts="-j$jobs"
+profile_opts=()
+if [[ -n $profile ]]; then profile_opts=(--profiles "$profile"); fi
 modules=( ${BUILD} )
 while IFS= read -r m; do
     [[ -z $m ]] || modules+=("$m")
@@ -78,8 +81,9 @@ for m in "${modules[@]}"; do
     if ! "${root[@]}" pbuilder --build --basetgz "$base" \
         --buildresult "$results" \
         --bindmounts "$repo" \
+        --hookdir "$hooks" \
         --othermirror "deb [trusted=yes] file://$repo ./" \
-        --debbuildopts "$debopts" "${dscs[0]}" >"$logs/$m.build.log" 2>&1; then
+        --debbuildopts "$debopts" "${profile_opts[@]}" "${dscs[0]}" >"$logs/$m.build.log" 2>&1; then
         tail -n 100 "$logs/$m.build.log" >&2
         echo "FAILED: $m; see $logs/$m.build.log" >&2
         exit 1
