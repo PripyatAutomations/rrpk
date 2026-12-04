@@ -1,21 +1,35 @@
-# Core packages: always built in dependency order.
+# Core source modules, built in dependency order.
 BUILD="librustyaxe librrprotocol callsign-lookup rustyrig-fw"
 
-# Additional RustyRig repositories: always clone/pull, build only when
-# a source package is present. Keeping them out of BUILD avoids breaking
-# rrpk while the newly created repositories are still being initialized.
-OPTIONAL_BUILD="rustyrig-modems-gpl3 rustyrig-testdata"
+# Optional production executables are fetched/built with every rrpk build.
+# The large decoder recording fixtures are strictly opt-in.
+OPTIONAL_BUILD="rustyrig-modems-gpl3"
+TESTDATA_BUILD="rustyrig-testdata"
 SOURCES="$BUILD $OPTIONAL_BUILD"
 
-# Return only optional repositories that have become real Debian source
-# packages. An empty repository or a license-only bootstrap is not buildable.
+rrpk_optional_source_modules() {
+    printf '%s\n' ${OPTIONAL_BUILD:-}
+    if [[ ${RRPK_WITH_TESTDATA:-0} == 1 ]]; then
+        printf '%s\n' ${TESTDATA_BUILD:-}
+    fi
+}
+
+rrpk_selected_sources() {
+    printf '%s\n' ${SOURCES:-$BUILD}
+    if [[ ${RRPK_WITH_TESTDATA:-0} == 1 ]]; then
+        printf '%s\n' ${TESTDATA_BUILD:-}
+    fi
+}
+
+# Add-on source packages become buildable only once their packaging exists.
 rrpk_optional_deb_build_modules() {
-   local root=${1:-src} module
-   for module in ${OPTIONAL_BUILD:-}; do
-      if [[ -f "$root/$module/Makefile" &&
-            -f "$root/$module/debian/control" &&
-            -f "$root/$module/debian/changelog" ]]; then
-         printf '%s\n' "$module"
-      fi
-   done
+    local root=${1:-src} module
+    while IFS= read -r module; do
+        [[ -n $module ]] || continue
+        if [[ -f "$root/$module/Makefile" &&
+              -f "$root/$module/debian/control" &&
+              -f "$root/$module/debian/changelog" ]]; then
+            printf '%s\n' "$module"
+        fi
+    done < <(rrpk_optional_source_modules)
 }
