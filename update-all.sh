@@ -16,9 +16,22 @@ NEW_SUM=$(sha256sum $0)
 
 mkdir -p cross deb src
 
-for i in ${BUILD}; do
-   cd src/$i
-   git stash || echo "Ok" 
-   git pull --ff-only
-   cd ${OLD_PWD}
+for i in ${SOURCES:-$BUILD}; do
+   if [[ ! -d "src/$i/.git" ]]; then
+      if [[ -e "src/$i" ]]; then
+         echo "Refusing to replace non-Git source directory: src/$i" >&2
+         exit 1
+      fi
+      git clone --depth=1 "https://github.com/PripyatAutomations/$i" "src/$i"
+   fi
+   cd "src/$i"
+   # An initialized but commit-free repository (e.g. rustyrig-testdata)
+   # has no remote HEAD yet; git pull fails before its first commit.
+   if git rev-parse --verify HEAD >/dev/null 2>&1; then
+      git stash || echo "Ok"
+      git pull --ff-only
+   else
+      echo "No commits yet in $i; preserving empty checkout"
+   fi
+   cd "$OLD_PWD"
 done
