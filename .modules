@@ -6,3 +6,16 @@ BUILD="librustyaxe librrprotocol callsign-lookup rustyrig-fw"
 # rrpk while the newly created repositories are still being initialized.
 OPTIONAL_BUILD="rustyrig-modems-gpl3 rustyrig-testdata"
 SOURCES="$BUILD $OPTIONAL_BUILD"
+
+# Return only optional repositories that have become real Debian source
+# packages. An empty repository or a license-only bootstrap is not buildable.
+rrpk_optional_deb_build_modules() {
+   local root=${1:-src} module
+   for module in ${OPTIONAL_BUILD:-}; do
+      if [[ -f "$root/$module/Makefile" &&
+            -f "$root/$module/debian/control" &&
+            -f "$root/$module/debian/changelog" ]]; then
+         printf '%s\n' "$module"
+      fi
+   done
+}
