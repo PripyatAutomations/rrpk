@@ -21,6 +21,8 @@ repo="$out/repository"
 results="$out/results"
 logs="$out/logs"
 mkdir -p "$repo" "$results" "$logs"
+# The output set for this invocation must not mix manifests from older runs.
+find "$results" -maxdepth 1 -type f \\( -name "*.changes" -o -name "*.buildinfo" -o -name "*.deb" \\) -delete
 if [[ -n ${RRPK_BUILD_JOBS:-} ]]; then jobs=$RRPK_BUILD_JOBS; else jobs=$(nproc); fi
 [[ $jobs =~ ^[1-9][0-9]*$ ]] || { echo "Invalid job count" >&2; exit 2; }
 if (( EUID == 0 )); then root=(); else root=(sudo); fi
@@ -47,6 +49,17 @@ for m in "${modules[@]}"; do
     mkdir -p "$work/$m"
     # A committed source snapshot prevents packaging developer build artifacts.
     git -C "$source_dir" archive HEAD | tar -x -C "$work/$m"
+    if [[ "$m" == rustyrig-fw ]]; then
+        # Native source packages must contain their pinned MIT-licensed FT8
+        # dependency. pbuilder must not fetch a submodule from the network.
+        sub="$source_dir/ext/ft8_lib"
+        [[ -f "$sub/Makefile" && -d "$sub/.git" || -f "$sub/Makefile" && -f "$sub/.git" ]] || {
+            echo "Initialize the FT8 submodule: git -C $source_dir submodule update --init ext/ft8_lib" >&2
+            exit 1
+        }
+        mkdir -p "$work/$m/ext/ft8_lib"
+        git -C "$sub" archive HEAD | tar -x -C "$work/$m/ext/ft8_lib"
+    fi
     # Do not inadvertently package stale objects or user secrets.
     (
         cd "$work/$m"
