@@ -1,48 +1,5 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# Compatibility entry point for packaging/cleanup.sh.
 set -euo pipefail
-shopt -s nullglob
-
-cd "$(dirname "$0")"
-. .modules
-. .package-scope.sh
-rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$status"; }
-
-# A scoped clean must not discard .deb files belonging to the other side.
-# The projects share build objects, so distclean still cleans each source.
-rm -f -- src/*.{deb,udeb,buildinfo,changes}
-if [[ "$RRPK_SCOPE" == all ]]; then
-    rm -f -- deb/*.{deb,udeb,buildinfo,changes}
-else
-    for deb in deb/*.deb; do
-        package=$(dpkg-deb -f "$deb" Package)
-        if rrpk_scope_package "$package"; then
-            rm -f -- "$deb"
-        fi
-    done
-fi
-
-# A partially cleaned deb/ is not a validated complete build. Keep the
-# independent last-good/ snapshot untouched.
-rm -f -- deb/.rrpk-good.sha256
-
-# Clean each configured project.
-for x in ${BUILD}; do
-    dir="src/$x"
-    [[ -d $dir ]] || {
-        echo "Missing source directory: $dir" >&2
-        exit 1
-    }
-
-    echo "=== Cleaning $x ==="
-    make -C "$dir" distclean
-done
-
-# Optional independent packages use 'clean', not the core 'distclean'.
-# Never fail a reinstall just because a brand-new optional repo was not
-# cloned, or lacks the expected build rules.
-while IFS= read -r x; do
-    dir="src/$x"
-    [[ -d "$dir" && -f "$dir/Makefile" ]] || continue
-    echo "=== Cleaning optional $x ==="
-    make -C "$dir" clean
-done < <(rrpk_optional_source_modules)
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+exec bash "$root/packaging/cleanup.sh" "$@"
