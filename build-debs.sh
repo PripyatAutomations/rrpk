@@ -332,4 +332,4 @@ rrpk_finalize_debs "$PWD" "${current_build_debs[@]}"
 if [[ ! -d last-good ]]; then
     rrpk_last_good_backup "$PWD"
 fi
-echo "For regression recovery, inspect last-good/ or run ./restore-last-good.sh."
+echo "For regression recovery, inspect last-good/ or run bash ./restore-last-good.sh."
