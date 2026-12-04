@@ -5,5 +5,10 @@ cross/*.part
 # built debs
 deb/*
 
+# single rollback snapshot and atomic swap work dirs
+/last-good/
+/.last-good.stage.*/
+/.last-good.previous.*/
+
 # external sources
 src/*
