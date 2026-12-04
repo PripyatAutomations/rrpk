@@ -73,6 +73,12 @@ for m in "${modules[@]}"; do
             echo "Initialize the FT8 submodule: git -C $source_dir submodule update --init ext/ft8_lib" >&2
             exit 1
         }
+        pinned=$(git -C "$source_dir" rev-parse HEAD:ext/ft8_lib)
+        checked_out=$(git -C "$sub" rev-parse HEAD)
+        [[ "$pinned" == "$checked_out" ]] || {
+            echo "FT8 checkout is not at pinned commit $pinned (found $checked_out)" >&2
+            exit 1
+        }
         mkdir -p "$work/$m/ext/ft8_lib"
         git -C "$sub" archive HEAD | tar -x -C "$work/$m/ext/ft8_lib"
     fi
