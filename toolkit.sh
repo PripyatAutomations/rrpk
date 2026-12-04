@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Maintainer-only entry point; avoid presenting distro-specific scripts as
+# competing installers at the repository root.
+set -euo pipefail
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+cd "$root"
+. "$root/packaging/manager.sh"
+usage() {
+   cat <<'EOF'
+RustyRig rrpk maintainer toolkit
+
+  ./toolkit.sh build [--with-server|--with-client|--all] [-j4]
+  ./toolkit.sh clean-build [same options]     Clean Debian chroot packages
+  ./toolkit.sh source-build [same options]    Unpackaged source install
+  ./toolkit.sh cleanup [same options]         Clean build outputs
+  ./toolkit.sh chroot                         Create/update clean Debian chroot
+  ./toolkit.sh test-deps                      Install optional test dependencies
+  ./toolkit.sh dev-deps                       Install developer tooling
+  ./toolkit.sh fetch [same options]           Fetch source checkouts
+  ./toolkit.sh update [same options]          Update source checkouts
+  ./toolkit.sh test [same options]            Run rrpk tests
+  ./toolkit.sh restore                        Restore last known-good Debian .debs
+  ./toolkit.sh help
+
+User installation commands are ./install-deps.sh, ./reinstall.sh and
+./uninstall.sh. Build concurrency defaults to -j4, override with -jN.
+EOF
+}
+action=${1:-help}
+[[ $# -eq 0 ]] || shift
+case "$action" in
+   help|-h|--help) usage ;;
+   build)
+      family=$(rrpk_package_family)
+      case "$family" in
+         deb) exec bash "$root/packaging/build-debs.sh" "$@" ;;
+         *) echo "Package build is not implemented for $family" >&2; exit 1 ;;
+      esac ;;
+   clean-build) exec bash "$root/packaging/build-clean-debs.sh" "$@" ;;
+   source-build) exec bash "$root/packaging/build-nopkg.sh" "$@" ;;
+   cleanup) exec bash "$root/packaging/cleanup.sh" "$@" ;;
+   chroot) exec bash "$root/packaging/setup-clean-chroot.sh" "$@" ;;
+   test-deps) exec bash "$root/packaging/install-deb-test-deps.sh" "$@" ;;
+   dev-deps) exec bash "$root/packaging/dev-deps.sh" "$@" ;;
+   fetch) exec bash "$root/fetch-all.sh" "$@" ;;
+   update) exec bash "$root/update-all.sh" "$@" ;;
+   test) exec bash "$root/test-all.sh" "$@" ;;
+   restore) exec bash "$root/restore-last-good.sh" "$@" ;;
+   *) echo "Unknown toolkit command: $action" >&2; usage >&2; exit 2 ;;
+esac

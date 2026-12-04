@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 set -euo pipefail
 cd "$(dirname "$0")/.."
-for script in .package-scope.sh build-debs.sh reinstall-debs.sh install-deb-dep.sh; do
+for script in .package-scope.sh packaging/build-debs.sh reinstall-debs.sh install-deb-dep.sh; do
     bash -n "$script"
 done
 . ./.package-scope.sh

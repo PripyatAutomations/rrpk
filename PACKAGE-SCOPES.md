@@ -12,21 +12,21 @@ All rrpk helper scripts accept the same selectors (no option means `--all`):
 Both `--with-server --with-client` also mean `--all`. Unknown options fail.
 
 ```sh
-./build-debs.sh --with-client
-./reinstall-debs.sh --with-server
-sudo ./install-deb-dep.sh --with-client
-./cleanup.sh --with-client
+./packaging/build-debs.sh --with-client
+./reinstall.sh --with-server
+sudo ./install-deps.sh --with-client
+./packaging/cleanup.sh --with-client
 ./update-all.sh --with-server
-./uninstall-debs.sh --with-client
+./uninstall.sh --with-client
 bash tests/test-package-scope.sh
 ```
 
 ## Important safety details
 
-* `build-debs.sh` compiles and installs the selected binary package family; `rustyrig-fw` uses Debian binary-package build profiles to avoid generating the other side. Shared source trees and supporting packages are still built.
-* `reinstall-debs.sh` cleans and rebuilds. `build-debs.sh` already installs the new `.deb` files, so reinstall **does not uninstall** the other side or remove shared libraries.
-* Scoped `cleanup.sh` preserves `deb/` binaries from the opposite side (though source build objects are shared and must be cleaned before rebuilding).
-* `uninstall-debs.sh` removes only explicitly selected application packages. It never uses `apt remove librustyaxe1`: that can remove unrelated products. Shared dependencies can be managed with APT separately.
+* `packaging/build-debs.sh` compiles and installs the selected binary package family; `rustyrig-fw` uses Debian binary-package build profiles to avoid generating the other side. Shared source trees and supporting packages are still built.
+* `reinstall.sh` cleans and rebuilds. `packaging/build-debs.sh` already installs the new `.deb` files, so reinstall **does not uninstall** the other side or remove shared libraries.
+* Scoped `packaging/cleanup.sh` preserves `deb/` binaries from the opposite side (though source build objects are shared and must be cleaned before rebuilding).
+* `uninstall.sh` removes only explicitly selected application packages. It never uses `apt remove librustyaxe1`: that can remove unrelated products. Shared dependencies can be managed with APT separately.
 * `update-all.sh` updates every source directory, because client and server use the same shared source trees.
 * Build dependency installation uses a common external prerequisite set for now. The `--with-*` flags choose which source-built application packages to package/install, rather than removing common SDKs.
 
@@ -36,7 +36,7 @@ The build script uses the Debian profile `pkg.rustyrig.server-only` for `--with-
 
 The optional **production** source is
 [rustyrig-modems-gpl3](https://github.com/PripyatAutomations/rustyrig-modems-gpl3).
-`./fetch-all.sh`, `./update-all.sh` and `./build-debs.sh` fetch,
+`./fetch-all.sh`, `./update-all.sh` and `./packaging/build-debs.sh` fetch,
 build and install its separately licensed workers by default because users
 can select those modems without ever installing test recordings.
 
@@ -48,9 +48,9 @@ installs. To opt into the recording fixtures, add `--with-testdata`:
 ```sh
 ./fetch-all.sh --with-testdata
 ./update-all.sh --with-testdata
-./build-debs.sh --all --with-testdata
-./reinstall-debs.sh --with-client --with-testdata
-./build-nopkg.sh --with-testdata
+./packaging/build-debs.sh --all --with-testdata
+./reinstall.sh --with-client --with-testdata
+./packaging/build-nopkg.sh --with-testdata
 ./test-all.sh --with-testdata
 ```
 

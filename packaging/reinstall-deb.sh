@@ -15,4 +15,4 @@ rrpk_last_good_backup "$PWD"
 # makefile can abort the reinstall before build-debs.sh gets to update.
 ./update-all.sh "$@"
 ./cleanup.sh "$@"
-exec ./build-debs.sh "$@"
+exec ./packaging/build-debs.sh "$@"

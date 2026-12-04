@@ -38,14 +38,14 @@ done
 for script in "$root"/packaging/*.sh; do
    bash -n "$script"
 done
-# Every root build command still resolves, but real work belongs in
-# packaging/. None of the wrappers should contain package operations.
+# Build scripts exist only under packaging/, not as misleading
+# duplicates in the user-facing repository root.
 for name in build-debs.sh build-clean-debs.sh build-nopkg.sh \
             build-fedora-x64-qemu.sh build-pi4-deb-qemu_chroot.sh \
             build-win64-cross.sh build-win64-win1x_qemu.sh; do
-   bash -n "$root/$name"
    test -f "$root/packaging/$name"
-   grep -Fq "packaging/$name" "$root/$name"
+   bash -n "$root/packaging/$name"
+   test ! -e "$root/$name"
 done
 grep -Fq 'jobs=4' "$root/packaging/build-debs.sh"
 grep -Fq 'jobs=4' "$root/packaging/build-clean-debs.sh"

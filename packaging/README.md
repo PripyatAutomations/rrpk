@@ -33,9 +33,9 @@ Build helpers live here too:
   and `dev-deps.sh`: packaging maintenance/dependency helpers.
 
 The scripts change into rrpk's root before resolving `src/`, `deb/`,
-`.modules`, `.package-scope.sh` and other shared inputs. Existing
-root-level names are executable **compatibility wrappers**, so older
-scripts and documentation do not need an immediate migration.
+`.modules`, `.package-scope.sh` and other shared inputs. The user-facing repository root does not duplicate build scripts. Use
+`./toolkit.sh` for maintainer operations, or invoke the explicit script
+from `packaging/` when working on the packager.
 
 **Compilation defaults to `-j4`.** Use `-jN`, `-j N` or
 `--jobs=N` with the existing scope parser to override where supported;
@@ -55,3 +55,8 @@ Validate the dispatcher and wrapper syntax without installing software:
 bash tests/test-package-manager-dispatch.sh
 bash tests/deb-repair.sh
 ```
+
+Run `./toolkit.sh --help` from rrpk root for the maintainer command list.
+
+The per-distro build entry point for maintainers is `./toolkit.sh build`;
+there are no top-level `build-*` script aliases.
