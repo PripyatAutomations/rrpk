@@ -53,8 +53,11 @@ optional repository is expected to support the same `make deb` workflow
 and emit Debian `.changes` and `.deb` artifacts. No package names,
 dependencies, or licensing metadata are invented by `rrpk`.
 
-`build-nopkg.sh` and other platform builds still handle core modules only;
-they need their own separate install contracts before enabling these add-ons.
+`build-nopkg.sh` builds and installs the optional repositories after the core,
+using their own `all` / `install` targets. `cleanup.sh` invokes their `clean`
+targets without assuming they support the core `distclean`; `test-all.sh`
+includes their tests. Other platform packaging scripts remain core-only until
+the add-ons provide target-specific recipes.
 
 ```sh
 ./fetch-all.sh
