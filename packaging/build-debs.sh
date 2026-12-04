@@ -155,7 +155,7 @@ if [[ -n "$audit" ]]; then
     fi
 fi
 
-./update-all.sh "$@"
+./tools/update-all.sh "$@"
 
 # Optional repos become Debian build inputs when their own packaging exists.
 # Newly created/empty repos remain tracked sources, not build failures.
@@ -332,4 +332,4 @@ rrpk_finalize_debs "$PWD" "${current_build_debs[@]}"
 if [[ ! -d last-good ]]; then
     rrpk_last_good_backup "$PWD"
 fi
-echo "For regression recovery, inspect last-good/ or run bash ./restore-last-good.sh."
+echo "For regression recovery, inspect last-good/ or run ./toolkit.sh restore."

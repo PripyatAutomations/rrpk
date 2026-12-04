@@ -2,7 +2,7 @@
 # Test each rrpk component and keep stdout/stderr in one uploadable log.
 set -uo pipefail
 
-cd -- "$(dirname -- "${BASH_SOURCE[0]}")" || exit 1
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." || exit 1
 if [[ ! -f .modules ]]; then
     printf 'Missing rrpk .modules file\n' >&2
     exit 1
@@ -32,7 +32,7 @@ for arg in "$@"; do
     esac
 done
 if [[ $RRPK_WITH_TESTDATA == 1 ]]; then
-    ./fetch-all.sh --with-testdata || exit 1
+    ./tools/fetch-all.sh --with-testdata || exit 1
 fi
 read -r -a modules <<< "$(rrpk_selected_sources)"
 if (( ${#modules[@]} == 0 )); then
@@ -67,7 +67,7 @@ log=$(realpath -- "$log") || exit 1
         printf 'Started: %s\n' "$(date -Is)"
         if [[ -d "$dir" ]]; then
             printf 'Revision: %s\n' "$(git -C "$dir" rev-parse --short HEAD 2>/dev/null || printf 'unknown')"
-            make -C "$dir" test
+            make -C "$dir" -j"${RRPK_BUILD_JOBS:-4}" test
             status=$?
         else
             printf 'ERROR: missing source directory: %s\n' "$dir" >&2

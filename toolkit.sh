@@ -18,10 +18,11 @@ RustyRig rrpk maintainer toolkit
   ./toolkit.sh dev-deps                       Install developer tooling
   ./toolkit.sh fetch [same options]           Fetch source checkouts
   ./toolkit.sh update [same options]          Update source checkouts
-  ./toolkit.sh test [same options]            Run rrpk tests
+  ./toolkit.sh test [--with-testdata]          Run rrpk tests
   ./toolkit.sh restore                        Restore last known-good Debian .debs
   ./toolkit.sh repair-callsign [version]      Repair legacy r31 .deb ownership
   ./toolkit.sh source-uninstall              Uninstall unpackaged source build
+  ./toolkit.sh bump|push|countlines|codeql|rtl-sdr|debug
   ./toolkit.sh help
 
 User installation commands are ./install-deps.sh, ./reinstall.sh and
@@ -44,11 +45,17 @@ case "$action" in
    chroot) exec bash "$root/packaging/setup-clean-chroot.sh" "$@" ;;
    test-deps) exec bash "$root/packaging/install-deb-test-deps.sh" "$@" ;;
    dev-deps) exec bash "$root/packaging/dev-deps.sh" "$@" ;;
-   fetch) exec bash "$root/fetch-all.sh" "$@" ;;
-   update) exec bash "$root/update-all.sh" "$@" ;;
-   test) exec bash "$root/test-all.sh" "$@" ;;
+   fetch) exec bash "$root/tools/fetch-all.sh" "$@" ;;
+   update) exec bash "$root/tools/update-all.sh" "$@" ;;
+   test) exec bash "$root/tools/test-all.sh" "$@" ;;
    restore) exec bash "$root/packaging/restore-last-good.sh" "$@" ;;
    repair-callsign) exec bash "$root/packaging/repair-callsign-overlap.sh" "$@" ;;
    source-uninstall) exec bash "$root/packaging/uninstall-nopkg.sh" "$@" ;;
+   bump) exec bash "$root/tools/bump-version.sh" "$@" ;;
+   push) exec bash "$root/tools/git-push-all.sh" "$@" ;;
+   countlines) exec bash "$root/tools/countlines.sh" "$@" ;;
+   codeql) exec bash "$root/tools/codeql-init.sh" "$@" ;;
+   rtl-sdr) exec bash "$root/tools/rtlsdr.sh" "$@" ;;
+   debug) exec bash "$root/tools/debug-it.sh" "$@" ;;
    *) echo "Unknown toolkit command: $action" >&2; usage >&2; exit 2 ;;
 esac

@@ -65,3 +65,6 @@ Other packaging maintenance belongs in this directory too:
 `restore-last-good.sh`, `repair-callsign-overlap.sh` and `uninstall-nopkg.sh`.
 Invoke them through `./toolkit.sh restore|repair-callsign|source-uninstall`.
 Old root-level package-specific wrappers are intentionally absent.
+
+Source-management and maintenance utilities are in `tools/` and can be
+invoked through `./toolkit.sh fetch|update|test|bump|push|countlines`.

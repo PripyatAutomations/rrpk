@@ -4,17 +4,17 @@ on:
     branches: [master]
     paths:
       - '.modules'
-      - 'fetch-all.sh'
-      - 'update-all.sh'
-      - 'build-debs.sh'
+      - 'tools/fetch-all.sh'
+      - 'tools/update-all.sh'
+      - 'packaging/build-debs.sh'
       - 'tests/optional-repos.sh'
       - '.github/workflows/optional-repos.yml'
   pull_request:
     paths:
       - '.modules'
-      - 'fetch-all.sh'
-      - 'update-all.sh'
-      - 'build-debs.sh'
+      - 'tools/fetch-all.sh'
+      - 'tools/update-all.sh'
+      - 'packaging/build-debs.sh'
       - 'tests/optional-repos.sh'
   workflow_dispatch:
 

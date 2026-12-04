@@ -9,7 +9,7 @@ rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$stat
 jobs="${RRPK_BUILD_JOBS:-4}"
 [[ $jobs =~ ^[1-9][0-9]*$ ]] || { echo "Invalid job count: $jobs" >&2; exit 2; }
 
-./update-all.sh "$@"
+./tools/update-all.sh "$@"
 
 for x in ${BUILD}; do
     dir=src/$x

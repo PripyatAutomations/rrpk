@@ -8,7 +8,7 @@ install generated RustyRig binaries onto the development host.
 ```sh
 sudo apt-get install pbuilder debootstrap devscripts dpkg-dev lintian git gzip
 bash packaging/setup-clean-chroot.sh
-./update-all.sh --all
+./toolkit.sh update --all
 git -C src/rustyrig-fw submodule update --init ext/ft8_lib
 bash packaging/build-clean-debs.sh --all -j4
 ```

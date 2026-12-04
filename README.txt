@@ -28,3 +28,6 @@ in packaging/, not the repository root. Compilation defaults to -j4; pass
 concurrently against a shared checkout.
 
 See packaging/README.md, PACKAGE-SCOPES.md, CLEAN-BUILDS.md and LAST-GOOD.md.
+
+Utility scripts (source fetch/update/test, release management and diagnostics)
+are located in tools/. Use ./toolkit.sh help to find them.

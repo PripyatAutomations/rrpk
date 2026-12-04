@@ -16,7 +16,7 @@ Both `--with-server --with-client` also mean `--all`. Unknown options fail.
 ./reinstall.sh --with-server
 sudo ./install-deps.sh --with-client
 ./packaging/cleanup.sh --with-client
-./update-all.sh --with-server
+./toolkit.sh update --with-server
 ./uninstall.sh --with-client
 bash tests/test-package-scope.sh
 ```
@@ -36,7 +36,7 @@ The build script uses the Debian profile `pkg.rustyrig.server-only` for `--with-
 
 The optional **production** source is
 [rustyrig-modems-gpl3](https://github.com/PripyatAutomations/rustyrig-modems-gpl3).
-`./fetch-all.sh`, `./update-all.sh` and `./packaging/build-debs.sh` fetch,
+`./toolkit.sh fetch`, `./toolkit.sh update` and `./packaging/build-debs.sh` fetch,
 build and install its separately licensed workers by default because users
 can select those modems without ever installing test recordings.
 
@@ -46,12 +46,12 @@ is deliberately excluded from normal source downloads, builds and package
 installs. To opt into the recording fixtures, add `--with-testdata`:
 
 ```sh
-./fetch-all.sh --with-testdata
-./update-all.sh --with-testdata
+./toolkit.sh fetch --with-testdata
+./toolkit.sh update --with-testdata
 ./packaging/build-debs.sh --all --with-testdata
 ./reinstall.sh --with-client --with-testdata
 ./packaging/build-nopkg.sh --with-testdata
-./test-all.sh --with-testdata
+./toolkit.sh test --with-testdata
 ```
 
 With no flag, ordinary decoder unit tests remain self-contained.
@@ -68,7 +68,7 @@ given `--with-testdata`. Scoped cleanup also leaves testdata alone
 without the flag.
 
 ```sh
-./fetch-all.sh
-./update-all.sh
+./toolkit.sh fetch
+./toolkit.sh update
 bash tests/optional-repos.sh
 ```
