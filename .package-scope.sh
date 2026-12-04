@@ -4,6 +4,7 @@
 rrpk_scope_parse() {
     local server=0 client=0
     RRPK_BUILD_JOBS=''
+    RRPK_WITH_TESTDATA=0
     if (($# == 0)); then
         RRPK_SCOPE=all
         return 0
@@ -13,6 +14,7 @@ rrpk_scope_parse() {
             --with-server) server=1 ;;
             --with-client) client=1 ;;
             --all) server=1; client=1 ;;
+            --with-testdata) RRPK_WITH_TESTDATA=1 ;;
             -j|--jobs)
                 if (($# < 2)); then
                     echo "Missing job count after $1" >&2
@@ -26,7 +28,7 @@ rrpk_scope_parse() {
                 RRPK_BUILD_JOBS=${RRPK_BUILD_JOBS#--jobs=}
                 ;;
             -h|--help)
-                printf 'Usage: %s [--all | --with-server | --with-client] [-jN | -j N | --jobs=N]\n' "${0##*/}"
+                printf 'Usage: %s [--all | --with-server | --with-client] [--with-testdata] [-jN | -j N | --jobs=N]\n' "${0##*/}"
                 return 10 ;;
             *)
                 printf 'Unknown option: %s\n' "$1" >&2
