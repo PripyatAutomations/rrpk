@@ -5,6 +5,7 @@ rrpk_scope_parse() {
     local server=0 client=0
     RRPK_BUILD_JOBS=''
     RRPK_WITH_TESTDATA=0
+    RRPK_AUDIO_BACKENDS=keep  # preserve individually installed backends
     if (($# == 0)); then
         RRPK_SCOPE=all
         return 0
@@ -15,6 +16,15 @@ rrpk_scope_parse() {
             --with-client) client=1 ;;
             --all) server=1; client=1 ;;
             --with-testdata) RRPK_WITH_TESTDATA=1 ;;
+            --audio-backends)
+                if (($# < 2)); then
+                    echo "Missing backend selection after $1" >&2
+                    return 2
+                fi
+                shift
+                RRPK_AUDIO_BACKENDS=$1
+                ;;
+            --audio-backends=*) RRPK_AUDIO_BACKENDS=${1#*=} ;;
             -j|--jobs)
                 if (($# < 2)); then
                     echo "Missing job count after $1" >&2
@@ -28,7 +38,7 @@ rrpk_scope_parse() {
                 RRPK_BUILD_JOBS=${RRPK_BUILD_JOBS#--jobs=}
                 ;;
             -h|--help)
-                printf 'Usage: %s [--all | --with-server | --with-client] [--with-testdata] [-jN | -j N | --jobs=N]\n' "${0##*/}"
+                printf 'Usage: %s [--all | --with-server | --with-client] [--with-testdata] [--audio-backends=keep|pulse|alsa|both|none] [-jN | -j N | --jobs=N]\n' "${0##*/}"
                 return 10 ;;
             *)
                 printf 'Unknown option: %s\n' "$1" >&2
@@ -37,6 +47,10 @@ rrpk_scope_parse() {
         esac
         shift
     done
+    case "$RRPK_AUDIO_BACKENDS" in
+        keep|pulse|alsa|both|none) ;;
+        *) echo "Invalid --audio-backends=$RRPK_AUDIO_BACKENDS (expected keep/pulse/alsa/both/none)" >&2; return 2 ;;
+    esac
     if [[ -n $RRPK_BUILD_JOBS && ! $RRPK_BUILD_JOBS =~ ^[1-9][0-9]*$ ]]; then
         printf 'Invalid job count: %s (expected a positive integer)\n' "$RRPK_BUILD_JOBS" >&2
         return 2
@@ -59,5 +73,26 @@ rrpk_scope_profile() {
     case "$RRPK_SCOPE" in
         server) printf '%s' pkg.rustyrig.server-only ;;
         client) printf '%s' pkg.rustyrig.client-only ;;
+    esac
+}
+
+# Backend packages are individually optional. "keep" installs an updated
+# backend only when the same backend is already installed.
+rrpk_audio_package_selected() {
+    local package=$1
+    case "$package" in
+        librustyaxe-pulse)
+            case "$RRPK_AUDIO_BACKENDS" in
+                pulse|both) return 0 ;;
+                alsa|none) return 1 ;;
+                keep) [[ $(dpkg-query -W -f='${Status}' librustyaxe-pulse 2>/dev/null || :) == 'install ok installed' ]] ;;
+            esac ;;
+        librustyaxe-alsa)
+            case "$RRPK_AUDIO_BACKENDS" in
+                alsa|both) return 0 ;;
+                pulse|none) return 1 ;;
+                keep) [[ $(dpkg-query -W -f='${Status}' librustyaxe-alsa 2>/dev/null || :) == 'install ok installed' ]] ;;
+            esac ;;
+        *) return 0 ;;
     esac
 }
