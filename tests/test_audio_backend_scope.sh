@@ -44,7 +44,8 @@ rrpk_scope_parse --with-server --audio-backends=alsa
 [[ -z $(rrpk_audio_build_profiles) ]]
 MOCK_ALSA=0
 rrpk_scope_parse --with-server --audio-backends=pulse
-[[ -z $(rrpk_audio_build_profiles) ]]
+# Only the requested Pulse backend is available; do not require ALSA.
+[[ $(rrpk_audio_build_profiles) == pkg.librustyaxe.no-alsa ]]
 rrpk_scope_parse --with-server --audio-backends=none
 [[ $(rrpk_audio_build_profiles) == pkg.librustyaxe.no-alsa ]]
 rrpk_scope_parse --with-server --audio-backends=keep
