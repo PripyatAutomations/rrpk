@@ -54,3 +54,11 @@ grep -Fq 'jobs="${RRPK_BUILD_JOBS:-4}"' "$root/packaging/build-nopkg.sh"
 # The repair regression must read functions from the moved implementation.
 grep -Fq 'packaging/build-debs.sh' "$root/tests/deb-repair.sh"
 echo "PASS: rrpk distro detection, wrappers, -j4 defaults and packaging syntax"
+
+# The user-facing root should not accumulate a second set of helper scripts.
+for file in "$root"/*.sh; do
+   case "${file##*/}" in
+      install-deps.sh|reinstall.sh|uninstall.sh|toolkit.sh) ;;
+      *) echo "FAIL: unexpected root helper: $file" >&2; exit 1 ;;
+   esac
+done

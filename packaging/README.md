@@ -68,3 +68,6 @@ Old root-level package-specific wrappers are intentionally absent.
 
 Source-management and maintenance utilities are in `tools/` and can be
 invoked through `./toolkit.sh fetch|update|test|bump|push|countlines`.
+
+Detailed packaging references: [scopes](PACKAGE-SCOPES.md),
+[clean builds](CLEAN-BUILDS.md), [rollback](LAST-GOOD.md).

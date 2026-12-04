@@ -27,7 +27,7 @@ in packaging/, not the repository root. Compilation defaults to -j4; pass
 -jN to override. Build individual source projects in dependency order, not
 concurrently against a shared checkout.
 
-See packaging/README.md, PACKAGE-SCOPES.md, CLEAN-BUILDS.md and LAST-GOOD.md.
+See packaging/README.md and the packaging/ documentation files.
 
 Utility scripts (source fetch/update/test, release management and diagnostics)
 are located in tools/. Use ./toolkit.sh help to find them.

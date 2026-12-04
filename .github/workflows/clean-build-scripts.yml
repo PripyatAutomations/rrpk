@@ -2,14 +2,14 @@ name: Clean-build helper checks
 on:
   push:
     paths:
-      - 'setup-clean-chroot.sh'
+      - 'packaging/setup-clean-chroot.sh'
       - 'packaging/build-clean-debs.sh'
       - '.package-scope.sh'
       - '.modules'
       - '.github/workflows/clean-build-scripts.yml'
   pull_request:
     paths:
-      - 'setup-clean-chroot.sh'
+      - 'packaging/setup-clean-chroot.sh'
       - 'packaging/build-clean-debs.sh'
       - '.package-scope.sh'
       - '.modules'

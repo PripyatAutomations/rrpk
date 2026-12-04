@@ -4,8 +4,8 @@ on:
     branches: [main]
     paths:
       - '.package-scope.sh'
-      - 'build-debs.sh'
-      - 'install-deb-dep.sh'
+      - 'packaging/build-debs.sh'
+      - 'packaging/install-deps-deb.sh'
       - 'tests/test_audio_backend_scope.sh'
       - '.github/workflows/audio-package-selection.yml'
   workflow_dispatch:
