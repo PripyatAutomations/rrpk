@@ -11,7 +11,7 @@ MOCK_ALSA=0
 dpkg-query() {
     local package=${*: -1}
     case "$package" in
-        librustyaxe-pulse) ((MOCK_PULSE)) || return 1 ;;
+        librustyaxe-pulseaudio) ((MOCK_PULSE)) || return 1 ;;
         librustyaxe-alsa) ((MOCK_ALSA)) || return 1 ;;
         *) return 1 ;;
     esac
@@ -24,12 +24,12 @@ rrpk_scope_parse --with-server --headless-audio --audio-backends=none
 [[ $(rrpk_scope_profile) == 'pkg.rustyrig.server-only pkg.rustyrig.headless-audio' ]]
 [[ $(rrpk_audio_build_profiles) == 'pkg.librustyaxe.no-pulse pkg.librustyaxe.no-alsa' ]]
 rrpk_scope_parse --with-server --audio-backends=pulse
-rrpk_audio_package_selected librustyaxe-pulse
+rrpk_audio_package_selected librustyaxe-pulseaudio
 ! rrpk_audio_package_selected librustyaxe-alsa
 [[ $(rrpk_audio_build_profiles) == pkg.librustyaxe.no-alsa ]]
 rrpk_scope_parse --with-server --audio-backends=alsa
 rrpk_audio_package_selected librustyaxe-alsa
-! rrpk_audio_package_selected librustyaxe-pulse
+! rrpk_audio_package_selected librustyaxe-pulseaudio
 [[ $(rrpk_audio_build_profiles) == pkg.librustyaxe.no-pulse ]]
 rrpk_scope_parse --with-client --audio-backends=both
 [[ -z $(rrpk_audio_build_profiles) ]]
