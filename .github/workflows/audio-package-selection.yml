@@ -1,0 +1,18 @@
+name: Optional host audio package selection
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.package-scope.sh'
+      - 'build-debs.sh'
+      - 'install-deb-dep.sh'
+      - 'tests/test_audio_backend_scope.sh'
+      - '.github/workflows/audio-package-selection.yml'
+  workflow_dispatch:
+jobs:
+  scope:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test independent Pulse and ALSA selection
+        run: bash tests/test_audio_backend_scope.sh
