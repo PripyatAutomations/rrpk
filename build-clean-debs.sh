@@ -27,7 +27,7 @@ printf '#!/bin/sh\nset -e\napt-get update\n' > "$hooks/D10apt-update"
 chmod 0755 "$hooks/D10apt-update"
 mkdir -p "$repo" "$results" "$logs"
 # The output set for this invocation must not mix manifests from older runs.
-find "$results" -maxdepth 1 -type f \\( -name "*.changes" -o -name "*.buildinfo" -o -name "*.deb" \\) -delete
+find "$results" -maxdepth 1 -type f \( -name "*.changes" -o -name "*.buildinfo" -o -name "*.deb" \) -delete
 if [[ -n ${RRPK_BUILD_JOBS:-} ]]; then jobs=$RRPK_BUILD_JOBS; else jobs=$(nproc); fi
 [[ $jobs =~ ^[1-9][0-9]*$ ]] || { echo "Invalid job count" >&2; exit 2; }
 if (( EUID == 0 )); then root=(); else root=(sudo); fi
