@@ -1,0 +1,27 @@
+name: Optional RustyRig repositories
+on:
+  push:
+    branches: [master]
+    paths:
+      - '.modules'
+      - 'fetch-all.sh'
+      - 'update-all.sh'
+      - 'build-debs.sh'
+      - 'tests/optional-repos.sh'
+      - '.github/workflows/optional-repos.yml'
+  pull_request:
+    paths:
+      - '.modules'
+      - 'fetch-all.sh'
+      - 'update-all.sh'
+      - 'build-debs.sh'
+      - 'tests/optional-repos.sh'
+  workflow_dispatch:
+
+jobs:
+  optional-repos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Confirm source registration and package-readiness check
+        run: bash tests/optional-repos.sh
