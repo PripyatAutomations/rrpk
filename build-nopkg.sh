@@ -1,11 +1,12 @@
 #!/bin/bash
 set -euo pipefail
 shopt -s nullglob
-. .modules
-
 cd "$(dirname "$0")"
+. .modules
+. .package-scope.sh
+rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$status"; }
 
-./update-all.sh
+./update-all.sh "$@"
 
 for x in ${BUILD}; do
     dir=src/$x
@@ -25,11 +26,11 @@ done
 
 # Independent source repositories don't expose the core's 'world' target.
 # Add-ons only become active when they have their own install contract.
-for x in ${OPTIONAL_BUILD:-}; do
+while IFS= read -r x; do
     dir="src/$x"
     [[ -d "$dir" && -f "$dir/Makefile" ]] || continue
     echo "=== Building optional add-on $x ($dir) ==="
     make -C "$dir" -j"$(nproc)" all
     echo "=== Installing optional add-on $x ==="
     sudo make -C "$dir" install
-done
+done < <(rrpk_optional_source_modules)
