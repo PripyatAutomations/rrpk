@@ -202,7 +202,7 @@ rrpk_cache_reuse() {
     # Unknown source files are not captured by git diff HEAD. Do not
     # claim a clean cache hit if they might participate in the build.
     if git -C "src/$module" ls-files --others --exclude-standard |
-       grep -Eq '(^debian/|(^|/)(Makefile|GNUmakefile|CMakeLists.txt|meson.build)$|\.(c|h|cc|cpp|S|mk|in)$)'; then
+       grep -Eq '(^debian/|(^|/)(Makefile|GNUmakefile|CMakeLists.txt|meson.build)$|\.(c|h|cc|cpp|S|mk|in|pl|pm|sh|py|rs|go|proto|json|yaml|yml)$)'; then
         return 1
     fi
     while read -r hash file; do
