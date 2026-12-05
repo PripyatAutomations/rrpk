@@ -22,7 +22,11 @@ RustyRig rrpk maintainer toolkit
   ./toolkit.sh restore                        Restore last known-good Debian .debs
   ./toolkit.sh repair-callsign [version]      Repair legacy r31 .deb ownership
   ./toolkit.sh source-uninstall              Uninstall unpackaged source build
-  ./toolkit.sh bump|push|countlines|codeql|rtl-sdr|debug
+  ./toolkit.sh bump [--patch|--minor|--major] [--dry-run] [--no-release]
+      Bump version files, commit/push only those files, create gh releases
+  ./toolkit.sh push [--dry-run] [--message 'text']
+      Separately commit/push all working-tree changes in first-party repos
+  ./toolkit.sh countlines|codeql|rtl-sdr|debug
   ./toolkit.sh help
 
 User installation commands are ./install-deps.sh, ./reinstall.sh and
