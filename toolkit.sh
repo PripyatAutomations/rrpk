@@ -12,8 +12,8 @@ RustyRig rrpk maintainer toolkit
   ./toolkit.sh build [--with-server|--with-client|--all] [-j4]
   ./toolkit.sh clean-build [same options]     Clean Debian chroot packages
   ./toolkit.sh source-build [same options]    Unpackaged source install
-  ./toolkit.sh cleanup [same options]         Remove package/build outputs
-  ./toolkit.sh distclean [same options]       Force complete source cleanup
+  ./toolkit.sh cleanup [same options]         Clean packages and source objects
+  ./toolkit.sh distclean [same options]       Same, force a full rebuild next time
   ./toolkit.sh chroot                         Create/update clean Debian chroot
   ./toolkit.sh test-deps                      Install optional test dependencies
   ./toolkit.sh dev-deps                       Install developer tooling
