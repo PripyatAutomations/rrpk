@@ -16,4 +16,5 @@ rrpk_last_good_backup "$PWD"
 # Incremental builds reuse verified, unchanged SDK packages. Do not run
 # distclean here: it defeats caching and needlessly rebuilds every library.
 ./tools/update-all.sh "$@"
+export RRPK_SOURCES_UPDATED=1
 exec ./packaging/build-debs.sh "$@"
