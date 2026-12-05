@@ -4,6 +4,7 @@ shopt -s nullglob
 cd "$(dirname "$0")/.."
 . .modules
 . .package-scope.sh
+. ./packaging/rebuild-state.sh
 rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$status"; }
 # Keep the same default as the Debian packager; -jN overrides it.
 jobs="${RRPK_BUILD_JOBS:-4}"
@@ -16,6 +17,7 @@ for x in ${BUILD}; do
     source=$(sed -n 's/^Source:[[:space:]]*//p' "$dir/debian/control")
 
     echo "=== Building $source ($dir) ==="
+    rrpk_rebuild_prepare "$x" "source.$RRPK_SCOPE"
     make -C "$dir" -j"$jobs" world
 
     echo "******************************"
@@ -25,6 +27,7 @@ for x in ${BUILD}; do
     echo ""
     echo "=== Installing $source ==="
     sudo make -C "$dir" install
+    rrpk_rebuild_complete "$x" "source.$RRPK_SCOPE"
 done
 
 # Independent source repositories don't expose the core's 'world' target.
