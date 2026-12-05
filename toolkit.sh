@@ -12,7 +12,8 @@ RustyRig rrpk maintainer toolkit
   ./toolkit.sh build [--with-server|--with-client|--all] [-j4]
   ./toolkit.sh clean-build [same options]     Clean Debian chroot packages
   ./toolkit.sh source-build [same options]    Unpackaged source install
-  ./toolkit.sh cleanup [same options]         Clean build outputs
+  ./toolkit.sh cleanup [same options]         Remove package/build outputs
+  ./toolkit.sh distclean [same options]       Force complete source cleanup
   ./toolkit.sh chroot                         Create/update clean Debian chroot
   ./toolkit.sh test-deps                      Install optional test dependencies
   ./toolkit.sh dev-deps                       Install developer tooling
@@ -42,6 +43,7 @@ case "$action" in
    clean-build) exec bash "$root/packaging/build-clean-debs.sh" "$@" ;;
    source-build) exec bash "$root/packaging/build-nopkg.sh" "$@" ;;
    cleanup) exec bash "$root/packaging/cleanup.sh" "$@" ;;
+   distclean) exec bash "$root/packaging/cleanup.sh" "$@" ;;
    chroot) exec bash "$root/packaging/setup-clean-chroot.sh" "$@" ;;
    test-deps) exec bash "$root/packaging/install-deb-test-deps.sh" "$@" ;;
    dev-deps) exec bash "$root/packaging/dev-deps.sh" "$@" ;;
