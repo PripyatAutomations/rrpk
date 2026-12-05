@@ -7,6 +7,8 @@ rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$stat
 
 # Capture the previous fully installed package set BEFORE cleanup removes
 # deb/*.deb. A regression or failed build must not replace last-good/.
+./tools/update-all.sh "$@"
+export RRPK_SOURCES_UPDATED=1
 rrpk_last_good_backup "$PWD"
 
 # build-debs.sh already installs the just-built binaries with apt. Never
@@ -15,6 +17,4 @@ rrpk_last_good_backup "$PWD"
 # makefile can abort the reinstall before build-debs.sh gets to update.
 # Incremental builds reuse verified, unchanged SDK packages. Do not run
 # distclean here: it defeats caching and needlessly rebuilds every library.
-./tools/update-all.sh "$@"
-export RRPK_SOURCES_UPDATED=1
 exec ./packaging/build-debs.sh "$@"
