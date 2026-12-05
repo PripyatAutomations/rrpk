@@ -13,6 +13,7 @@ rrpk_last_good_backup "$PWD"
 # uninstall the opposite side (or the shared SDK) during a scoped reinstall.
 # Fetch build-system fixes before running distclean: otherwise a stale
 # makefile can abort the reinstall before build-debs.sh gets to update.
+# Incremental builds reuse verified, unchanged SDK packages. Do not run
+# distclean here: it defeats caching and needlessly rebuilds every library.
 ./tools/update-all.sh "$@"
-./packaging/cleanup.sh "$@"
 exec ./packaging/build-debs.sh "$@"
