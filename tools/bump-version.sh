@@ -11,7 +11,9 @@ Usage: ./toolkit.sh bump [--patch|--minor|--major] [--dry-run] [--no-release]
 Bump version/packaging metadata in the first-party src/ repositories, then:
   * commit ONLY version files, never unrelated working-tree changes;
   * push the release commit to origin/main without force;
-  * create a GitHub Release (vX.Y.Z) targeting that exact commit with gh.
+  * create a GitHub Release (vX.Y.Z) targeting that exact commit with gh;
+  * mark each bumped checkout for a full rebuild on its NEXT build.
+    No build or installation is performed by bump itself.
     Versions ending in -rcN are prereleases.
 
   --patch       Increment patch version (default)
@@ -43,6 +45,7 @@ while (($#)); do
 done
 
 source ./.modules
+source ./packaging/rebuild-state.sh
 allowed=(librustyaxe librrprotocol callsign-lookup rustyrig-fw)
 modules=()
 for module in $BUILD; do
@@ -145,6 +148,9 @@ for module in "${modules[@]}"; do
    dir="$ROOT/src/$module"
    echo "=== Bump and publish: $module ==="
    (cd "$dir" && bash tools/bump-version.sh "${args[@]}")
+   # Persistent local marker is written before publishing: even if a later
+   # push/release fails, the next build will not reuse old-version objects.
+   rrpk_rebuild_mark_pending "$module"
    version=$(tr -d '[:space:]' < "$dir/.version")
    tag="v$version"
    mapfile -t paths < <(version_paths "$dir")
