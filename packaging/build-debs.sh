@@ -6,6 +6,7 @@ cd "$(dirname "$0")/.."
 . .modules
 . .package-scope.sh
 . .last-good.sh
+. ./packaging/rebuild-state.sh
 rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$status"; }
 echo "Debian package selection: $RRPK_SCOPE (audio-backends: $RRPK_AUDIO_BACKENDS; headless-audio: $RRPK_HEADLESS_AUDIO)"
 # Follow rustyrig-fw's default enabled SSTV worker, with an explicit
@@ -181,6 +182,10 @@ for x in ${BUILD}; do
         echo "Unmet build dependencies for $source. Run sudo ./install-deps.sh and check that preceding RustyRig packages installed successfully." >&2
         exit 1
     fi
+    # Version bumps trigger a clean compilation only when this component
+    # is next built. Retain the marker across failures, and scope success
+    # stamps so client-only installs do not mark server outputs as rebuilt.
+    rrpk_rebuild_prepare "$x" "deb.$RRPK_SCOPE"
     rm -f -- "src/${source}_"*.changes
 
     # Only the binary package version changes. Restore the tracked release
@@ -321,6 +326,7 @@ for x in ${BUILD}; do
         printf 'Unfinished dpkg operations after installing %s:\n%s\n' "$source" "$audit" >&2
         exit 1
     fi
+    rrpk_rebuild_complete "$x" "deb.$RRPK_SCOPE"
 done
 
 
