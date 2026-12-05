@@ -155,7 +155,9 @@ if [[ -n "$audit" ]]; then
     fi
 fi
 
-./tools/update-all.sh "$@"
+if [[ ${RRPK_SOURCES_UPDATED:-0} != 1 ]]; then
+    ./tools/update-all.sh "$@"
+fi
 
 # Optional repos become Debian build inputs when their own packaging exists.
 # Newly created/empty repos remain tracked sources, not build failures.
@@ -169,13 +171,13 @@ done
 # A module is reusable only when its source/build inputs and every
 # installed output match a checksum-verified successful build.
 mkdir -p deb/.rrpk-build-cache
-rrpk_dependency_key="scope=$RRPK_SCOPE|audio=$RRPK_AUDIO_BACKENDS|headless=$RRPK_HEADLESS_AUDIO|sstv=$WITH_SSTV"
+rrpk_dependency_key="rrpk-package-cache-v1"
 rrpk_build_key() {
     local module=$1 profiles=$2
     {
         printf '%s\n' "$rrpk_dependency_key" "module=$module" \
             "profiles=$profiles" "arch=$(dpkg --print-architecture)" \
-            "options=${DEB_BUILD_OPTIONS:-}" \
+            "options=${DEB_BUILD_OPTIONS:-}" "sstv=${WITH_SSTV}" \
             "compiler=$(gcc -dumpfullversion -dumpversion 2>/dev/null || true)"
         git -C "src/$module" rev-parse HEAD
         git -C "src/$module" diff --binary HEAD --
