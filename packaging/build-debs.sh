@@ -165,11 +165,65 @@ for module in "${optional_deb_modules[@]}"; do
     BUILD+=" $module"
 done
 
+
+# A module is reusable only when its source/build inputs and every
+# installed output match a checksum-verified successful build.
+mkdir -p deb/.rrpk-build-cache
+rrpk_dependency_key="scope=$RRPK_SCOPE|audio=$RRPK_AUDIO_BACKENDS|headless=$RRPK_HEADLESS_AUDIO|sstv=$WITH_SSTV"
+rrpk_build_key() {
+    local module=$1 profiles=$2
+    {
+        printf '%s\n' "$rrpk_dependency_key" "module=$module" \
+            "profiles=$profiles" "arch=$(dpkg --print-architecture)" \
+            "options=\${DEB_BUILD_OPTIONS:-}" \
+            "compiler=$(gcc -dumpfullversion -dumpversion 2>/dev/null || true)"
+        git -C "src/$module" rev-parse HEAD
+        git -C "src/$module" diff --binary HEAD --
+        git -C "src/$module" submodule status --recursive 2>/dev/null || true
+    } | sha256sum | awk '{print $1}'
+}
+rrpk_cache_reuse() {
+    local module=$1 wanted=$2 file name version arch query installed hash key
+    local cache="deb/.rrpk-build-cache/$module"
+    local -a reused=()
+    [[ -s $cache ]] || return 1
+    IFS= read -r key < "$cache"
+    [[ $key == "$wanted" ]] || return 1
+    while read -r hash file; do
+        [[ $hash =~ ^[0-9a-f]{64}$ &&
+           $file =~ ^[A-Za-z0-9][A-Za-z0-9.+_~:%-]*\.deb$ &&
+           -f deb/$file ]] || return 1
+        name=$(dpkg-deb -f "deb/$file" Package 2>/dev/null) || return 1
+        version=$(dpkg-deb -f "deb/$file" Version 2>/dev/null) || return 1
+        arch=$(dpkg-deb -f "deb/$file" Architecture 2>/dev/null) || return 1
+        rrpk_scope_package "$name" || return 1
+        if rrpk_audio_package_selected "$name"; then
+            query=$name
+            [[ $arch == all ]] || query="$name:$arch"
+            installed=$(dpkg-query -W -f='\${Status} \${Version}' "$query" 2>/dev/null || true)
+            [[ $installed == "install ok installed $version" ]] || return 1
+        fi
+        reused+=("$file")
+    done < <(tail -n +2 "$cache")
+    (("\${#reused[@]}")) || return 1
+    (cd deb && tail -n +2 ".rrpk-build-cache/$module" |
+        sha256sum --check --status) || return 1
+    RRPK_REUSED_DEBS=("\${reused[@]}")
+}
+rrpk_cache_store() {
+    local module=$1 wanted=$2 tmp; shift 2
+    tmp=$(mktemp "deb/.rrpk-build-cache/.$module.XXXXXXXX")
+    {
+        printf '%s\n' "$wanted"
+        (cd deb && sha256sum -- "$@")
+    } > "$tmp" || { rm -f -- "$tmp"; return 1; }
+    mv -f -- "$tmp" "deb/.rrpk-build-cache/$module"
+}
+
 for x in ${BUILD}; do
     dir="src/$x"
     source=$(sed -n 's/^Source:[[:space:]]*//p' "$dir/debian/control" | head -n1)
 
-    echo "=== Building $source ($dir) ==="
     # Match dpkg-checkbuilddeps and dpkg-buildpackage profiles. Without
     # this, selecting one backend still requires the other SDK.
     build_profiles=''
@@ -177,6 +231,14 @@ for x in ${BUILD}; do
         rustyrig-fw) build_profiles=$(rrpk_scope_profile) ;;
         librustyaxe) build_profiles=$(rrpk_audio_build_profiles) ;;
     esac
+    cache_key=$(rrpk_build_key "$x" "$build_profiles")
+    if rrpk_cache_reuse "$x" "$cache_key"; then
+        echo "=== Unchanged $source: reusing \${#RRPK_REUSED_DEBS[@]} verified installed package(s) ==="
+        current_build_debs+=("\${RRPK_REUSED_DEBS[@]}")
+        rrpk_dependency_key="$cache_key"
+        continue
+    fi
+    echo "=== Building $source ($dir) ==="
     if ! (cd "$dir" && DEB_BUILD_PROFILES="$build_profiles" dpkg-checkbuilddeps); then
         echo "Unmet build dependencies for $source. Run sudo ./install-deps.sh and check that preceding RustyRig packages installed successfully." >&2
         exit 1
@@ -321,6 +383,8 @@ for x in ${BUILD}; do
         printf 'Unfinished dpkg operations after installing %s:\n%s\n' "$source" "$audit" >&2
         exit 1
     fi
+    rrpk_cache_store "$x" "$cache_key" "\${debs[@]}"
+    rrpk_dependency_key="$cache_key"
 done
 
 
