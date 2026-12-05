@@ -24,6 +24,8 @@ fi
 # A partially cleaned deb/ is not a validated complete build. Keep the
 # independent last-good/ snapshot untouched.
 rm -f -- deb/.rrpk-good.sha256
+# Distclean also invalidates previously verified incremental build inputs.
+rm -rf -- deb/.rrpk-build-cache
 
 # Clean each configured project.
 for x in ${BUILD}; do
