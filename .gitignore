@@ -10,6 +10,9 @@ deb/*
 /.last-good.stage.*/
 /.last-good.previous.*/
 
+# Local per-module build-version stamps and pending full rebuild markers.
+/.rrpk-build-state/
+
 # external sources
 src/*
 
