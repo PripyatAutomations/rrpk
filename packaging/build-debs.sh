@@ -7,6 +7,10 @@ cd "$(dirname "$0")/.."
 . .package-scope.sh
 . .last-good.sh
 rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$status"; }
+# Stop before touching dpkg or build manifests if rrpk upgrades itself.
+if [[ ${RRPK_SOURCES_UPDATED:-0} != 1 ]]; then
+    ./tools/update-all.sh "$@"
+fi
 echo "Debian package selection: $RRPK_SCOPE (audio-backends: $RRPK_AUDIO_BACKENDS; headless-audio: $RRPK_HEADLESS_AUDIO)"
 # Follow rustyrig-fw's default enabled SSTV worker, with an explicit
 # override for local builders who do not want the external decoder.
@@ -155,9 +159,7 @@ if [[ -n "$audit" ]]; then
     fi
 fi
 
-if [[ ${RRPK_SOURCES_UPDATED:-0} != 1 ]]; then
-    ./tools/update-all.sh "$@"
-fi
+
 
 # Optional repos become Debian build inputs when their own packaging exists.
 # Newly created/empty repos remain tracked sources, not build failures.
