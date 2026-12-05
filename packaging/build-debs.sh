@@ -171,14 +171,22 @@ done
 # A module is reusable only when its source/build inputs and every
 # installed output match a checksum-verified successful build.
 mkdir -p deb/.rrpk-build-cache
-rrpk_dependency_key="rrpk-package-cache-v1"
+rrpk_dependency_key="rrpk-package-cache-v2"
 rrpk_build_key() {
-    local module=$1 profiles=$2
+    local module=$1 profiles=$2 options
+    # Parallelism changes speed, not compiled functionality.
+    options=$(sed -E 's/(^|[[:space:]])parallel=[^[:space:]]+//g' \
+        <<< "${DEB_BUILD_OPTIONS:-}" | xargs)
     {
         printf '%s\n' "$rrpk_dependency_key" "module=$module" \
             "profiles=$profiles" "arch=$(dpkg --print-architecture)" \
-            "options=${DEB_BUILD_OPTIONS:-}" "sstv=${WITH_SSTV}" \
+            "options=$options" "CFLAGS=${CFLAGS:-}" \
+            "CPPFLAGS=${CPPFLAGS:-}" "LDFLAGS=${LDFLAGS:-}" \
             "compiler=$(gcc -dumpfullversion -dumpversion 2>/dev/null || true)"
+        if [[ $module == rustyrig-fw ]]; then
+            printf 'sstv=%s\n' "$WITH_SSTV"
+        fi
+        sha256sum -- packaging/build-debs.sh .modules .package-scope.sh
         git -C "src/$module" rev-parse HEAD
         git -C "src/$module" diff --binary HEAD --
         git -C "src/$module" submodule status --recursive 2>/dev/null || true
@@ -191,6 +199,12 @@ rrpk_cache_reuse() {
     [[ -s $cache ]] || return 1
     IFS= read -r key < "$cache"
     [[ $key == "$wanted" ]] || return 1
+    # Unknown source files are not captured by git diff HEAD. Do not
+    # claim a clean cache hit if they might participate in the build.
+    if git -C "src/$module" ls-files --others --exclude-standard |
+       grep -Eq '(^debian/|(^|/)(Makefile|GNUmakefile|CMakeLists.txt|meson.build)$|\\.(c|h|cc|cpp|S|mk|in)$)'; then
+        return 1
+    fi
     while read -r hash file; do
         [[ $hash =~ ^[0-9a-f]{64}$ &&
            $file =~ ^[A-Za-z0-9][A-Za-z0-9.+_~:%-]*\.deb$ &&
