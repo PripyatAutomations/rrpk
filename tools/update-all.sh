@@ -8,11 +8,18 @@ rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$stat
 
 # Source trees are shared prerequisites for either package family.
 OLD_PWD=$(pwd)
-MY_SUM=$(sha256sum $0)
-git pull
-NEW_SUM=$(sha256sum $0)
-
-[[ "$MY_SUM" != "$NEW_SUM" && "${RESTARTED:-0}" != 1 ]] && export RESTARTED=1 && exec bash "$0" "$@"
+# A caller may already have sourced rrpk's old scope/build definitions.
+# Continuing inside that process after an rrpk upgrade mixes script versions.
+old_head=$(git rev-parse --verify HEAD)
+git pull --ff-only
+new_head=$(git rev-parse --verify HEAD)
+if [[ "$old_head" != "$new_head" ]]; then
+   echo >&2
+   echo "rrpk itself was updated ($old_head -> $new_head)." >&2
+   echo "Please restart the same install/build command so the new scripts are used consistently." >&2
+   echo "Nothing will be built or installed by this run." >&2
+   exit 75
+fi
 
 mkdir -p cross deb src
 
