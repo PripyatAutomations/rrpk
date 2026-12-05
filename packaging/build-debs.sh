@@ -175,7 +175,7 @@ rrpk_build_key() {
     {
         printf '%s\n' "$rrpk_dependency_key" "module=$module" \
             "profiles=$profiles" "arch=$(dpkg --print-architecture)" \
-            "options=\${DEB_BUILD_OPTIONS:-}" \
+            "options=${DEB_BUILD_OPTIONS:-}" \
             "compiler=$(gcc -dumpfullversion -dumpversion 2>/dev/null || true)"
         git -C "src/$module" rev-parse HEAD
         git -C "src/$module" diff --binary HEAD --
@@ -200,15 +200,15 @@ rrpk_cache_reuse() {
         if rrpk_audio_package_selected "$name"; then
             query=$name
             [[ $arch == all ]] || query="$name:$arch"
-            installed=$(dpkg-query -W -f='\${Status} \${Version}' "$query" 2>/dev/null || true)
+            installed=$(dpkg-query -W -f='${Status} ${Version}' "$query" 2>/dev/null || true)
             [[ $installed == "install ok installed $version" ]] || return 1
         fi
         reused+=("$file")
     done < <(tail -n +2 "$cache")
-    (("\${#reused[@]}")) || return 1
+    (("${#reused[@]}")) || return 1
     (cd deb && tail -n +2 ".rrpk-build-cache/$module" |
         sha256sum --check --status) || return 1
-    RRPK_REUSED_DEBS=("\${reused[@]}")
+    RRPK_REUSED_DEBS=("${reused[@]}")
 }
 rrpk_cache_store() {
     local module=$1 wanted=$2 tmp; shift 2
@@ -233,8 +233,8 @@ for x in ${BUILD}; do
     esac
     cache_key=$(rrpk_build_key "$x" "$build_profiles")
     if rrpk_cache_reuse "$x" "$cache_key"; then
-        echo "=== Unchanged $source: reusing \${#RRPK_REUSED_DEBS[@]} verified installed package(s) ==="
-        current_build_debs+=("\${RRPK_REUSED_DEBS[@]}")
+        echo "=== Unchanged $source: reusing ${#RRPK_REUSED_DEBS[@]} verified installed package(s) ==="
+        current_build_debs+=("${RRPK_REUSED_DEBS[@]}")
         rrpk_dependency_key="$cache_key"
         continue
     fi
@@ -383,7 +383,7 @@ for x in ${BUILD}; do
         printf 'Unfinished dpkg operations after installing %s:\n%s\n' "$source" "$audit" >&2
         exit 1
     fi
-    rrpk_cache_store "$x" "$cache_key" "\${debs[@]}"
+    rrpk_cache_store "$x" "$cache_key" "${debs[@]}"
     rrpk_dependency_key="$cache_key"
 done
 
