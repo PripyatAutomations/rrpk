@@ -8,7 +8,7 @@ usage() {
    cat <<'HELP'
 Usage: ./toolkit.sh bump [--patch|--minor|--major] [--dry-run] [--no-release]
 
-Bump version/packaging metadata in the first-party src/ repositories, then:
+Bump version/packaging metadata in core and optional first-party src/ repositories, then:
   * commit ONLY version files, never unrelated working-tree changes;
   * push the release commit to origin/main without force;
   * create a GitHub Release (vX.Y.Z) targeting that exact commit with gh;
@@ -46,9 +46,9 @@ done
 
 source ./.modules
 source ./packaging/rebuild-state.sh
-allowed=(librustyaxe librrprotocol callsign-lookup rustyrig-fw)
+allowed=(librustyaxe librrprotocol callsign-lookup rustyrig-fw rustyrig-modems-gpl3)
 modules=()
-for module in $BUILD; do
+for module in $BUILD $OPTIONAL_BUILD; do
    valid=false
    for name in "${allowed[@]}"; do [[ $module != "$name" ]] || valid=true; done
    if ! $valid || [[ ! -f "src/$module/tools/bump-version.sh" ]]; then
