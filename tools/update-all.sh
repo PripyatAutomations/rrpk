@@ -6,6 +6,20 @@ cd "$(dirname "$0")/.."
 . .package-scope.sh
 rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$status"; }
 
+# Maintainer development is on main. A clean master checkout can still
+# report "Already up to date" while missing every main-only toolkit change.
+# Never switch branches or merge divergent histories implicitly.
+branch=$(git branch --show-current)
+if [[ "$branch" != main ]]; then
+   printf 'rrpk update requires the main branch (currently: %s).\\n' "${branch:-detached HEAD}" >&2
+   printf 'Your current checkout has not been changed.\\n' >&2
+   printf 'Switch explicitly with:\\n' >&2
+   printf '  git fetch origin main\\n' >&2
+   printf '  git switch main  # or: git switch -c main --track origin/main\\n' >&2
+   printf '  ./toolkit.sh update\\n' >&2
+   exit 2
+fi
+
 # Source trees are shared prerequisites for either package family.
 OLD_PWD=$(pwd)
 MY_SUM=$(sha256sum $0)
