@@ -5,11 +5,16 @@ set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$root"
 usage() {
-   printf 'Usage: ./toolkit.sh indent [--self-test]\n'
+   printf 'Usage: ./toolkit.sh indent [--self-test | --file src/repo/path/to/file.c]\n'
 }
+target_file=''
 case "${1:-}" in
    '') ;;
    --self-test) [[ $# == 1 ]] || { usage >&2; exit 2; } ;;
+   --file)
+      [[ $# == 2 && "$2" == src/* && "$2" != *../* ]] || { usage >&2; exit 2; }
+      target_file=$2
+      ;;
    *) usage >&2; exit 2 ;;
 esac
 
@@ -88,13 +93,19 @@ for dir in "${repos[@]}"; do
          wire-registry.h|*/wire-registry.h|inc/eeprom_layout.h|inc/eeprom_types.h) continue ;;
       esac
       [[ -f "$dir/$file" && ! -L "$dir/$file" ]] || continue
+      if [[ -n "$target_file" && "$relative/$file" != "$target_file" ]]; then
+         continue
+      fi
       count=$((count+1))
       total=$((total+1))
       printf '[%s] %s\n' "$relative" "$file"
-      if ! timeout --signal=TERM --kill-after=5s "${format_timeout}s" \
+      indent_status=0
+      timeout --signal=TERM --kill-after=5s "${format_timeout}s" \
          indent -npro "${indent_options[@]}" "$dir/$file" -o "$workdir/indent.c" \
-         2>"$workdir/indent.err"; then
-         printf 'indent failed or timed out: %s/%s\n' "$relative" "$file" >&2
+         2>"$workdir/indent.err" || indent_status=$?
+      if ((indent_status != 0)); then
+         printf 'GNU indent failed: %s/%s (exit %d)\n' "$relative" "$file" "$indent_status" >&2
+         cat "$workdir/indent.err" >&2
          exit 1
       fi
       if [[ -s "$workdir/indent.err" ]]; then
@@ -102,11 +113,17 @@ for dir in "${repos[@]}"; do
          cat "$workdir/indent.err" >&2
          cp "$dir/$file" "$workdir/indent.c"
       fi
-      if ! timeout --signal=TERM --kill-after=5s "${format_timeout}s" \
+      uncrustify_status=0
+      timeout --signal=TERM --kill-after=5s "${format_timeout}s" \
          uncrustify -q -c "$format_root/.uncrustify.cfg" -l C \
          -f "$workdir/indent.c" -o "$workdir/formatted.c" \
-         2>"$workdir/uncrustify.err"; then
-         printf 'uncrustify failed or timed out: %s/%s\n' "$relative" "$file" >&2
+         2>"$workdir/uncrustify.err" || uncrustify_status=$?
+      if ((uncrustify_status != 0)); then
+         printf 'Uncrustify failed: %s/%s (exit %d)\n' "$relative" "$file" "$uncrustify_status" >&2
+         if ((uncrustify_status == 124 || uncrustify_status == 137)); then
+            printf 'Timeout after %ss; retry with FORMAT_TIMEOUT=300 if needed.\n' "$format_timeout" >&2
+         fi
+         cat "$workdir/uncrustify.err" >&2
          exit 1
       fi
       if [[ -s "$workdir/uncrustify.err" ]]; then
@@ -121,5 +138,9 @@ for dir in "${repos[@]}"; do
    done < <(git -C "$dir" ls-files -z -- '*.c' '*.h')
    printf '%s: %d C/header files processed\n' "$relative" "$count"
 done
+if [[ -n "$target_file" && "$total" == 0 ]]; then
+   printf 'Requested tracked C/header file not found: %s\n' "$target_file" >&2
+   exit 2
+fi
 printf '\nFormatting complete: %d files in %d repos (%d changed).\n' \
    "$total" "${#repos[@]}" "$changed"
