@@ -1,49 +1,50 @@
 #!/usr/bin/env bash
 # Format tracked, first-party C sources in every rrpk source checkout.
-# The authoritative format profile and smoke test live in rustyrig-fw.
+# The authoritative clang-format profile and smoke test live in rustyrig-fw.
 set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$root"
 usage() {
-   printf 'Usage: ./toolkit.sh indent [--self-test | --file src/repo/path/to/file.c]\n'
+   printf 'Usage: ./toolkit.sh indent [--self-test | --check] [--file src/repo/path/to/file.c]\n'
 }
 target_file=''
-case "${1:-}" in
-   '') ;;
-   --self-test) [[ $# == 1 ]] || { usage >&2; exit 2; } ;;
-   --file)
-      [[ $# == 2 && "$2" == src/* && "$2" != *../* ]] || { usage >&2; exit 2; }
-      target_file=$2
-      ;;
-   *) usage >&2; exit 2 ;;
-esac
+mode=--write
+while (($#)); do
+   case "$1" in
+      --self-test|--check)
+         [[ "$mode" == --write ]] || { usage >&2; exit 2; }
+         mode=$1
+         shift ;;
+      --file)
+         [[ $# -ge 2 && "$2" == src/* && "$2" != *../* ]] || { usage >&2; exit 2; }
+         target_file=$2
+         shift 2 ;;
+      *) usage >&2; exit 2 ;;
+   esac
+done
+[[ "$mode" != --self-test || -z "$target_file" ]] || { usage >&2; exit 2; }
 
 format_root="$root/src/rustyrig-fw"
-if [[ ! -f "$format_root/.indent.pro" ||
-      ! -f "$format_root/.uncrustify.cfg" ||
+if [[ ! -f "$format_root/.clang-format" ||
       ! -f "$format_root/tools/indent.sh" ]]; then
    printf 'Missing rustyrig-fw formatter configuration: %s\n' "$format_root" >&2
    printf 'Run ./toolkit.sh fetch (or update) first.\n' >&2
    exit 1
 fi
-for command in git uncrustify timeout; do
+for command in git clang-format cc; do
    if ! command -v "$command" >/dev/null 2>&1; then
       printf 'Required command not found: %s\n' "$command" >&2
       exit 1
    fi
 done
 
-# Test the exact authoritative two-pass formatting configuration without
-# editing source files. Fail before starting the tree-wide run.
+# Preflight C syntax and one-line control formatting before any tree edits.
 bash "$format_root/tools/indent.sh" --self-test
-if [[ "${1:-}" == --self-test ]]; then
+if [[ "$mode" == --self-test ]]; then
    exit 0
 fi
-format_timeout=${FORMAT_TIMEOUT:-120}
-if [[ ! "$format_timeout" =~ ^[1-9][0-9]*$ ]]; then
-   printf 'FORMAT_TIMEOUT must be a positive integer (seconds)\n' >&2
-   exit 2
-fi
+formatter=${CLANG_FORMAT:-clang-format}
+style="file:$format_root/.clang-format"
 workdir=$(mktemp -d)
 trap 'rm -rf "$workdir"' EXIT
 
@@ -98,30 +99,18 @@ for dir in "${repos[@]}"; do
       count=$((count+1))
       total=$((total+1))
       printf '[%s] %s\n' "$relative" "$file"
-      # GNU indent can corrupt C99 compound literals, dropping required
-      # semicolons after (type){...}. Use the C-aware Uncrustify pass only.
-      cp "$dir/$file" "$workdir/indent.c"
-      uncrustify_status=0
-      timeout --signal=TERM --kill-after=5s "${format_timeout}s" \
-         uncrustify -q -c "$format_root/.uncrustify.cfg" -l C \
-         -f "$workdir/indent.c" -o "$workdir/formatted.c" \
-         2>"$workdir/uncrustify.err" || uncrustify_status=$?
-      if ((uncrustify_status != 0)); then
-         printf 'Uncrustify failed: %s/%s (exit %d)\n' "$relative" "$file" "$uncrustify_status" >&2
-         if ((uncrustify_status == 124 || uncrustify_status == 137)); then
-            printf 'Timeout after %ss; retry with FORMAT_TIMEOUT=300 if needed.\n' "$format_timeout" >&2
-         fi
-         cat "$workdir/uncrustify.err" >&2
-         exit 1
-      fi
-      if [[ -s "$workdir/uncrustify.err" ]]; then
-         printf 'Uncrustify diagnostic on %s/%s (aborting):\n' "$relative" "$file" >&2
-         cat "$workdir/uncrustify.err" >&2
+      # clang-format recognizes compound literals and preserves C syntax.
+      if ! "$formatter" --style="$style" "$dir/$file" > "$workdir/formatted.c"; then
+         printf 'clang-format failed on %s/%s\n' "$relative" "$file" >&2
          exit 1
       fi
       if ! cmp -s "$dir/$file" "$workdir/formatted.c"; then
-         cat "$workdir/formatted.c" > "$dir/$file"
          changed=$((changed+1))
+         if [[ "$mode" == --check ]]; then
+            printf 'Would format: %s/%s\n' "$relative" "$file"
+         else
+            cat "$workdir/formatted.c" > "$dir/$file"
+         fi
       fi
    done < <(git -C "$dir" ls-files -z -- '*.c' '*.h')
    printf '%s: %d C/header files processed\n' "$relative" "$count"
@@ -130,5 +119,8 @@ if [[ -n "$target_file" && "$total" == 0 ]]; then
    printf 'Requested tracked C/header file not found: %s\n' "$target_file" >&2
    exit 2
 fi
-printf '\nFormatting complete: %d files in %d repos (%d changed).\n' \
-   "$total" "${#repos[@]}" "$changed"
+printf '\nFormatting complete: %d files in %d repos (%d %s).\n' \
+   "$total" "${#repos[@]}" "$changed" "$([[ "$mode" == --check ]] && echo pending || echo changed)"
+if [[ "$mode" == --check && "$changed" -gt 0 ]]; then
+   exit 1
+fi
