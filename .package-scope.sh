@@ -5,10 +5,12 @@ rrpk_scope_parse() {
     local server=0 client=0
     RRPK_BUILD_JOBS=''
     RRPK_WITH_TESTDATA=0
-    RRPK_AUDIO_BACKENDS=keep  # preserve individually installed backends
+    RRPK_AUDIO_BACKENDS=keep  # explicit keep remains a non-removing upgrade
+    local audio_explicit=0
     RRPK_HEADLESS_AUDIO=0
     if (($# == 0)); then
         RRPK_SCOPE=all
+        RRPK_AUDIO_BACKENDS=both  # normal desktop installs must have host audio
         return 0
     fi
     while (($#)); do
@@ -25,8 +27,9 @@ rrpk_scope_parse() {
                 fi
                 shift
                 RRPK_AUDIO_BACKENDS=$1
+                audio_explicit=1
                 ;;
-            --audio-backends=*) RRPK_AUDIO_BACKENDS=${1#*=} ;;
+            --audio-backends=*) RRPK_AUDIO_BACKENDS=${1#*=}; audio_explicit=1 ;;
             -j|--jobs)
                 if (($# < 2)); then
                     echo "Missing job count after $1" >&2
@@ -61,6 +64,16 @@ rrpk_scope_parse() {
     elif ((server)); then RRPK_SCOPE=server
     elif ((client)); then RRPK_SCOPE=client
     else RRPK_SCOPE=all
+    fi
+    # The former default 'keep' installed no backends on a fresh machine.
+    # Desktop/all builds already request both SDKs in install-deps-deb.sh.
+    # Headless server stays minimal; explicit keep/none/pulse/alsa wins.
+    if (( ! audio_explicit )); then
+        if [[ $RRPK_SCOPE == server && $RRPK_HEADLESS_AUDIO == 1 ]]; then
+            RRPK_AUDIO_BACKENDS=keep
+        else
+            RRPK_AUDIO_BACKENDS=both
+        fi
     fi
     if ((RRPK_HEADLESS_AUDIO)) && [[ $RRPK_SCOPE != server ]]; then
         echo "--headless-audio requires --with-server (not client/all)" >&2
