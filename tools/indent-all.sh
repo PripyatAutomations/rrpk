@@ -92,14 +92,26 @@ for dir in "${repos[@]}"; do
       total=$((total+1))
       printf '[%s] %s\n' "$relative" "$file"
       if ! timeout --signal=TERM --kill-after=5s "${format_timeout}s" \
-         indent -npro "${indent_options[@]}" "$dir/$file" -o "$workdir/indent.c"; then
+         indent -npro "${indent_options[@]}" "$dir/$file" -o "$workdir/indent.c" \
+         2>"$workdir/indent.err"; then
          printf 'indent failed or timed out: %s/%s\n' "$relative" "$file" >&2
          exit 1
       fi
+      if [[ -s "$workdir/indent.err" ]]; then
+         printf 'GNU indent warned on %s/%s; using original source for Uncrustify:\n' "$relative" "$file" >&2
+         cat "$workdir/indent.err" >&2
+         cp "$dir/$file" "$workdir/indent.c"
+      fi
       if ! timeout --signal=TERM --kill-after=5s "${format_timeout}s" \
          uncrustify -q -c "$format_root/.uncrustify.cfg" -l C \
-         -f "$workdir/indent.c" -o "$workdir/formatted.c"; then
+         -f "$workdir/indent.c" -o "$workdir/formatted.c" \
+         2>"$workdir/uncrustify.err"; then
          printf 'uncrustify failed or timed out: %s/%s\n' "$relative" "$file" >&2
+         exit 1
+      fi
+      if [[ -s "$workdir/uncrustify.err" ]]; then
+         printf 'Uncrustify diagnostic on %s/%s (aborting):\n' "$relative" "$file" >&2
+         cat "$workdir/uncrustify.err" >&2
          exit 1
       fi
       if ! cmp -s "$dir/$file" "$workdir/formatted.c"; then
