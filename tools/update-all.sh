@@ -6,6 +6,15 @@ cd "$(dirname "$0")/.."
 . .package-scope.sh
 rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$status"; }
 
+# rrpk development happens on master. Do not silently update a different
+# local branch while reporting that everything is current.
+branch=$(git branch --show-current)
+if [[ "$branch" != master ]]; then
+   printf 'rrpk update requires master (currently: %s).\n' "${branch:-detached HEAD}" >&2
+   printf 'Switch with: git switch master\n' >&2
+   exit 2
+fi
+
 # Source trees are shared prerequisites for either package family.
 OLD_PWD=$(pwd)
 # A caller may already have sourced rrpk's old scope/build definitions.

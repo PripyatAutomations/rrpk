@@ -6,6 +6,7 @@ cd "$(dirname "$0")/.."
 . .modules
 . .package-scope.sh
 . .last-good.sh
+. ./packaging/rebuild-state.sh
 rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$status"; }
 # Stop before touching dpkg or build manifests if rrpk upgrades itself.
 if [[ ${RRPK_SOURCES_UPDATED:-0} != 1 ]]; then
@@ -261,6 +262,8 @@ for x in ${BUILD}; do
         echo "Unmet build dependencies for $source. Run sudo ./install-deps.sh and check that preceding RustyRig packages installed successfully." >&2
         exit 1
     fi
+    # Preserve full-rebuild requirements from release/version bumps.
+    rrpk_rebuild_prepare "$x" "deb.$RRPK_SCOPE"
     rm -f -- "src/${source}_"*.changes
 
     # Only the binary package version changes. Restore the tracked release
@@ -402,6 +405,7 @@ for x in ${BUILD}; do
         exit 1
     fi
     rrpk_cache_store "$x" "$cache_key" "${debs[@]}"
+    rrpk_rebuild_complete "$x" "deb.$RRPK_SCOPE"
     rrpk_dependency_key="$cache_key"
 done
 

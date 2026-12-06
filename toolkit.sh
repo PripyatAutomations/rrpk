@@ -20,10 +20,16 @@ RustyRig rrpk maintainer toolkit
   ./toolkit.sh fetch [same options]           Fetch source checkouts
   ./toolkit.sh update [same options]          Update source checkouts
   ./toolkit.sh test [--with-testdata]          Run rrpk tests
+  ./toolkit.sh indent [--self-test | --file src/repo/path/file.c]
+      Format tracked first-party C files across all local source repos
   ./toolkit.sh restore                        Restore last known-good Debian .debs
   ./toolkit.sh repair-callsign [version]      Repair legacy r31 .deb ownership
   ./toolkit.sh source-uninstall              Uninstall unpackaged source build
-  ./toolkit.sh bump|push|countlines|codeql|rtl-sdr|debug
+  ./toolkit.sh bump [--patch|--minor|--major] [--dry-run] [--no-release]
+      Version-only commits and GitHub releases for source repositories
+  ./toolkit.sh push [--dry-run] [--message 'text']
+      Commit/push all first-party source working-tree changes
+  ./toolkit.sh countlines|codeql|rtl-sdr|debug
   ./toolkit.sh help
 
 User installation commands are ./install-deps.sh, ./reinstall.sh and
@@ -50,6 +56,7 @@ case "$action" in
    fetch) exec bash "$root/tools/fetch-all.sh" "$@" ;;
    update) exec bash "$root/tools/update-all.sh" "$@" ;;
    test) exec bash "$root/tools/test-all.sh" "$@" ;;
+   indent) exec bash "$root/tools/indent-all.sh" "$@" ;;
    restore) exec bash "$root/packaging/restore-last-good.sh" "$@" ;;
    repair-callsign) exec bash "$root/hotfix/repair-callsign-overlap.sh" "$@" ;;
    source-uninstall) exec bash "$root/packaging/uninstall-nopkg.sh" "$@" ;;
