@@ -26,7 +26,7 @@ if [[ ! -f "$format_root/.indent.pro" ||
    printf 'Run ./toolkit.sh fetch (or update) first.\n' >&2
    exit 1
 fi
-for command in git indent uncrustify timeout; do
+for command in git uncrustify timeout; do
    if ! command -v "$command" >/dev/null 2>&1; then
       printf 'Required command not found: %s\n' "$command" >&2
       exit 1
@@ -44,7 +44,6 @@ if [[ ! "$format_timeout" =~ ^[1-9][0-9]*$ ]]; then
    printf 'FORMAT_TIMEOUT must be a positive integer (seconds)\n' >&2
    exit 2
 fi
-mapfile -t indent_options < "$format_root/.indent.pro"
 workdir=$(mktemp -d)
 trap 'rm -rf "$workdir"' EXIT
 
@@ -99,20 +98,9 @@ for dir in "${repos[@]}"; do
       count=$((count+1))
       total=$((total+1))
       printf '[%s] %s\n' "$relative" "$file"
-      indent_status=0
-      timeout --signal=TERM --kill-after=5s "${format_timeout}s" \
-         indent -npro "${indent_options[@]}" "$dir/$file" -o "$workdir/indent.c" \
-         2>"$workdir/indent.err" || indent_status=$?
-      if ((indent_status != 0)); then
-         printf 'GNU indent failed: %s/%s (exit %d)\n' "$relative" "$file" "$indent_status" >&2
-         cat "$workdir/indent.err" >&2
-         exit 1
-      fi
-      if [[ -s "$workdir/indent.err" ]]; then
-         printf 'GNU indent warned on %s/%s; using original source for Uncrustify:\n' "$relative" "$file" >&2
-         cat "$workdir/indent.err" >&2
-         cp "$dir/$file" "$workdir/indent.c"
-      fi
+      # GNU indent can corrupt C99 compound literals, dropping required
+      # semicolons after (type){...}. Use the C-aware Uncrustify pass only.
+      cp "$dir/$file" "$workdir/indent.c"
       uncrustify_status=0
       timeout --signal=TERM --kill-after=5s "${format_timeout}s" \
          uncrustify -q -c "$format_root/.uncrustify.cfg" -l C \
