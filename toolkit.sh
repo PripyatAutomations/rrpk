@@ -20,7 +20,7 @@ RustyRig rrpk maintainer toolkit
   ./toolkit.sh fetch [same options]           Fetch source checkouts
   ./toolkit.sh update [same options]          Update source checkouts
   ./toolkit.sh test [--with-testdata]          Run rrpk tests
-  ./toolkit.sh indent [--self-test | --file src/repo/path/file.c]
+  ./toolkit.sh indent [--self-test | --check] [--file src/repo/path/file.c]
       Format tracked first-party C files across all local source repos
   ./toolkit.sh restore                        Restore last known-good Debian .debs
   ./toolkit.sh repair-callsign [version]      Repair legacy r31 .deb ownership
