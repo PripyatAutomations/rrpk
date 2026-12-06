@@ -11,12 +11,12 @@ rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$stat
 # Never switch branches or merge divergent histories implicitly.
 branch=$(git branch --show-current)
 if [[ "$branch" != main ]]; then
-   printf 'rrpk update requires the main branch (currently: %s).\\n' "${branch:-detached HEAD}" >&2
-   printf 'Your current checkout has not been changed.\\n' >&2
-   printf 'Switch explicitly with:\\n' >&2
-   printf '  git fetch origin main\\n' >&2
-   printf '  git switch main  # or: git switch -c main --track origin/main\\n' >&2
-   printf '  ./toolkit.sh update\\n' >&2
+   printf 'rrpk update requires the main branch (currently: %s).\n' "${branch:-detached HEAD}" >&2
+   printf 'Your current checkout has not been changed.\n' >&2
+   printf 'Switch explicitly with:\n' >&2
+   printf '  git fetch origin main\n' >&2
+   printf '  git switch main  # or: git switch -c main --track origin/main\n' >&2
+   printf '  ./toolkit.sh update\n' >&2
    exit 2
 fi
 
