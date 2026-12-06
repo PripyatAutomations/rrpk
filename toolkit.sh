@@ -19,6 +19,7 @@ RustyRig rrpk maintainer toolkit
   ./toolkit.sh fetch [same options]           Fetch source checkouts
   ./toolkit.sh update [same options]          Update source checkouts
   ./toolkit.sh test [--with-testdata]          Run rrpk tests
+  ./toolkit.sh indent [--self-test]             Format C in every local source repo
   ./toolkit.sh restore                        Restore last known-good Debian .debs
   ./toolkit.sh repair-callsign [version]      Repair legacy r31 .deb ownership
   ./toolkit.sh source-uninstall              Uninstall unpackaged source build
@@ -52,6 +53,7 @@ case "$action" in
    fetch) exec bash "$root/tools/fetch-all.sh" "$@" ;;
    update) exec bash "$root/tools/update-all.sh" "$@" ;;
    test) exec bash "$root/tools/test-all.sh" "$@" ;;
+   indent) exec bash "$root/tools/indent-all.sh" "$@" ;;
    restore) exec bash "$root/packaging/restore-last-good.sh" "$@" ;;
    repair-callsign) exec bash "$root/hotfix/repair-callsign-overlap.sh" "$@" ;;
    source-uninstall) exec bash "$root/packaging/uninstall-nopkg.sh" "$@" ;;
