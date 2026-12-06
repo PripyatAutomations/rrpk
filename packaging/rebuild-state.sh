@@ -6,13 +6,18 @@ RRPK_REBUILD_DIR="${PWD}/.rrpk-build-state"
 
 rrpk_rebuild_version() {
     local module=$1 version
-    [[ -f "src/$module/.version" ]] || {
-        echo "Missing src/$module/.version" >&2
+    # Core RustyRig repositories use .version; optional standalone Debian
+    # modules may follow the standard debian/changelog release version.
+    if [[ -f "src/$module/.version" ]]; then
+        IFS= read -r version < "src/$module/.version"
+    elif [[ -f "src/$module/debian/changelog" ]]; then
+        version=$(cd "src/$module" && dpkg-parsechangelog -S Version) || return 1
+    else
+        echo "No .version or debian/changelog in src/$module" >&2
         return 1
-    }
-    IFS= read -r version < "src/$module/.version"
-    [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$ ]] || {
-        echo "Invalid version for $module: $version" >&2
+    fi
+    [[ -n $version ]] || {
+        echo "Empty version for $module" >&2
         return 1
     }
     printf '%s' "$version"
@@ -37,7 +42,13 @@ rrpk_rebuild_prepare() {
         echo "=== Full rebuild required: $module ($scope, ${previous:-unbuilt} -> $version) ==="
         # Leave the pending marker and previous successful stamp intact until
         # the build AND installation succeed. A failure will retry distclean.
-        make -C "src/$module" distclean
+        # Optional modules often only define clean. Try the stronger
+        # target when supplied; never fail solely because it is absent.
+        if grep -Eq '^[[:space:]]*distclean[[:space:]]*:' "src/$module/Makefile" "src/$module/GNUmakefile" 2>/dev/null; then
+            make -C "src/$module" distclean
+        else
+            make -C "src/$module" clean
+        fi
     fi
 }
 
