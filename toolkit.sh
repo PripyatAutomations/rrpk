@@ -10,6 +10,18 @@ usage() {
 RustyRig rrpk maintainer toolkit
 
   ./toolkit.sh build [--with-server|--with-client|--all] [-j4]
+  ./toolkit.sh -b semantic-actions -j8        Shortcut for build
+  ./toolkit.sh build -t TAG [-jN]            Select a common tag (strict)
+  ./toolkit.sh build -c COLLECTION [-jN]     Select named mixed refs
+  ./toolkit.sh build --default-refs [-jN]    Return to remote defaults
+  ./toolkit.sh switch -b BRANCH|-t TAG|-c NAME|--default-refs
+      Select sources without building; rrpk itself stays on master
+  ./toolkit.sh collection list|status|show NAME
+  ./toolkit.sh collection save NAME          Save exact current commits
+  ./toolkit.sh collection set NAME REPO branch|tag|commit REF
+  ./toolkit.sh collection set NAME REPO default
+  ./toolkit.sh collection use NAME           Switch without building
+  ./toolkit.sh collection delete NAME        Delete a local collection
   ./toolkit.sh clean-build [same options]     Clean Debian chroot packages
   ./toolkit.sh source-build [same options]    Unpackaged source install
   ./toolkit.sh cleanup [same options]         Clean packages and source objects
@@ -37,7 +49,11 @@ User installation commands are ./install-deps.sh, ./reinstall.sh and
 EOF
 }
 action=${1:-help}
-[[ $# -eq 0 ]] || shift
+case "$action" in
+   -b|-t|-c|--branch|--branch=*|--tag|--tag=*|--collection|--collection=*|--default-refs|-j*|--jobs|--jobs=*|--all|--with-server|--with-client)
+      action=build ;;
+   *) [[ $# -eq 0 ]] || shift ;;
+esac
 case "$action" in
    help|-h|--help) usage ;;
    build)
@@ -54,6 +70,13 @@ case "$action" in
    test-deps) exec bash "$root/packaging/install-deb-test-deps.sh" "$@" ;;
    dev-deps) exec bash "$root/packaging/dev-deps.sh" "$@" ;;
    fetch) exec bash "$root/tools/fetch-all.sh" "$@" ;;
+   switch)
+      . "$root/.modules"
+      . "$root/.package-scope.sh"
+      rrpk_scope_parse "$@" || { rc=$?; [[ $rc == 10 ]] && exit 0; exit "$rc"; }
+      [[ -n $RRPK_REF_MODE ]] || { echo "switch requires a reference selection" >&2; exit 2; }
+      exec bash "$root/tools/fetch-all.sh" "$@" ;;
+   collection|collections) exec bash "$root/tools/collections.sh" "$@" ;;
    update) exec bash "$root/tools/update-all.sh" "$@" ;;
    test) exec bash "$root/tools/test-all.sh" "$@" ;;
    indent) exec bash "$root/tools/indent-all.sh" "$@" ;;
