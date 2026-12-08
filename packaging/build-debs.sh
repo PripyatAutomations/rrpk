@@ -283,8 +283,13 @@ for x in ${BUILD}; do
         counter="$(git rev-parse --git-path "rrpk-deb-revision-$base")"
         last=0
         if [[ -f "$counter" ]]; then read -r last < "$counter"; fi
-        [[ "$last" =~ ^(0|[1-9][0-9]{0,8})$ ]] || { echo "Invalid Debian build counter" >&2; exit 1; }
+        [[ "$last" =~ ^(0|[1-9][0-9]{0,14})$ ]] || { echo "Invalid Debian build counter" >&2; exit 1; }
         revision=$((last + 1))
+        if [[ -n ${RRPK_BUILD_REVISION:-} ]]; then
+            [[ $RRPK_BUILD_REVISION =~ ^[1-9][0-9]{0,14}$ ]] || { echo "Invalid requested build revision" >&2; exit 1; }
+            (( RRPK_BUILD_REVISION > last )) || { echo "Requested build revision is not newer than local counter" >&2; exit 1; }
+            revision=$RRPK_BUILD_REVISION
+        fi
         printf '%s\n' "$revision" > "$counter"
         # +r sorts after the previous +build timestamp suffix in dpkg.
         version="${base}+r${revision}"
