@@ -1,6 +1,12 @@
 RustyRig Remote Packaging Kit (rrpk)
 ==================================
 
+Reviewed RustyRig user installation guide:
+https://github.com/PripyatAutomations/rustyrig-doc/blob/main/handbook/01-getting-started.md
+
+The rrpk-specific packaging and maintainer instructions below remain in
+this repository as source references.
+
 For users: run these commands from the rrpk directory.
 
   ./install-deps.sh                    Install required build dependencies
