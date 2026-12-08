@@ -1,0 +1,7 @@
+# Experimental work; explicitly opt in.
+librustyaxe branch experiments
+librrprotocol branch experiments
+callsign-lookup branch experiments
+rustyrig-fw branch experiments
+rustyrig-modems-gpl3 branch experiments
+rustyrig-testdata branch experiments
