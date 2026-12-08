@@ -1,4 +1,4 @@
-RustyRig Remote Packaging Kit (rrpk)
+kRustyRig Remote Packaging Kit (rrpk)
 ==================================
 
 Reviewed RustyRig user installation guide:
@@ -113,6 +113,12 @@ experimental branch in each source repository. rrpk remains on master.
   ./toolkit.sh release --patch --dry-run
   ./toolkit.sh release --patch
   ./toolkit.sh bundle my-local-build
+
+
+or
+
+./toolkit.sh daily
+./toolkit.sh release --patch
 
 Daily publishes clean current source commits under a date/sequence
 branch and writes a shipped collection with exact commit IDs. Release
