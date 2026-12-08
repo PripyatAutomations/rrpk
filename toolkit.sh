@@ -37,6 +37,10 @@ RustyRig rrpk maintainer toolkit
   ./toolkit.sh restore                        Restore last known-good Debian .debs
   ./toolkit.sh repair-callsign [version]      Repair legacy r31 .deb ownership
   ./toolkit.sh source-uninstall              Uninstall unpackaged source build
+  ./toolkit.sh daily [--dry-run] [--no-build]
+  ./toolkit.sh release [--patch|--minor|--major] [--dry-run] [--no-build]
+      Publish a coordinated daily snapshot or release and request Debian bundles
+  ./toolkit.sh bundle NAME       Archive the verified local Debian package set
   ./toolkit.sh bump [--patch|--minor|--major] [--dry-run] [--no-release]
       Version-only commits and GitHub releases for source repositories
   ./toolkit.sh push [--dry-run] [--message 'text']
@@ -83,6 +87,8 @@ case "$action" in
    restore) exec bash "$root/packaging/restore-last-good.sh" "$@" ;;
    repair-callsign) exec bash "$root/hotfix/repair-callsign-overlap.sh" "$@" ;;
    source-uninstall) exec bash "$root/packaging/uninstall-nopkg.sh" "$@" ;;
+   daily|release) exec bash "$root/tools/publish-collection.sh" "$action" "$@" ;;
+   bundle) exec bash "$root/packaging/bundle-debs.sh" "$@" ;;
    bump) exec bash "$root/tools/bump-version.sh" "$@" ;;
    push) exec bash "$root/tools/git-push-all.sh" "$@" ;;
    countlines) exec bash "$root/tools/countlines.sh" "$@" ;;
