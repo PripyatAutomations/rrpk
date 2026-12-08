@@ -1,0 +1,219 @@
+#!/usr/bin/env bash
+# Source selection for rrpk. Collections are data, never shell code.
+# Caller has changed directory to rrpk root and sourced .modules/.package-scope.sh.
+rrpk_ref_error() { printf 'rrpk refs: %s\n' "$*" >&2; return 1; }
+
+rrpk_collection_name_ok() {
+    [[ $1 =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ && $1 != . && $1 != .. ]]
+}
+
+rrpk_module_ok() {
+    [[ " $SOURCES $TESTDATA_BUILD " == *" $1 "* && -n $1 && $1 != *[[:space:]]* ]]
+}
+
+rrpk_ref_ok() {
+    local kind=$1 value=$2
+    case "$kind" in
+        default) [[ $value == - ]] ;;
+        branch) [[ $value != -* && $value != HEAD ]] &&
+            git check-ref-format "refs/heads/$value" >/dev/null ;;
+        tag) [[ $value != -* ]] && git check-ref-format "refs/tags/$value" >/dev/null ;;
+        commit) [[ $value =~ ^[0-9a-fA-F]{40}$ ]] ;;
+        *) return 1 ;;
+    esac
+}
+
+rrpk_collection_file() {
+    rrpk_collection_name_ok "$1" || { rrpk_ref_error "Invalid collection name: $1"; return 1; }
+    if [[ -f ".rrpk-collections/$1.refs" ]]; then
+        printf '%s\n' ".rrpk-collections/$1.refs"
+    elif [[ -f "collections/$1.refs" ]]; then
+        printf '%s\n' "collections/$1.refs"
+    else
+        rrpk_ref_error "Unknown collection: $1"
+    fi
+}
+
+rrpk_collection_load() {
+    local file=$1 module kind value extra
+    while read -r module kind value extra; do
+        [[ -n $module && $module != \#* ]] || continue
+        if ! rrpk_module_ok "$module" || ! rrpk_ref_ok "$kind" "$value" ||
+           [[ -n $extra || -v 'kinds[$module]' ]]; then
+            rrpk_ref_error "Invalid or duplicate collection entry in $file: $module $kind $value $extra"
+            return 1
+        fi
+        kinds[$module]=$kind
+        values[$module]=$value
+    done < "$file"
+}
+
+rrpk_clone_source() {
+    local module=$1 dir="src/$1"
+    if [[ -d "$dir/.git" || -f "$dir/.git" ]]; then
+        return 0
+    fi
+    [[ ! -e $dir ]] || { rrpk_ref_error "Refusing to replace non-Git directory: $dir"; return 1; }
+    git clone --depth=1 "https://github.com/PripyatAutomations/$module" "$dir"
+}
+
+# Discover remote HEAD rather than assuming every repository uses main.
+rrpk_default_branch() {
+    local result
+    result=$(git -C "$1" ls-remote --symref origin HEAD) || return
+    awk '$1=="ref:" && $3=="HEAD" {sub(/^refs\/heads\//,"",$2); print $2; exit}' <<< "$result"
+}
+
+rrpk_remote_branch_exists() {
+    git -C "$1" ls-remote --exit-code --heads origin "refs/heads/$2" >/dev/null
+}
+
+rrpk_track_branch() {
+    local dir=$1 branch=$2 mapping
+    # Old --depth=1 clones track only the original branch. Add the new
+    # mapping so normal git pull works after selecting a development branch.
+    mapping="+refs/heads/$branch:refs/remotes/origin/$branch"
+    if ! git -C "$dir" config --get-all remote.origin.fetch |
+         grep -Fxq -e '+refs/heads/*:refs/remotes/origin/*' -e 'refs/heads/*:refs/remotes/origin/*' \
+                    -e "$mapping" -e "${mapping#+}"; then
+        git -C "$dir" config --add remote.origin.fetch "$mapping" || return
+    fi
+    git -C "$dir" branch --set-upstream-to="origin/$branch" "$branch" >/dev/null
+}
+
+# Resolve and fetch ALL targets before changing any existing working tree.
+# A missing branch falls back only for the global -b shortcut. Explicit
+# collection entries and tags are strict. Network/auth failures never fall back.
+rrpk_select_refs() {
+    local module dir kind value file rc sha current branch changed=0 matched=0
+    local -a modules=()
+    local -A kinds=() values=() target_kind=() target_value=() target_sha=()
+    read -r -a modules <<< "$(rrpk_selected_sources)"
+    case "$RRPK_REF_MODE" in
+        branch|tag)
+            rrpk_ref_ok "$RRPK_REF_MODE" "$RRPK_REF_VALUE" ||
+                { rrpk_ref_error "Invalid $RRPK_REF_MODE: $RRPK_REF_VALUE"; return 1; } ;;
+        collection)
+            file=$(rrpk_collection_file "$RRPK_REF_VALUE") || return
+            rrpk_collection_load "$file" || return ;;
+        default) ;;
+        *) rrpk_ref_error "No reference selection requested"; return 1 ;;
+    esac
+
+    mkdir -p src
+    for module in "${modules[@]}"; do
+        rrpk_clone_source "$module" || return
+        dir="src/$module"
+        if [[ -n $(git -C "$dir" status --porcelain --untracked-files=normal) ]]; then
+            rrpk_ref_error "$module has uncommitted changes; commit or stash them before switching"
+            return 1
+        fi
+    done
+    printf '\nResolving source collection (%s %s):\n' "$RRPK_REF_MODE" "$RRPK_REF_VALUE"
+    for module in "${modules[@]}"; do
+        dir="src/$module"
+        case "$RRPK_REF_MODE" in
+            branch)
+                kind=branch; value=$RRPK_REF_VALUE
+                if rrpk_remote_branch_exists "$dir" "$value"; then
+                    matched=$((matched + 1))
+                else
+                    rc=$?
+                    [[ $rc == 2 ]] || { rrpk_ref_error "Unable to query $module"; return 1; }
+                    printf '  %s: branch %s absent; using remote default\n' "$module" "$value"
+                    kind=default; value=-
+                fi ;;
+            tag) kind=tag; value=$RRPK_REF_VALUE ;;
+            collection) kind=${kinds[$module]:-default}; value=${values[$module]:--} ;;
+            default) kind=default; value=- ;;
+        esac
+        if [[ $kind == default ]]; then
+            value=$(rrpk_default_branch "$dir") || return
+            if [[ -z $value ]]; then
+                # Only tolerate empty optional repos, never missing core inputs.
+                if [[ " $BUILD " != *" $module "* ]] &&
+                   ! git -C "$dir" rev-parse --verify HEAD >/dev/null 2>&1 &&
+                   [[ -z $(git -C "$dir" ls-remote --heads origin) ]]; then
+                    printf '  %s: empty optional repository\n' "$module"
+                    continue
+                fi
+                rrpk_ref_error "$module has no remote default branch"; return 1
+            fi
+            kind=branch
+        fi
+        case "$kind" in
+            branch)
+                git -C "$dir" fetch --no-tags origin \
+                    "+refs/heads/$value:refs/remotes/origin/$value" || return
+                sha=$(git -C "$dir" rev-parse --verify "refs/remotes/origin/$value^{commit}") || return
+                if git -C "$dir" show-ref --verify --quiet "refs/heads/$value"; then
+                    if ! git -C "$dir" merge-base --is-ancestor "refs/heads/$value" "$sha"; then
+                        rrpk_ref_error "$module/$value is ahead, diverged or shallow without ancestry; refusing to reset it"
+                        return 1
+                    fi
+                fi ;;
+            tag)
+                # Fetch without overwriting a local tag. Resolve the remote
+                # tag from FETCH_HEAD; detect rewritten/conflicting tags.
+                git -C "$dir" fetch --no-tags origin "refs/tags/$value" || return
+                sha=$(git -C "$dir" rev-parse --verify 'FETCH_HEAD^{commit}') || return
+                if git -C "$dir" show-ref --verify --quiet "refs/tags/$value"; then
+                    current=$(git -C "$dir" rev-parse --verify "refs/tags/$value^{commit}") || return
+                    [[ $current == "$sha" ]] ||
+                        { rrpk_ref_error "$module: local tag $value differs from origin"; return 1; }
+                else
+                    git -C "$dir" fetch --no-tags origin "refs/tags/$value:refs/tags/$value" || return
+                    [[ $(git -C "$dir" rev-parse "refs/tags/$value^{commit}") == "$sha" ]] || return 1
+                fi ;;
+            commit)
+                if ! git -C "$dir" cat-file -e "$value^{commit}" 2>/dev/null; then
+                    git -C "$dir" fetch --no-tags origin "$value" || return
+                fi
+                sha=$(git -C "$dir" rev-parse --verify "$value^{commit}") || return
+                [[ $sha == "${value,,}" ]] || { rrpk_ref_error "Not a commit: $value"; return 1; } ;;
+        esac
+        target_kind[$module]=$kind
+        target_value[$module]=$value
+        target_sha[$module]=$sha
+        printf '  %-24s %-6s %-24s %.12s\n' "$module" "$kind" "$value" "$sha"
+        current=$(git -C "$dir" rev-parse --verify HEAD 2>/dev/null || :)
+        branch=$(git -C "$dir" symbolic-ref --quiet --short HEAD || :)
+        if [[ $current != "$sha" ]] ||
+           { [[ $kind == branch ]] && [[ $branch != "$value" ]]; } ||
+           { [[ $kind != branch ]] && [[ -n $branch ]]; }; then
+            changed=1
+        fi
+    done
+    if [[ $RRPK_REF_MODE == branch && $matched == 0 ]]; then
+        rrpk_ref_error "Branch $RRPK_REF_VALUE was not found in any selected repository"
+        return 1
+    fi
+
+    if ((changed)); then
+        # Mark BEFORE switching so a partial switch or failed build cannot
+        # reuse objects compiled against a different shared library ABI.
+        mkdir -p .rrpk-build-state
+        for module in "${modules[@]}"; do
+            printf 'source selection changed\n' > ".rrpk-build-state/$module.pending"
+        done
+    fi
+    for module in "${modules[@]}"; do
+        [[ -v 'target_sha[$module]' ]] || continue
+        dir="src/$module"; kind=${target_kind[$module]}
+        value=${target_value[$module]}; sha=${target_sha[$module]}
+        if [[ $kind == branch ]]; then
+            if git -C "$dir" show-ref --verify --quiet "refs/heads/$value"; then
+                git -C "$dir" switch --no-guess "$value" || return
+                git -C "$dir" merge --ff-only "$sha" || return
+            else
+                git -C "$dir" switch --no-track -c "$value" "$sha" || return
+            fi
+            rrpk_track_branch "$dir" "$value" || return
+        else
+            git -C "$dir" switch --detach "$sha" || return
+        fi
+        [[ $(git -C "$dir" rev-parse HEAD) == "$sha" ]] ||
+            { rrpk_ref_error "$module did not reach requested commit"; return 1; }
+    done
+    echo "Source selection complete."
+}
