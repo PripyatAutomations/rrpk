@@ -4,9 +4,14 @@ shopt -s nullglob
 cd "$(dirname "$0")/.."
 . .modules
 . .package-scope.sh
+. tools/source-refs.sh
 rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$status"; }
 
 mkdir -p cross deb src
+if [[ -n $RRPK_REF_MODE ]]; then
+   rrpk_select_refs
+   exit
+fi
 
 for i in $(rrpk_selected_sources); do
    if [[ -d "src/$i/.git" ]]; then
