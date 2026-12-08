@@ -2,6 +2,13 @@ name: Debian testing and unstable packages
 
 on:
   workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - '.github/workflows/debian-testing-unstable.yml'
+      - 'packaging/**'
+      - '.modules'
+      - '.package-scope.sh'
   schedule:
     - cron: '17 6 * * 1'
 
