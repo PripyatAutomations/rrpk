@@ -4,6 +4,8 @@
 rrpk_scope_parse() {
     local server=0 client=0
     RRPK_BUILD_JOBS=''
+    RRPK_REF_MODE=''
+    RRPK_REF_VALUE=''
     RRPK_WITH_TESTDATA=0
     RRPK_AUDIO_BACKENDS=keep  # explicit keep remains a non-removing upgrade
     local audio_explicit=0
@@ -15,6 +17,36 @@ rrpk_scope_parse() {
     fi
     while (($#)); do
         case "$1" in
+            -b|--branch|-t|--tag|-c|--collection|--branch=*|--tag=*|--collection=*)
+                if [[ -n $RRPK_REF_MODE ]]; then
+                    echo "Choose only one branch, tag, collection or default selection" >&2
+                    return 2
+                fi
+                case "$1" in
+                    -b|--branch|--branch=*) RRPK_REF_MODE=branch ;;
+                    -t|--tag|--tag=*) RRPK_REF_MODE=tag ;;
+                    -c|--collection|--collection=*) RRPK_REF_MODE=collection ;;
+                esac
+                if [[ $1 == *=* ]]; then
+                    RRPK_REF_VALUE=${1#*=}
+                else
+                    if (($# < 2)); then
+                        echo "Missing reference after $1" >&2
+                        return 2
+                    fi
+                    shift
+                    RRPK_REF_VALUE=$1
+                fi
+                if [[ -z $RRPK_REF_VALUE || $RRPK_REF_VALUE == -* ]]; then
+                    echo "Invalid reference: $RRPK_REF_VALUE" >&2
+                    return 2
+                fi ;;
+            --default-refs)
+                if [[ -n $RRPK_REF_MODE ]]; then
+                    echo "Choose only one source reference selection" >&2
+                    return 2
+                fi
+                RRPK_REF_MODE=default ;;
             --with-server) server=1 ;;
             --with-client) client=1 ;;
             --all) server=1; client=1 ;;
@@ -43,11 +75,11 @@ rrpk_scope_parse() {
                 RRPK_BUILD_JOBS=${RRPK_BUILD_JOBS#--jobs=}
                 ;;
             -h|--help)
-                printf 'Usage: %s [--all | --with-server | --with-client] [--with-testdata] [--headless-audio] [--audio-backends=keep|pulse|alsa|both|none] [-jN | -j N | --jobs=N]\n' "${0##*/}"
+                printf 'Usage: %s [--all | --with-server | --with-client] [--with-testdata] [--headless-audio] [--audio-backends=keep|pulse|alsa|both|none] [-jN | -j N | --jobs=N] [-b BRANCH | -t TAG | -c COLLECTION | --default-refs]\n' "${0##*/}"
                 return 10 ;;
             *)
                 printf 'Unknown option: %s\n' "$1" >&2
-                printf 'Usage: %s [--all | --with-server | --with-client] [-jN | -j N | --jobs=N]\n' "${0##*/}" >&2
+                printf 'Usage: %s [--all | --with-server | --with-client] [-jN | -j N | --jobs=N] [-b BRANCH | -t TAG | -c COLLECTION | --default-refs]\n' "${0##*/}" >&2
                 return 2 ;;
         esac
         shift
