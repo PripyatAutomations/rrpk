@@ -1,0 +1,4 @@
+# Coordinated semantic action / shared routing history development branches.
+# Repositories not listed here use their remote default.
+librustyaxe branch semantic-actions
+rustyrig-fw branch semantic-actions
