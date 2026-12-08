@@ -21,3 +21,6 @@ rustyrig-branch-audit.tsv
 
 # Named local source collections (tracked examples live in collections/).
 /.rrpk-collections/
+
+# Locally assembled binary bundles.
+/dist/
