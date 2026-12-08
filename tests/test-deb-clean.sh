@@ -17,7 +17,7 @@ for package in "${packages[@]}"; do
     touch "debian/$package.install" "debian/$package.postinst"
     git check-ignore -q "debian/$package/usr/lib/staged"
     git check-ignore -q "debian/$package-dbgsym/usr/lib/staged"
-    if git check-ignore -q "debian/$package.install" "debian/$package.postinst"; then
+    if git check-ignore -q "debian/$package.install" || git check-ignore -q "debian/$package.postinst"; then
         echo "Packaging metadata incorrectly ignored for $package" >&2; exit 1
     fi
 done
