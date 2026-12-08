@@ -8,6 +8,11 @@ cd "$(dirname "$0")/.."
 . .modules
 . .package-scope.sh
 rrpk_scope_parse "$@" || { rc=$?; [[ $rc == 10 ]] && exit 0; exit "$rc"; }
+# A normal clean build archives the current checkouts; explicit selection
+# resolves the requested collection before archiving any source.
+if [[ -n $RRPK_REF_MODE ]]; then
+    bash tools/fetch-all.sh "$@"
+fi
 for command in pbuilder dpkg-buildpackage dpkg-scanpackages lintian git; do
     command -v "$command" >/dev/null || { echo "Missing $command" >&2; exit 1; }
 done
