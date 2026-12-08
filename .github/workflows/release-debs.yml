@@ -1,0 +1,127 @@
+name: Coordinated Debian bundles
+on:
+  workflow_dispatch:
+    inputs:
+      collection:
+        description: Shipped pinned collection name
+        required: true
+        type: string
+      release_tag:
+        description: rrpk release tag (daily or vX.Y.Z)
+        required: true
+        type: string
+      rrpk_commit:
+        description: Exact rrpk commit containing the collection
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: bundle-${{ inputs.release_tag }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.rrpk_commit }}
+          persist-credentials: false
+      - name: Validate pinned collection
+        env:
+          COLLECTION: ${{ inputs.collection }}
+          TAG: ${{ inputs.release_tag }}
+          RRPK_COMMIT: ${{ inputs.rrpk_commit }}
+        run: |
+          set -euo pipefail
+          [[ "$RRPK_COMMIT" =~ ^[a-f0-9]{40}$ && $(git rev-parse HEAD) == "$RRPK_COMMIT" ]]
+          if [[ "$TAG" =~ ^[0-9]{8}\.[0-9]{2}-daily$ ]]; then
+              [[ "$COLLECTION" == "$TAG" ]]
+          else
+              [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "$COLLECTION" == "release-$TAG" ]]
+          fi
+          . .modules
+          . tools/source-refs.sh
+          declare -A kinds=() values=()
+          rrpk_collection_load "collections/$COLLECTION.refs"
+          for module in $SOURCES; do
+              [[ ${kinds[$module]:-} == commit ]]
+          done
+      - name: Build and package Debian 13 amd64 in isolated container
+        env:
+          COLLECTION: ${{ inputs.collection }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          docker run --rm -v "$PWD:/work" -w /work \
+            -e COLLECTION -e TAG -e GITHUB_RUN_ID -e GITHUB_RUN_ATTEMPT \
+            debian:trixie bash -euxo pipefail -c '
+              export DEBIAN_FRONTEND=noninteractive
+              export APT_LISTCHANGES_FRONTEND=none
+              apt-get update
+              apt-get install -y --no-install-recommends git ca-certificates bash sudo util-linux file
+              printf "#!/bin/sh\nexit 101\n" > /usr/sbin/policy-rc.d
+              chmod 755 /usr/sbin/policy-rc.d
+              git config --global --add safe.directory /work
+              bash toolkit.sh switch -c "$COLLECTION"
+              apt-get -y update
+              apt-get -y install apt-utils
+              printf "APT::Get::Assume-Yes \"true\";\n" > /etc/apt/apt.conf.d/99rrpk-ci
+              bash install-deps.sh --all
+              rm -f /etc/apt/apt.conf.d/99rrpk-ci
+              export RRPK_SOURCES_UPDATED=1
+              export RRPK_BUILD_REVISION="$((GITHUB_RUN_ID * 100 + GITHUB_RUN_ATTEMPT))"
+              bash toolkit.sh build --all -j4
+              . .modules
+              . tools/source-refs.sh
+              declare -A kinds=() values=()
+              rrpk_collection_load "collections/$COLLECTION.refs"
+              for module in $SOURCES; do
+                  [[ $(git -C "src/$module" rev-parse HEAD) == "${values[$module]}" ]]
+                  git -C "src/$module" diff --quiet HEAD --
+              done
+              cp "collections/$COLLECTION.refs" deb/.rrpk-sources.refs
+              bash toolkit.sh bundle "$TAG"
+            '
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rustyrig-${{ inputs.release_tag }}-debian-trixie-amd64
+          path: |
+            dist/*.tar.gz
+            dist/*.tar.gz.sha256
+          if-no-files-found: error
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: rustyrig-${{ inputs.release_tag }}-debian-trixie-amd64
+          path: dist
+      - name: Publish checked bundle without overwriting release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release_tag }}
+          RRPK_COMMIT: ${{ inputs.rrpk_commit }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          [[ "$RRPK_COMMIT" =~ ^[a-f0-9]{40}$ ]]
+          (cd dist && sha256sum -c ./*.sha256)
+          opts=()
+          if [[ "$TAG" =~ ^[0-9]{8}\.[0-9]{2}-daily$ ]]; then
+              opts+=(--prerelease)
+          else
+              [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          fi
+          # Refuse existing release/tag; never attach binaries to a
+          # different revision or replace previously distributed packages.
+          if gh api "repos/$REPO/git/ref/tags/$TAG" >/dev/null 2>&1; then
+              echo "Release tag already exists; refusing overwrite" >&2
+              exit 1
+          fi
+          gh release create "$TAG" dist/*.tar.gz dist/*.tar.gz.sha256 \
+              --repo "$REPO" --target "$RRPK_COMMIT" --title "RustyRig $TAG" \
+              --notes "Coordinated Debian 13 (trixie) amd64 package bundle. See INSTALL.txt and SOURCE-REFS in the archive." "${opts[@]}"
