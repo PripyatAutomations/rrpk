@@ -4,6 +4,7 @@ shopt -s nullglob
 cd "$(dirname "$0")/.."
 . .modules
 . .package-scope.sh
+. tools/source-refs.sh
 rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$status"; }
 
 # rrpk development happens on master. Do not silently update a different
@@ -31,6 +32,10 @@ if [[ "$old_head" != "$new_head" ]]; then
 fi
 
 mkdir -p cross deb src
+if [[ -n $RRPK_REF_MODE ]]; then
+   rrpk_select_refs
+   exit
+fi
 
 for i in $(rrpk_selected_sources); do
    if [[ ! -d "src/$i/.git" ]]; then
@@ -44,8 +49,12 @@ for i in $(rrpk_selected_sources); do
    # An initialized but commit-free repository (e.g. rustyrig-testdata)
    # has no remote HEAD yet; git pull fails before its first commit.
    if git rev-parse --verify HEAD >/dev/null 2>&1; then
-      git stash || echo "Ok"
-      git pull --ff-only
+      if git symbolic-ref --quiet HEAD >/dev/null; then
+         git stash || echo "Ok"
+         git pull --ff-only
+      else
+         echo "Pinned detached checkout: $i $(git rev-parse --short HEAD); leaving unchanged"
+      fi
    else
       echo "No commits yet in $i; preserving empty checkout"
    fi
