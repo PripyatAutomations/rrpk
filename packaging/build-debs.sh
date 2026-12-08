@@ -26,7 +26,7 @@ mkdir -p deb
 # Only completed, checksum-verified builds may replace last-good/.
 # On failure, a partial deb/ remains for debugging; last-good/ stays intact.
 rrpk_last_good_backup "$PWD"
-rm -f -- deb/.rrpk-good.sha256
+rm -f -- deb/.rrpk-good.sha256 deb/.rrpk-sources.refs
 current_build_debs=()
 
 # Keep source packages sequential to satisfy installed-SDK dependencies.
@@ -183,7 +183,7 @@ rrpk_build_key() {
     {
         printf '%s\n' "$rrpk_dependency_key" "module=$module" \
             "profiles=$profiles" "arch=$(dpkg --print-architecture)" \
-            "options=$options" "CFLAGS=${CFLAGS:-}" \
+            "options=$options" "requested-revision=${RRPK_BUILD_REVISION:-local}" "CFLAGS=${CFLAGS:-}" \
             "CPPFLAGS=${CPPFLAGS:-}" "LDFLAGS=${LDFLAGS:-}" \
             "compiler=$(gcc -dumpfullversion -dumpversion 2>/dev/null || true)"
         if [[ $module == rustyrig-fw ]]; then
