@@ -199,7 +199,7 @@ rrpk_cache_reuse() {
     local module=$1 wanted=$2 file name version arch query installed hash key
     local cache="deb/.rrpk-build-cache/$module"
     local -a reused=()
-    [[ -s $cache ]] || return 1
+    [[ ! -e .rrpk-build-state/$module.pending && -s $cache ]] || return 1
     IFS= read -r key < "$cache"
     [[ $key == "$wanted" ]] || return 1
     # Unknown source files are not captured by git diff HEAD. Do not
