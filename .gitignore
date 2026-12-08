@@ -18,3 +18,6 @@ src/*
 
 # cleanup scripts
 rustyrig-branch-audit.tsv
+
+# Named local source collections (tracked examples live in collections/).
+/.rrpk-collections/
