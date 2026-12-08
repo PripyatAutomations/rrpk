@@ -1,0 +1,59 @@
+name: Debian testing and unstable packages
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  debian:
+    runs-on: ubuntu-latest
+    container: debian:${{ matrix.suite }}
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [testing, unstable]
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      DEB_BUILD_OPTIONS: parallel=2
+      RRPK_BUILD_JOBS: '2'
+      RRPK_SOURCES_UPDATED: '1'
+      WITH_SSTV: 'no'
+    steps:
+      - name: Bootstrap
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git bash make coreutils
+          printf 'APT::Get::Assume-Yes "true";\nAPT::Get::AllowUnauthenticated "false";\n' > /etc/apt/apt.conf.d/99rrpk-ci
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+          persist-credentials: false
+      - name: Fetch sources
+        run: ./tools/update-all.sh --all -j2
+      - name: Install dependencies
+        run: ./install-deps.sh --all -j2
+      - name: Build source packages
+        run: ./packaging/build-debs.sh --all -j2
+      - name: Verify artifacts
+        run: |
+          test -d deb
+          find deb -maxdepth 1 -name '*.deb' -print -quit | grep -q .
+          for file in deb/*.deb; do dpkg-deb --info "$file" >/dev/null; done
+          (cd deb && sha256sum -- *.deb > SHA256SUMS)
+          printf 'Debian suite: ${{ matrix.suite }}\nGitHub run: ${{ github.run_id }}\nRustyRig commit: ' > deb/BUILD-INFO.txt
+          git -C src/rustyrig-fw rev-parse HEAD >> deb/BUILD-INFO.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rustyrig-debian-${{ matrix.suite }}-amd64
+          path: |
+            deb/*.deb
+            deb/*.changes
+            deb/*.buildinfo
+            deb/SHA256SUMS
+            deb/BUILD-INFO.txt
+          if-no-files-found: error
+          retention-days: 14
