@@ -85,7 +85,7 @@ rrpk_track_branch() {
 # A missing branch falls back only for the global -b shortcut. Explicit
 # collection entries and tags are strict. Network/auth failures never fall back.
 rrpk_select_refs() {
-    local module dir kind value file rc sha current branch changed=0 matched=0
+    local module dir kind value file rc sha current branch dirty heads changed=0 matched=0
     local -a modules=()
     local -A kinds=() values=() target_kind=() target_value=() target_sha=()
     read -r -a modules <<< "$(rrpk_selected_sources)"
@@ -104,7 +104,8 @@ rrpk_select_refs() {
     for module in "${modules[@]}"; do
         rrpk_clone_source "$module" || return
         dir="src/$module"
-        if [[ -n $(git -C "$dir" status --porcelain --untracked-files=normal) ]]; then
+        dirty=$(git -C "$dir" status --porcelain --untracked-files=normal --ignore-submodules=none) || return
+        if [[ -n $dirty ]]; then
             rrpk_ref_error "$module has uncommitted changes; commit or stash them before switching"
             return 1
         fi
@@ -131,9 +132,10 @@ rrpk_select_refs() {
             value=$(rrpk_default_branch "$dir") || return
             if [[ -z $value ]]; then
                 # Only tolerate empty optional repos, never missing core inputs.
+                heads=$(git -C "$dir" ls-remote --heads origin) || return
                 if [[ " $BUILD " != *" $module "* ]] &&
                    ! git -C "$dir" rev-parse --verify HEAD >/dev/null 2>&1 &&
-                   [[ -z $(git -C "$dir" ls-remote --heads origin) ]]; then
+                   [[ -z $heads ]]; then
                     printf '  %s: empty optional repository\n' "$module"
                     continue
                 fi
@@ -194,7 +196,9 @@ rrpk_select_refs() {
         # reuse objects compiled against a different shared library ABI.
         mkdir -p .rrpk-build-state
         for module in "${modules[@]}"; do
-            printf 'source selection changed\n' > ".rrpk-build-state/$module.pending"
+            printf 'source selection changed\n' > ".rrpk-build-state/$module.pending" || return
+            # Invalidate all build-type/scope stamps, not just the next one.
+            rm -f -- .rrpk-build-state/"$module".*.version || return
         done
     fi
     for module in "${modules[@]}"; do
@@ -212,6 +216,7 @@ rrpk_select_refs() {
         else
             git -C "$dir" switch --detach "$sha" || return
         fi
+        git -C "$dir" submodule update --init --recursive || return
         [[ $(git -C "$dir" rev-parse HEAD) == "$sha" ]] ||
             { rrpk_ref_error "$module did not reach requested commit"; return 1; }
     done
