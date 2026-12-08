@@ -39,12 +39,17 @@ for x in ${BUILD}; do
     make -C "$dir" distclean
 done
 
-# Optional independent packages use 'clean', not the core 'distclean'.
+# Optional independent packages can now expose distclean too; older ones
+# may only implement clean.
 # Never fail a reinstall just because a brand-new optional repo was not
 # cloned, or lacks the expected build rules.
 while IFS= read -r x; do
     dir="src/$x"
     [[ -d "$dir" && -f "$dir/Makefile" ]] || continue
     echo "=== Cleaning optional $x ==="
-    make -C "$dir" clean
+    if grep -Eq '^[[:space:]]*distclean[[:space:]]*:' "$dir/Makefile" "$dir/GNUmakefile" 2>/dev/null; then
+        make -C "$dir" distclean
+    else
+        make -C "$dir" clean
+    fi
 done < <(rrpk_optional_source_modules)
