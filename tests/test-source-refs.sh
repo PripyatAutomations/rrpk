@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# No network, packages, sudo or user's source checkouts are needed.
+set -euo pipefail
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+export GIT_AUTHOR_NAME=rrpk GIT_AUTHOR_EMAIL=rrpk@example.invalid
+export GIT_COMMITTER_NAME=$GIT_AUTHOR_NAME GIT_COMMITTER_EMAIL=$GIT_AUTHOR_EMAIL
+export GIT_TERMINAL_PROMPT=0
+export GIT_ALLOW_PROTOCOL=file
+mkdir -p "$tmp/work/src" "$tmp/work/tools" "$tmp/work/collections"
+cp "$root/.package-scope.sh" "$tmp/work/"
+cp "$root/tools/source-refs.sh" "$root/tools/collections.sh" "$tmp/work/tools/"
+cat > "$tmp/work/.modules" <<'EOF'
+BUILD="librustyaxe rustyrig-fw librrprotocol"
+OPTIONAL_BUILD=""
+TESTDATA_BUILD=""
+SOURCES="$BUILD"
+rrpk_selected_sources() { printf '%s\n' "$SOURCES"; }
+EOF
+for module in librustyaxe rustyrig-fw librrprotocol; do
+    default=main
+    [[ $module != librrprotocol ]] || default=master
+    git init -q -b "$default" "$tmp/$module"
+    git -C "$tmp/$module" commit -q --allow-empty -m baseline
+    git -C "$tmp/$module" tag v1
+    git -C "$tmp/$module" commit -q --allow-empty -m default-tip
+    if [[ $module != librrprotocol ]]; then
+        git -C "$tmp/$module" switch -q -c semantic-actions
+        git -C "$tmp/$module" commit -q --allow-empty -m feature
+        git -C "$tmp/$module" switch -q "$default"
+    fi
+    git clone -q --depth=1 "file://$tmp/$module" "$tmp/work/src/$module"
+done
+cd "$tmp/work"
+. .modules
+. .package-scope.sh
+. tools/source-refs.sh
+branch() { git -C "src/$1" branch --show-current; }
+sha() { git -C "src/$1" rev-parse HEAD; }
+select_refs() { rrpk_scope_parse "$@" && rrpk_select_refs; }
+reject() {
+    if "$@"; then
+        echo "Expected failure: $*" >&2
+        exit 1
+    fi
+}
+original=$(sha librustyaxe)
+rrpk_scope_parse -b semantic-actions -j8
+[[ $RRPK_BUILD_JOBS == 8 && $RRPK_REF_MODE == branch && $RRPK_REF_VALUE == semantic-actions ]]
+reject rrpk_scope_parse -b semantic-actions -t v1
+reject rrpk_scope_parse -b
+reject rrpk_scope_parse --tag=
+select_refs -b semantic-actions
+[[ $(branch librustyaxe) == semantic-actions && $(branch rustyrig-fw) == semantic-actions ]]
+[[ $(branch librrprotocol) == master && $(sha librustyaxe) != "$original" ]]
+[[ -f .rrpk-build-state/librrprotocol.pending ]]
+[[ $(git -C src/librustyaxe rev-parse --abbrev-ref '@{upstream}') == origin/semantic-actions ]]
+# A no-op selection must not invalidate a previously completed build.
+rm -f .rrpk-build-state/*.pending
+select_refs -b semantic-actions
+[[ ! -e .rrpk-build-state/librustyaxe.pending ]]
+feature=$(sha librustyaxe)
+# Explicit mixed refs and exact snapshot management.
+bash tools/collections.sh set mixed librustyaxe branch semantic-actions
+bash tools/collections.sh set mixed rustyrig-fw tag v1
+bash tools/collections.sh set mixed librrprotocol default
+select_refs -c mixed
+[[ $(sha librustyaxe) == "$feature" && -z $(branch rustyrig-fw) ]]
+[[ $(sha rustyrig-fw) == "$(git -C "$tmp/rustyrig-fw" rev-parse v1)" ]]
+bash tools/collections.sh save pinned
+bash tools/collections.sh list
+bash tools/collections.sh show pinned
+bash tools/collections.sh status
+select_refs --default-refs
+[[ $(branch librustyaxe) == main && $(branch rustyrig-fw) == main ]]
+select_refs -c pinned
+[[ -z $(branch librustyaxe) && $(sha librustyaxe) == "$feature" ]]
+select_refs -t v1
+for module in $BUILD; do
+    [[ -z $(branch "$module") ]]
+    [[ $(sha "$module") == "$(git -C "$tmp/$module" rev-parse v1)" ]]
+done
+# Failure must occur before changing any existing HEAD.
+before=$(sha librustyaxe)
+touch src/rustyrig-fw/untracked
+reject select_refs --default-refs
+[[ $(sha librustyaxe) == "$before" && -z $(branch librustyaxe) ]]
+rm src/rustyrig-fw/untracked
+reject select_refs -b nonexistent
+[[ $(sha librustyaxe) == "$before" ]]
+reject select_refs -t nonexistent
+[[ $(sha librustyaxe) == "$before" ]]
+bash tools/collections.sh set missing rustyrig-fw branch nonexistent
+reject select_refs -c missing
+[[ $(sha librustyaxe) == "$before" ]]
+# No reset of an unpushed branch, even if it is not currently checked out.
+select_refs --default-refs
+git -C src/rustyrig-fw commit -q --allow-empty -m local-only
+local_tip=$(sha rustyrig-fw)
+git -C src/rustyrig-fw switch -q semantic-actions
+reject select_refs --default-refs
+[[ $(git -C src/rustyrig-fw rev-parse main) == "$local_tip" ]]
+[[ $(branch rustyrig-fw) == semantic-actions ]]
+bash tools/collections.sh delete pinned
+[[ ! -e .rrpk-collections/pinned.refs ]]
+echo "PASS: branch/tag/collection switching, preflight, shallow tracking, and build invalidation"
