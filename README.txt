@@ -39,7 +39,8 @@ Working with source branches, tags and collections
 rrpk itself stays on master. The toolkit selects the source repositories
 under src/ so that coordinated development branches can be built together.
 
-  ./toolkit.sh -b semantic-actions -j8    Build a development branch
+  ./toolkit.sh -c dev -j8                 Rolling development (main)
+  ./toolkit.sh -c experiments -j8         Experimental branches
   ./toolkit.sh -t TAG -j8                 Build a common release tag
   ./toolkit.sh -c semantic-actions -j8    Build the shipped collection
   ./toolkit.sh switch --default-refs      Return to normal branches
@@ -98,7 +99,43 @@ Returning to the normal build:
 
   ./toolkit.sh --default-refs -j8
 
-See doc/source-collections.md for the full reference and safety details.
+Daily snapshots, releases and downloadable Debian packages
+---------------------------------------------------------
+
+The shipped dev collection follows main; experiments follows the
+experimental branch in each source repository. rrpk remains on master.
+
+  ./toolkit.sh -c dev -j8
+  ./toolkit.sh -c experiments -j8
+  ./toolkit.sh daily --dry-run
+  ./toolkit.sh daily
+  ./toolkit.sh -c 20261208.01-daily -j8   Example dated snapshot
+  ./toolkit.sh release --patch --dry-run
+  ./toolkit.sh release --patch
+  ./toolkit.sh bundle my-local-build
+
+Daily publishes clean current source commits under a date/sequence
+branch and writes a shipped collection with exact commit IDs. Release
+requires clean source checkouts whose commits include remote main;
+it fast-forwards main, runs the existing version bump and source
+release workflow, and saves release-vX.Y.Z with the exact new commits.
+Commit work separately before publishing. Resolve divergence locally;
+no automatic conflict resolution or overwrites of existing daily refs.
+Use --minor or --major as appropriate. Both publishing commands default
+to requesting the GitHub Actions Debian bundle build; --no-build
+publishes source only. Authenticate git and gh first. Cross-repository
+publication cannot be atomic; if interrupted, inspect the refs already
+published before retrying.
+
+Successful CI builds appear at:
+https://github.com/PripyatAutomations/rrpk/releases
+The first supported binary target is Debian 13 (trixie) amd64.
+Each archive contains all selected .debs, SHA256SUMS, INSTALL.txt and
+the pinned source manifest. Dailies are prereleases. A failed package
+build does not publish a binary release. Local toolkit bundle requires
+a successful checksum-verified deb/ build and writes into dist/.
+
+See doc/source-collections.md and doc/release-workflow.md for details.
 
 
 See packaging/README.md and the doc/ documentation files.
