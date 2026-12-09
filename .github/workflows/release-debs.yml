@@ -72,6 +72,8 @@ jobs:
               export RRPK_SOURCES_UPDATED=1
               export RRPK_BUILD_REVISION="$((GITHUB_RUN_ID * 100 + GITHUB_RUN_ATTEMPT))"
               bash toolkit.sh build --all -j4
+              apt-get -y install xvfb xauth
+              bash toolkit.sh test
               . .modules
               . tools/source-refs.sh
               declare -A kinds=() values=()
