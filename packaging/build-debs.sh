@@ -9,12 +9,14 @@ cd "$(dirname "$0")/.."
 . ./packaging/rebuild-state.sh
 . packaging/report.sh
 rrpk_report_begin 'DEBIAN BUILD'
-build_started=$SECONDS
 rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$status"; }
 # Stop before touching dpkg or build manifests if rrpk upgrades itself.
 if [[ ${RRPK_SOURCES_UPDATED:-0} != 1 ]]; then
     ./tools/update-all.sh "$@"
 fi
+rrpk_build_authenticate
+build_started=$SECONDS
+RRPK_REPORT_STAGE="initialization"
 rrpk_note step CONFIG "Debian package selection: $RRPK_SCOPE (audio-backends: $RRPK_AUDIO_BACKENDS; headless-audio: $RRPK_HEADLESS_AUDIO)"
 # The external SSTV reference source has no declared redistribution license.
 # Standalone modem packages default to SSTV disabled; builders may explicitly

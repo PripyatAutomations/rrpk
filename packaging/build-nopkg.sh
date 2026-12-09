@@ -13,6 +13,8 @@ jobs="${RRPK_BUILD_JOBS:-4}"
 [[ $jobs =~ ^[1-9][0-9]*$ ]] || { echo "Invalid job count: $jobs" >&2; exit 2; }
 
 ./tools/update-all.sh "$@"
+rrpk_build_authenticate
+build_started=$SECONDS
 rrpk_apply_load_limit
 rrpk_note step CONFIG "Make load limit: ${RRPK_BUILD_LOAD:-inherited/default}"
 
@@ -55,4 +57,4 @@ while IFS= read -r x; do
     echo "=== Installing optional add-on $x ==="
     sudo make -C "$dir" install
 done < <(rrpk_optional_source_modules)
-rrpk_banner success "SOURCE BUILD COMPLETE" "All selected source components built and installed."
+rrpk_banner success "SOURCE BUILD COMPLETE" "All selected source components built and installed." "Elapsed: $(rrpk_duration "$((SECONDS-build_started))")"

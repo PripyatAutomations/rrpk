@@ -91,3 +91,13 @@ rrpk_duration() {
     local seconds=$1
     printf '%02d:%02d:%02d' "$((seconds / 3600))" "$((seconds / 60 % 60))" "$((seconds % 60))"
 }
+
+# Authenticate before timing or modifying any build artifacts. Root builds
+# (including CI containers without sudo) need no authentication.
+rrpk_build_authenticate() {
+    if (( EUID != 0 )); then
+        RRPK_REPORT_STAGE="sudo authentication"
+        rrpk_note step AUTH "Validating sudo credentials before starting build timer"
+        sudo -v || return
+    fi
+}

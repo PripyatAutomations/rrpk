@@ -20,6 +20,8 @@ for command in pbuilder dpkg-buildpackage dpkg-scanpackages lintian git; do
 done
 base="${RRPK_PBUILDER_BASE:-$PWD/.pbuilder/sid-base.tgz}"
 [[ -f $base ]] || { echo "Create $base with bash setup-clean-chroot.sh" >&2; exit 1; }
+rrpk_build_authenticate
+build_started=$SECONDS
 # Don't let an old local package satisfy a dependency silently.
 out="${RRPK_CLEAN_OUTPUT:-$PWD/clean-build}"
 mkdir -p "$out"
@@ -136,6 +138,7 @@ echo "Clean sid builds complete: $results"
 echo "Logs: $logs"
 RRPK_REPORT_STAGE="package summary"
 summary_paths=("$results"/*.deb)
-rrpk_banner success "CLEAN DEBIAN BUILD COMPLETE" \
-    "Packages built: ${#summary_paths[@]}" "Output: $results" "Logs: $logs"
 rrpk_package_summary "${summary_paths[@]}"
+rrpk_banner success "CLEAN DEBIAN BUILD COMPLETE" \
+    "Packages built: ${#summary_paths[@]}" "Output: $results" "Logs: $logs" \
+    "Elapsed: $(rrpk_duration "$((SECONDS-build_started))")"
