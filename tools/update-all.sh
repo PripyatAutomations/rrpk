@@ -26,74 +26,8 @@ new_head=$(git rev-parse --verify HEAD)
 if [[ "$old_head" != "$new_head" ]]; then
    warning='' reset=''
    if [[ -t 2 && ${TERM:-dumb} != dumb && -z ${NO_COLOR+x} ]]; then
-      warning=
-   exit 75
-fi
-
-mkdir -p cross deb src
-if [[ -n $RRPK_REF_MODE ]]; then
-   rrpk_select_refs
-   exit
-fi
-
-for i in $(rrpk_selected_sources); do
-   if [[ ! -d "src/$i/.git" ]]; then
-      if [[ -e "src/$i" ]]; then
-         echo "Refusing to replace non-Git source directory: src/$i" >&2
-         exit 1
-      fi
-      git clone --depth=1 "https://github.com/PripyatAutomations/$i" "src/$i"
-   fi
-   cd "src/$i"
-   # An initialized but commit-free repository (e.g. rustyrig-testdata)
-   # has no remote HEAD yet; git pull fails before its first commit.
-   if git rev-parse --verify HEAD >/dev/null 2>&1; then
-      if git symbolic-ref --quiet HEAD >/dev/null; then
-         git stash || echo "Ok"
-         git pull --ff-only
-      else
-         echo "Pinned detached checkout: $i $(git rev-parse --short HEAD); leaving unchanged"
-      fi
-   else
-      echo "No commits yet in $i; preserving empty checkout"
-   fi
-   cd "$OLD_PWD"
-done
-\033[1;33m'
-      reset=
-   exit 75
-fi
-
-mkdir -p cross deb src
-if [[ -n $RRPK_REF_MODE ]]; then
-   rrpk_select_refs
-   exit
-fi
-
-for i in $(rrpk_selected_sources); do
-   if [[ ! -d "src/$i/.git" ]]; then
-      if [[ -e "src/$i" ]]; then
-         echo "Refusing to replace non-Git source directory: src/$i" >&2
-         exit 1
-      fi
-      git clone --depth=1 "https://github.com/PripyatAutomations/$i" "src/$i"
-   fi
-   cd "src/$i"
-   # An initialized but commit-free repository (e.g. rustyrig-testdata)
-   # has no remote HEAD yet; git pull fails before its first commit.
-   if git rev-parse --verify HEAD >/dev/null 2>&1; then
-      if git symbolic-ref --quiet HEAD >/dev/null; then
-         git stash || echo "Ok"
-         git pull --ff-only
-      else
-         echo "Pinned detached checkout: $i $(git rev-parse --short HEAD); leaving unchanged"
-      fi
-   else
-      echo "No commits yet in $i; preserving empty checkout"
-   fi
-   cd "$OLD_PWD"
-done
-\033[0m'
+      warning=$(printf '\033[1;33m')
+      reset=$(printf '\033[0m')
    fi
    {
       printf '\n%s%s%s\n' "$warning" '============================================================' "$reset"
