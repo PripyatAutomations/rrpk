@@ -1,0 +1,94 @@
+name: Shared runtime integration
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'collections/shared-runtime.refs'
+      - '.github/workflows/shared-runtime-integration.yml'
+      - 'tools/audit-duplication.pl'
+      - 'tests/test-audit-duplication.sh'
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    container: debian:testing
+    timeout-minutes: 60
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      DEB_BUILD_OPTIONS: parallel=2
+      RRPK_BUILD_JOBS: '2'
+      RRPK_SOURCES_UPDATED: '1'
+      WITH_SSTV: 'no'
+    steps:
+      - name: Bootstrap
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git bash make coreutils perl binutils xvfb xauth
+          printf 'APT::Get::Assume-Yes "true";\nAPT::Get::AllowUnauthenticated "false";\n' > /etc/apt/apt.conf.d/99rrpk-ci
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+          persist-credentials: false
+      - name: Select pinned sources
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          ./tools/update-all.sh --all -c shared-runtime -j2
+      - name: Verify audit
+        run: |
+          make test-audit-duplication
+          make audit-duplication > /tmp/rrpk-duplication.txt
+      - name: Install dependencies
+        run: ./install-deps.sh --all -j2
+      - name: Build and install all Debian packages
+        run: ./packaging/build-debs.sh --all -j2
+      - name: Shared protocol and runtime tests
+        run: |
+          make -C src/librrprotocol test
+          make -C src/librustyrig test
+      - name: Installed consumer regressions
+        run: |
+          (
+            cd src/rustyrig-client
+            export C_INCLUDE_PATH="$PWD/inc:$PWD/build/rrclient"
+            bash rrclient/tests/test_audio_graph.sh
+            bash rrclient/tests/test_control_graph_codec.sh
+            bash rrclient/tests/test_audio_routes.sh
+            bash rrclient/tests/test_gtk_server_routing.sh
+            make test-audio-fanout
+          )
+          (
+            cd src/rustyrig-rrserver
+            export C_INCLUDE_PATH="$PWD/inc:$PWD/build/rrserver"
+            bash rrserver/tests/test_audio_routing.sh
+            bash rrserver/tests/test_file_transfer_wire.sh
+          )
+      - name: Verify applications no longer define shared implementations
+        run: |
+          set -eu
+          for app in rrclient rrserver; do
+            binary="$(command -v "$app")"
+            readelf -d "$binary" | grep -F 'librustyrig.so.1'
+            readelf -d "$binary" | grep -F 'librrprotocol.so.1'
+            nm -D --defined-only "$binary" > /tmp/"$app".symbols
+            if grep -E ' (rr_audio_engine_new|rr_audio_graph_new|rr_audio_route_document_parse|rr_audio_pulse_restore_profiles|rr_control_graph_text_validate|rrscript_host_open|rrscript_audio_new|rrscript_sequence_new|rr_file_chunk_pack|rr_rf_wire_pack)$' /tmp/"$app".symbols; then
+              echo "FAIL: $app still defines a shared implementation"
+              exit 1
+            fi
+            size "$binary"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shared-runtime-audit
+          path: |
+            /tmp/rrpk-duplication.txt
+            /tmp/rrclient.symbols
+            /tmp/rrserver.symbols
+            logs/build
+          if-no-files-found: warn
+          retention-days: 7
