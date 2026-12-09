@@ -1,7 +1,8 @@
-name: Nightly coordinated Debian packages
+name: Daily coordinated Debian packages
 on:
   schedule:
-    - cron: '37 6 * * *'
+    # 11 AM EST / noon EDT; leave the morning for regression fixes.
+    - cron: '0 16 * * *'
   workflow_dispatch:
 permissions:
   contents: write
