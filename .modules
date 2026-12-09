@@ -1,8 +1,6 @@
-# Core source modules, built in dependency order.
-# Build firmware first: it publishes rustyrig-dev for these standalone workers.
-# Their independent .deb caches then skip unrelated firmware rebuilds.
-# Shared libraries and legacy shared assets first, then standalone native apps.
-BUILD="librustyaxe librrprotocol callsign-lookup librustyrig rustyrig-fw rustyrig-rrserver rustyrig-client rustyrig-rrbridge rustyrig-modems"
+# The historic rustyrig-fw monorepo is no longer a build input.
+# librustyrig provides common assets and SDK; the native server owns fwdsp.
+BUILD="librustyaxe librrprotocol callsign-lookup librustyrig rustyrig-rrserver rustyrig-client rustyrig-rrbridge rustyrig-modems"
 
 # Optional production executables are fetched/built with every rrpk build.
 # The large decoder recording fixtures are strictly opt-in.
