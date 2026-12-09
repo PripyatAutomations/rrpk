@@ -128,7 +128,7 @@ if [[ $action == daily ]]; then
     [[ -n $name ]] || die "no daily sequence available"
     publish_tag=$name
 else
-    publish_tag=${tags[rustyrig-fw]}
+    publish_tag=${tags[rustyrig-client]}
     name=release-$publish_tag
     [[ ! -e collections/$name.refs && ! -e .rrpk-collections/$name.refs ]] || die "collection $name exists"
     [[ -z $(remote_ref . "refs/tags/$publish_tag") ]] || die "rrpk tag $publish_tag exists"
