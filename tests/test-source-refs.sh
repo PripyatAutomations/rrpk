@@ -82,6 +82,34 @@ for module in $BUILD; do
     [[ -z $(branch "$module") ]]
     [[ $(sha "$module") == "$(git -C "$tmp/$module" rev-parse v1)" ]]
 done
+# Generated packaging files must not prevent switching even when an old
+# branch has no .gitignore. User exclusions must survive repeated selection.
+mkdir -p src/rustyrig-fw/debian/rustyrig-server/DEBIAN \
+         src/rustyrig-fw/debian/.debhelper src/rustyrig-fw/.pc
+touch src/rustyrig-fw/debian/rustyrig-server/DEBIAN/control \
+      src/rustyrig-fw/debian/.debhelper/generated \
+      src/rustyrig-fw/debian/files src/rustyrig-fw/debian/files.new \
+      src/rustyrig-fw/debian/rustyrig-server.substvars \
+      src/rustyrig-fw/debian/rustyrig-server.postinst.debhelper \
+      src/rustyrig-fw/.pc/applied-patches src/rustyrig-fw/test.deb
+printf '\n/local-user-file\n' >> src/rustyrig-fw/.git/info/exclude
+touch src/rustyrig-fw/local-user-file
+select_refs --default-refs
+[[ -z $(git -C src/rustyrig-fw status --porcelain) ]]
+[[ -f src/rustyrig-fw/debian/rustyrig-server/DEBIAN/control ]]
+before_exclude=$(git -C src/rustyrig-fw hash-object .git/info/exclude)
+select_refs -t v1
+[[ $(git -C src/rustyrig-fw hash-object .git/info/exclude) == "$before_exclude" ]]
+# Source packaging metadata is not an artifact.
+touch src/rustyrig-fw/debian/rustyrig-server.install
+reject select_refs --default-refs
+rm src/rustyrig-fw/debian/rustyrig-server.install
+# Even a tracked file matching an artifact pattern must block switching.
+git -C src/rustyrig-fw add -f debian/files
+printf 'tracked edit\n' > src/rustyrig-fw/debian/files
+reject select_refs --default-refs
+git -C src/rustyrig-fw reset -q HEAD -- debian/files
+
 # Failure must occur before changing any existing HEAD.
 before=$(sha librustyaxe)
 touch src/rustyrig-fw/untracked
