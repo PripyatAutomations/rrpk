@@ -5,6 +5,7 @@ on:
       - 'packaging/**'
       - 'tools/**'
       - 'tests/test-report.sh'
+      - 'tests/test-build-schedule.sh'
       - 'toolkit.sh'
       - '.package-scope.sh'
       - '.modules'
@@ -14,6 +15,7 @@ on:
       - 'packaging/**'
       - 'tools/**'
       - 'tests/test-report.sh'
+      - 'tests/test-build-schedule.sh'
       - 'toolkit.sh'
       - '.package-scope.sh'
       - '.modules'
@@ -30,6 +32,8 @@ jobs:
           done
       - name: Terminal reporting regression tests
         run: bash tests/test-report.sh
+      - name: Scheduler cancellation regression
+        run: bash tests/test-build-schedule.sh
       - name: Validate scope parser
         run: |
           bash -c '. .package-scope.sh; rrpk_scope_parse --with-client -j4; test "$RRPK_SCOPE" = client; test "$RRPK_BUILD_JOBS" = 4'
