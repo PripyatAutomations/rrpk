@@ -285,9 +285,9 @@ for x in $BUILD; do
         # already installed compatible worker must not be bumped just
         # because the client is rebuilt: an installed server can require
         # the exact older fwdsp binary version.
-        fwdsp_status=$(dpkg-query -W -f='\${Status}' rustyrig-fwdsp 2>/dev/null || true)
-        fwdsp_version=$(dpkg-query -W -f='\${Version}' rustyrig-fwdsp 2>/dev/null || true)
-        fwdsp_min=$(sed -nE 's/.*rustyrig-fwdsp \\(>= ([^)]+)\\).*/\\1/p' \
+        fwdsp_status=$(dpkg-query -W -f='${Status}' rustyrig-fwdsp 2>/dev/null || true)
+        fwdsp_version=$(dpkg-query -W -f='${Version}' rustyrig-fwdsp 2>/dev/null || true)
+        fwdsp_min=$(sed -nE 's/.*rustyrig-fwdsp \(>= ([^)]+)\).*/\1/p' \
             src/rustyrig-client/debian/control | head -n1)
         if [[ $fwdsp_status == 'install ok installed' && -n $fwdsp_min &&
               -n $fwdsp_version ]] &&
