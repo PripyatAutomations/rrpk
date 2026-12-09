@@ -411,6 +411,18 @@ rrpk_install_module() {
         client) protected_regex='^Remv rustyrig-server([[:space:]]|$|-)' ;;
         server) protected_regex='^Remv (rustyrig-client([[:space:]]|$|-)|gmatrix([[:space:]]|$))' ;;
     esac
+    # Never silently accept APT's proposed removal of RustyRig libraries
+    # or applications. A scoped SDK upgrade may be temporarily inconsistent.
+    if grep -Eq '^(Remv |Purg )' <<< "$simulation"; then
+        echo "APT proposes removing packages during $source installation:" >&2
+        grep -E '^(Remv |Purg )' <<< "$simulation" >&2
+        echo "No packages were removed. Review the list above." >&2
+        echo "For a complete RustyRig replacement, run:" >&2
+        echo "  ./toolkit.sh uninstall --all" >&2
+        echo "  ./toolkit.sh install --all" >&2
+        echo "Uninstall keeps configuration/user data; install checks the local build." >&2
+        exit 1
+    fi
     if [[ -n "$protected_regex" ]] &&
        grep -E "$protected_regex" <<< "$simulation"; then
         echo "ERROR: APT would remove installed packages from the opposite RustyRig side." >&2
