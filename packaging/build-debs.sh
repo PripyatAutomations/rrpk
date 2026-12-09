@@ -256,6 +256,13 @@ rrpk_cache_store() {
 }
 
 for x in ${BUILD}; do
+    # Standalone applications follow the selected package scope; shared SDKs
+    # and receiver/modem workers remain common prerequisites.
+    if [[ ($x == rustyrig-client && $RRPK_SCOPE == server) ||
+          ($x == rustyrig-rrserver && $RRPK_SCOPE == client) ]]; then
+        echo "=== Scope $RRPK_SCOPE: skipping independent source $x ==="
+        continue
+    fi
     dir="src/$x"
     source=$(sed -n 's/^Source:[[:space:]]*//p' "$dir/debian/control" | head -n1)
 
@@ -263,12 +270,12 @@ for x in ${BUILD}; do
     # this, selecting one backend still requires the other SDK.
     build_profiles=''
     case "$x" in
-        rustyrig-fw) build_profiles=$(rrpk_scope_profile) ;;
+        rustyrig-fw) build_profiles=pkg.rustyrig.shared-only ;;
         librustyaxe) build_profiles=$(rrpk_audio_build_profiles) ;;
     esac
     if [[ $x == rustyrig-fw ]]; then
         rrpk_worker_parent_key=$rrpk_dependency_key
-    elif [[ $x == rustyrig-rrbridge || $x == rustyrig-modems ]]; then
+    elif [[ $x == rustyrig-rrserver || $x == rustyrig-client || $x == rustyrig-rrbridge || $x == rustyrig-modems ]]; then
         # Preserve librrprotocol/librustyaxe dependencies, but detach the
         # independent worker cache from unrelated rustyrig-fw .deb revisions.
         [[ -n $rrpk_worker_parent_key ]] || { echo "Missing firmware SDK build order" >&2; exit 1; }
