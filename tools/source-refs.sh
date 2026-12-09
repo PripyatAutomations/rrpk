@@ -85,6 +85,13 @@ rrpk_debian_excludes() {
         '/debian/librustyrig1/' '/debian/librustyrig-dev/' '/debian/gmatrix/'
         '/debian/rustyrig-server.rrserver.init'
     )
+    # Shared FWDSP executable and libraries can survive a checkout of an
+    # older revision that did not yet own or ignore these outputs.
+    if [[ $(basename -- "$dir") == librustyrig ]]; then
+        patterns+=('/fwdsp-worker' '/fwdsp/fwdsp' '/build/'
+                  '/libfwdspmgr.so' '/libfwdspmgr.so.*'
+                  '/librustyrig.so' '/librustyrig.so.*')
+    fi
     if [[ -f "$dir/debian/control" ]]; then
         while IFS= read -r package; do
             [[ $package =~ ^[a-z0-9][a-z0-9+.-]+$ ]] || continue
