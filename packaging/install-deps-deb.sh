@@ -90,7 +90,7 @@ fi
 # those named packages. Let dpkg evaluate versions, alternatives and
 # build profiles rather than duplicating Debian's dependency parser.
 . .modules
-internal='^(librustyaxe-dev|librustyirc-dev|librustyscript-dev|librustyui-dev|librustyui-curses-dev|librrprotocol-dev|librustyrig-dev|rustyrig-dev|rustyrig-fwdsp)
+internal='^(librustyaxe-dev|librustyirc-dev|librustyscript-dev|librustyui-dev|librustyui-curses-dev|librrprotocol-dev|librustyrig-dev|rustyrig-dev|rustyrig-fwdsp)$'
 for component in ${BUILD}; do
     control="src/$component/debian/control"
     if [[ ! -r "$control" ]]; then
@@ -113,7 +113,6 @@ for component in ${BUILD}; do
     ' "$control" "$internal")
     build_profiles=''
     case "$component" in
-        rustyrig-fw) build_profiles=pkg.rustyrig.shared-only ;;
         librustyaxe) build_profiles=$(rrpk_audio_build_profiles) ;;
     esac
     if [[ -n "$deps" ]] && ! DEB_BUILD_PROFILES="$build_profiles" dpkg-checkbuilddeps -d "$deps" "$control"; then
@@ -123,38 +122,3 @@ for component in ${BUILD}; do
     fi
 done
 echo "Debian build dependencies are ready."
-
-
-for component in ${BUILD}; do
-    control="src/$component/debian/control"
-    if [[ ! -r "$control" ]]; then
-        echo "Skipping metadata check for $component: source not fetched."
-        continue
-    fi
-    # Parse the source stanza with Dpkg's native control/dependency API.
-    deps=$(perl -MDpkg::Control -MDpkg::Deps -e '
-        my ($file, $internal) = @ARGV;
-        my $control = Dpkg::Control->new(type => Dpkg::Control::CTRL_INFO_SRC());
-        $control->load($file) or die "Cannot read $file";
-        my @fields = grep { defined && length } map { $control->{$_} }
-            qw(Build-Depends Build-Depends-Arch Build-Depends-Indep);
-        my $deps = deps_parse(join(", ", @fields));
-        defined $deps or die "Invalid dependencies in $file";
-        my @external = grep {
-            !($_->isa("Dpkg::Deps::Simple") && $_->{package} =~ /$internal/)
-        } $deps->get_deps();
-        print join(", ", map { $_->output() } @external);
-    ' "$control" "$internal")
-    build_profiles=''
-    case "$component" in
-        rustyrig-fw) build_profiles=$(rrpk_scope_profile) ;;
-        librustyaxe) build_profiles=$(rrpk_audio_build_profiles) ;;
-    esac
-    if [[ -n "$deps" ]] && ! DEB_BUILD_PROFILES="$build_profiles" dpkg-checkbuilddeps -d "$deps" "$control"; then
-        echo "External build dependencies still missing for $component." >&2
-        echo "Check the dependency versions and active Debian build profiles." >&2
-        exit 1
-    fi
-done
-echo "Debian build dependencies are ready."
-
