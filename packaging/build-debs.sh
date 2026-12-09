@@ -351,9 +351,15 @@ rrpk_compile_module() {
 
 }
 
-deferred_fwdsp=''
+# Upgrading the shared worker and its exact-version debug package must
+# happen in the SAME APT transaction as a legacy server that pins FWDSP.
+# A scalar here only deferred rustyrig-fwdsp and left its -dbgsym package
+# in the earlier librustyrig transaction, making APT fail.
+deferred_fwdsp=()
 rrpk_install_module() {
     local x=$1 source cache_key module_started module_index
+    local defer_fwdsp=0 hold_fwdsp=0 server_status server_dep old_worker
+    local installed_worker new_worker client_min deb package_name
     source=${module_source[$x]}
     cache_key=${module_key[$x]}
     module_started=${module_started_at[$x]}
@@ -376,6 +382,37 @@ rrpk_install_module() {
         exit 1
     }
 
+    # Decide on the FWDSP *family* before enumerating packages. dpkg
+    # emits rustyrig-fwdsp-dbgsym before rustyrig-fwdsp, so detecting
+    # the old server version inside the main package's loop iteration
+    # is too late to prevent the debug package from being installed.
+    if [[ $x == librustyrig ]]; then
+        server_status=$(dpkg-query -W -f='${Status}' rustyrig-server 2>/dev/null || true)
+        server_dep=$(dpkg-query -W -f='${Depends}' rustyrig-server 2>/dev/null || true)
+        old_worker=$(sed -nE 's/.*rustyrig-fwdsp \\(= ([^)]+)\\).*/\\1/p' <<< "$server_dep")
+        for deb in "${debs[@]}"; do
+            [[ $(dpkg-deb -f "src/$deb" Package) == rustyrig-fwdsp ]] || continue
+            new_worker=$(dpkg-deb -f "src/$deb" Version)
+            if [[ $server_status == 'install ok installed' && -n $old_worker &&
+                  $new_worker != "$old_worker" ]]; then
+                if [[ $RRPK_SCOPE == client ]]; then
+                    installed_worker=$(dpkg-query -W -f='${Status} ${Version}' rustyrig-fwdsp 2>/dev/null || true)
+                    client_min=$(sed -nE 's/.*rustyrig-fwdsp \\(>= ([^)]+)\\).*/\\1/p' src/rustyrig-client/debian/control | head -n1)
+                    if [[ -z $client_min || $installed_worker != "install ok installed $old_worker" ]] ||
+                       ! dpkg --compare-versions "$old_worker" ge "$client_min"; then
+                        echo "Installed server pins FWDSP=$old_worker but client requires ${client_min:-an unknown minimum}." >&2
+                        echo "Use ./toolkit.sh build --all for a coordinated server and FWDSP upgrade." >&2
+                        exit 1
+                    fi
+                    hold_fwdsp=1
+                else
+                    defer_fwdsp=1
+                fi
+            fi
+            break
+        done
+    fi
+
     packages=()
     for deb in "${debs[@]}"; do
         [[ -f "src/$deb" ]] || {
@@ -392,30 +429,14 @@ rrpk_install_module() {
         mv -f -- "src/$deb" "deb/$deb"
         current_build_debs+=("$deb")
         new_count=$((new_count + 1))
-        if [[ $package_name == rustyrig-fwdsp && $x == librustyrig ]]; then
-            # Old servers required exactly their build's FWDSP version.
-            # Defer upgrades until the new server can be installed in the
-            # same APT transaction, or preserve the worker on client-only.
-            server_status=$(dpkg-query -W -f='${Status}' rustyrig-server 2>/dev/null || true)
-            server_dep=$(dpkg-query -W -f='${Depends}' rustyrig-server 2>/dev/null || true)
-            old_worker=$(sed -nE 's/.*rustyrig-fwdsp \(= ([^)]+)\).*/\1/p' <<< "$server_dep")
-            installed_worker=$(dpkg-query -W -f='${Version}' rustyrig-fwdsp 2>/dev/null || true)
-            new_worker=$(dpkg-deb -f "./deb/$deb" Version)
-            if [[ $server_status == 'install ok installed' && -n $old_worker &&
-                  $installed_worker == "$old_worker" && $new_worker != "$old_worker" ]]; then
-                if [[ $RRPK_SCOPE == client ]]; then
-                    client_min=$(sed -nE 's/.*rustyrig-fwdsp \(>= ([^)]+)\).*/\1/p' src/rustyrig-client/debian/control | head -n1)
-                    if [[ -z $client_min ]] ||
-                       ! dpkg --compare-versions "$installed_worker" ge "$client_min"; then
-                        echo "Installed server pins rustyrig-fwdsp=$old_worker; client needs >= ${client_min:-unknown}." >&2
-                        echo "Use ./toolkit.sh build --all for a synchronized upgrade." >&2
-                        exit 1
-                    fi
-                    rrpk_note warn HOLD "Keeping compatible FWDSP $installed_worker for existing server"
-                    continue
-                fi
-                deferred_fwdsp="./deb/$deb"
-                rrpk_note step DEFER "Installing shared FWDSP with updated server"
+        if [[ $package_name == rustyrig-fwdsp || $package_name == rustyrig-fwdsp-dbgsym ]]; then
+            if ((hold_fwdsp)); then
+                rrpk_note warn HOLD "Keeping installed FWDSP for legacy server; not installing $package_name"
+                continue
+            fi
+            if ((defer_fwdsp)); then
+                deferred_fwdsp+=("./deb/$deb")
+                rrpk_note step DEFER "Installing $package_name together with updated rrserver"
                 continue
             fi
         fi
@@ -433,9 +454,9 @@ rrpk_install_module() {
         mv -f -- "$changes_file" deb/
     done
 
-    if [[ $x == rustyrig-rrserver && -n $deferred_fwdsp ]]; then
-        packages+=("$deferred_fwdsp")
-        deferred_fwdsp=''
+    if [[ $x == rustyrig-rrserver && ${#deferred_fwdsp[@]} -gt 0 ]]; then
+        packages+=("${deferred_fwdsp[@]}")
+        deferred_fwdsp=()
     fi
     printf '  %s\n' "${packages[@]}"
 
