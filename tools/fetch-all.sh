@@ -17,6 +17,7 @@ fi
 
 for i in $(rrpk_selected_sources); do
    if [[ -d "src/$i/.git" ]]; then
+      rrpk_debian_excludes "src/$i"
       rrpk_note ok CACHED "Already cloned: src/$i"
       continue
    fi
@@ -26,4 +27,5 @@ for i in $(rrpk_selected_sources); do
    fi
    rrpk_note step FETCH "$i"
    git clone --depth=1 "https://github.com/PripyatAutomations/$i" "src/$i"
+   rrpk_debian_excludes "src/$i"
 done
