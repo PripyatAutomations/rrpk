@@ -27,6 +27,10 @@ for x in ${BUILD}; do
     echo ""
     echo "=== Installing $source ==="
     sudo make -C "$dir" install
+    if [[ $x == rustyrig-fw ]]; then
+        # Independent workers use installed rustyrig-worker.pc and headers.
+        sudo make -C "$dir" install-dev
+    fi
     rrpk_rebuild_complete "$x" "source.$RRPK_SCOPE"
 done
 
