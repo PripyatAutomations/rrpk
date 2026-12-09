@@ -2,6 +2,10 @@
 librustyaxe branch main
 librrprotocol branch main
 callsign-lookup branch main
-rustyrig-fw branch main
+librustyrig branch main
+rustyrig-rrserver branch main
+rustyrig-client branch main
+rustyrig-rrbridge branch main
+rustyrig-modems branch main
 rustyrig-modems-gpl3 branch main
 rustyrig-testdata branch main
