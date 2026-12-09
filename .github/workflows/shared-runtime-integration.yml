@@ -60,6 +60,8 @@ jobs:
             bash rrclient/tests/test_audio_routes.sh
             bash rrclient/tests/test_audio_processors.sh
             bash rrclient/tests/test_canvas_marks.sh
+            bash rrclient/tests/test_graph_auto_layout.sh
+            bash rrclient/tests/test_gtk_graph_shapes.sh
             bash rrclient/tests/test_gtk_server_routing.sh
             make test-audio-fanout
           )
@@ -83,6 +85,15 @@ jobs:
             fi
             size "$binary"
           done
+          module=src/rustyrig-client/bin/rrclient-gtk.so
+          test -f "$module"
+          readelf -d "$module" | grep -F "librustyui-gtk.so.1"
+          nm -D --defined-only "$module" > /tmp/rrclient-gtk.symbols
+          if grep -E " [TW] (rr_gtk_graph_draw|rr_gtk_graph_hit|rrui_gtk_schematic_draw)$" /tmp/rrclient-gtk.symbols; then
+            echo "FAIL: client frontend defines a duplicate renderer"
+            exit 1
+          fi
+          size "$module"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -91,6 +102,7 @@ jobs:
             /tmp/rrpk-duplication.txt
             /tmp/rrclient.symbols
             /tmp/rrserver.symbols
+            /tmp/rrclient-gtk.symbols
             logs/build
           if-no-files-found: warn
           retention-days: 7
