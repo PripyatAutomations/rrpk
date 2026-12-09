@@ -1,7 +1,11 @@
-# Experimental work; explicitly opt in.
+# Experimental branches where previously configured; split repositories use main until experimental branches exist.
 librustyaxe branch experiments
 librrprotocol branch experiments
 callsign-lookup branch experiments
-rustyrig-fw branch experiments
+librustyrig branch main
+rustyrig-rrserver branch main
+rustyrig-client branch main
+rustyrig-rrbridge branch main
+rustyrig-modems branch main
 rustyrig-modems-gpl3 branch experiments
 rustyrig-testdata branch experiments
