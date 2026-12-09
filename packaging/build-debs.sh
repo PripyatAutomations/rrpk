@@ -277,9 +277,11 @@ for x in $BUILD; do
         rrpk_note warn SKIP "$x (server-only build)"
         continue
     fi
+    # The shared rustyrig-fwdsp runtime currently comes from the rrserver
+    # Debian source. Its client-only build profile produces ONLY fwdsp,
+    # without compiling the server daemon or optional server modules.
     if [[ $x == rustyrig-rrserver && $RRPK_SCOPE == client ]]; then
-        rrpk_note warn SKIP "$x (client-only build)"
-        continue
+        rrpk_note step SHARED "$x: shared fwdsp helper only (no rrserver)"
     fi
     selected_modules+=("$x")
 done
