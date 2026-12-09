@@ -24,3 +24,10 @@ rustyrig-branch-audit.tsv
 
 # Locally assembled binary bundles.
 /dist/
+
+# Generated Debian and build output (keep source packaging metadata tracked).
+/logs/
+/deb/
+/src/
+__pycache__/
+*.py[cod]
