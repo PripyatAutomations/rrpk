@@ -562,20 +562,22 @@ set +m
 # installs have succeeded. Retain only this run's .debs in deb/. last-good/
 # remains the previous verified build for quick, explicit rollback.
 RRPK_REPORT_STAGE="final package verification"
-rrpk_finalize_debs "$PWD" "${current_build_debs[@]}"
+finalize_message=$(rrpk_finalize_debs "$PWD" "${current_build_debs[@]}")
 # First-ever successful build: establish a baseline if no previous one exists.
 if [[ ! -d last-good ]]; then
     rrpk_last_good_backup "$PWD"
 fi
-echo "For regression recovery, inspect last-good/ or run ./toolkit.sh restore."
 RRPK_REPORT_STAGE="package summary"
-rrpk_banner success "DEBIAN BUILD COMPLETE" \
-    "Packages built: $new_count" \
-    "Packages reused: $reused_count" \
-    "Total verified packages: ${#current_build_debs[@]}" \
-    "Output: $PWD/deb/" "Elapsed: $(rrpk_duration "$((SECONDS-build_started))")"
 summary_paths=()
 for deb in "${current_build_debs[@]}"; do
     summary_paths+=("deb/$deb")
 done
 rrpk_package_summary "${summary_paths[@]}"
+
+printf '%s\n' "$finalize_message"
+echo "For regression recovery, inspect last-good/ or run ./toolkit.sh restore."
+rrpk_banner success "DEBIAN BUILD COMPLETE" \
+    "Packages built: $new_count" \
+    "Packages reused: $reused_count" \
+    "Total verified packages: ${#current_build_debs[@]}" \
+    "Output: $PWD/deb/" "Elapsed: $(rrpk_duration "$((SECONDS-build_started))")"
