@@ -42,13 +42,21 @@ rrpk_report_begin() {
 
 # Arguments are the current invocation's package paths, not a directory scan.
 rrpk_package_summary() {
-    local file name version arch section
+    local file name version arch section metadata key value
     local -a rows=()
     for file in "$@"; do
-        name=$(dpkg-deb -f "$file" Package) || return
-        version=$(dpkg-deb -f "$file" Version) || return
-        arch=$(dpkg-deb -f "$file" Architecture) || return
-        section=$(dpkg-deb -f "$file" Section) || return
+        metadata=$(dpkg-deb -f "$file" Package Version Architecture Section) || return
+        name='' version='' arch='' section=''
+        while IFS=':' read -r key value; do
+            value=${value# }
+            case "$key" in
+                Package) name=$value ;;
+                Version) version=$value ;;
+                Architecture) arch=$value ;;
+                Section) section=$value ;;
+            esac
+        done <<< "$metadata"
+        [[ -n $name && -n $version && -n $arch ]] || return 1
         case "$name" in
             *-dbgsym) section=debug ;;
             *-dev) section=development ;;
