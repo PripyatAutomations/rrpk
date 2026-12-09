@@ -389,7 +389,7 @@ rrpk_install_module() {
     if [[ $x == librustyrig ]]; then
         server_status=$(dpkg-query -W -f='${Status}' rustyrig-server 2>/dev/null || true)
         server_dep=$(dpkg-query -W -f='${Depends}' rustyrig-server 2>/dev/null || true)
-        old_worker=$(sed -nE 's/.*rustyrig-fwdsp \\(= ([^)]+)\\).*/\\1/p' <<< "$server_dep")
+        old_worker=$(sed -nE 's/.*rustyrig-fwdsp \(= ([^)]+)\).*/\1/p' <<< "$server_dep")
         for deb in "${debs[@]}"; do
             [[ $(dpkg-deb -f "src/$deb" Package) == rustyrig-fwdsp ]] || continue
             new_worker=$(dpkg-deb -f "src/$deb" Version)
@@ -397,7 +397,7 @@ rrpk_install_module() {
                   $new_worker != "$old_worker" ]]; then
                 if [[ $RRPK_SCOPE == client ]]; then
                     installed_worker=$(dpkg-query -W -f='${Status} ${Version}' rustyrig-fwdsp 2>/dev/null || true)
-                    client_min=$(sed -nE 's/.*rustyrig-fwdsp \\(>= ([^)]+)\\).*/\\1/p' src/rustyrig-client/debian/control | head -n1)
+                    client_min=$(sed -nE 's/.*rustyrig-fwdsp \(>= ([^)]+)\).*/\1/p' src/rustyrig-client/debian/control | head -n1)
                     if [[ -z $client_min || $installed_worker != "install ok installed $old_worker" ]] ||
                        ! dpkg --compare-versions "$old_worker" ge "$client_min"; then
                         echo "Installed server pins FWDSP=$old_worker but client requires ${client_min:-an unknown minimum}." >&2
