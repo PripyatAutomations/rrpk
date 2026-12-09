@@ -38,6 +38,8 @@ RustyRig rrpk maintainer toolkit
   ./toolkit.sh restore                        Restore last known-good Debian .debs
   ./toolkit.sh repair-callsign [version]      Repair legacy r31 .deb ownership
   ./toolkit.sh reinstall [same options]       Rebuild and install packages
+  ./toolkit.sh install [--with-server|--with-client|--all]
+      Offer verified current .debs, or rebuild and install
   ./toolkit.sh uninstall [--with-server|--with-client|--all]
       Remove selected application packages, preserving user state
   ./toolkit.sh source-uninstall              Uninstall unpackaged source build
@@ -69,6 +71,7 @@ esac
 fi
 case "$action" in
    reinstall) rrpk_package_dispatch reinstall "$@" ;;
+   install) rrpk_package_dispatch install "$@" ;;
    help|-h|--help) usage ;;
    build)
       args=("$@")
