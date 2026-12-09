@@ -1,0 +1,50 @@
+name: Nightly coordinated Debian packages
+on:
+  schedule:
+    - cron: '37 6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: nightly-debs
+  cancel-in-progress: false
+jobs:
+  snapshot:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+      - name: Pin active source revisions and dispatch verified build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          . .modules
+          day=$(date -u +%Y%m%d)
+          name=
+          for seq in {01..99}; do
+              candidate="$day.$seq-daily"
+              [[ ! -e collections/$candidate.refs ]] || continue
+              [[ -z $(git ls-remote --tags origin "refs/tags/$candidate") ]] || continue
+              name=$candidate
+              break
+          done
+          [[ -n $name ]]
+          file="collections/$name.refs"
+          tmp=$(mktemp)
+          trap 'rm -f "$tmp"' EXIT
+          printf '# Nightly candidate: exact source commits.\n' > "$tmp"
+          for module in $SOURCES $TESTDATA_BUILD; do
+              sha=$(git ls-remote --exit-code "https://github.com/PripyatAutomations/$module.git" refs/heads/main | cut -f1)
+              [[ $sha =~ ^[0-9a-f]{40}$ ]]
+              printf '%s commit %s\n' "$module" "$sha" >> "$tmp"
+          done
+          mv "$tmp" "$file"
+          git config user.name 'RustyRig nightly CI'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add -- "$file"
+          git commit -m "Pin nightly candidate $name"
+          git push origin HEAD:refs/heads/master
+          gh workflow run release-debs.yml --ref master -f collection="$name" -f release_tag="$name" -f rrpk_commit="$(git rev-parse HEAD)"
