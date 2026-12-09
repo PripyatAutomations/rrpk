@@ -4,6 +4,7 @@
 rrpk_scope_parse() {
     local server=0 client=0
     RRPK_BUILD_JOBS=''
+    RRPK_BUILD_LOAD=''
     RRPK_REF_MODE=''
     RRPK_REF_VALUE=''
     RRPK_WITH_TESTDATA=0
@@ -62,6 +63,23 @@ rrpk_scope_parse() {
                 audio_explicit=1
                 ;;
             --audio-backends=*) RRPK_AUDIO_BACKENDS=${1#*=}; audio_explicit=1 ;;
+            -l|--load-average|--max-load)
+                RRPK_BUILD_LOAD=unlimited
+                if (($# > 1)) && [[ $2 =~ ^[0-9]+([.][0-9]+)?$ ]]; then
+                    shift
+                    RRPK_BUILD_LOAD=$1
+                fi
+                ;;
+            -l*|--load-average=*|--max-load=*)
+                case "$1" in
+                    -l*) RRPK_BUILD_LOAD=${1#-l} ;;
+                    *) RRPK_BUILD_LOAD=${1#*=} ;;
+                esac
+                if [[ ! $RRPK_BUILD_LOAD =~ ^[0-9]+([.][0-9]+)?$ ]]; then
+                    echo "Invalid load-average limit: $RRPK_BUILD_LOAD" >&2
+                    return 2
+                fi
+                ;;
             -j|--jobs)
                 if (($# < 2)); then
                     echo "Missing job count after $1" >&2
@@ -75,11 +93,11 @@ rrpk_scope_parse() {
                 RRPK_BUILD_JOBS=${RRPK_BUILD_JOBS#--jobs=}
                 ;;
             -h|--help)
-                printf 'Usage: %s [--all | --with-server | --with-client] [--with-testdata] [--headless-audio] [--audio-backends=keep|pulse|alsa|both|none] [-jN | -j N | --jobs=N] [-b BRANCH | -t TAG | -c COLLECTION | --default-refs]\n' "${0##*/}"
+                printf 'Usage: %s [--all | --with-server | --with-client] [--with-testdata] [--headless-audio] [--audio-backends=keep|pulse|alsa|both|none] [-jN | -j N | --jobs=N] [-l | -lN] [-b BRANCH | -t TAG | -c COLLECTION | --default-refs]\n' "${0##*/}"
                 return 10 ;;
             *)
                 printf 'Unknown option: %s\n' "$1" >&2
-                printf 'Usage: %s [--all | --with-server | --with-client] [-jN | -j N | --jobs=N] [-b BRANCH | -t TAG | -c COLLECTION | --default-refs]\n' "${0##*/}" >&2
+                printf 'Usage: %s [--all | --with-server | --with-client] [-jN | -j N | --jobs=N] [-l | -lN] [-b BRANCH | -t TAG | -c COLLECTION | --default-refs]\n' "${0##*/}" >&2
                 return 2 ;;
         esac
         shift
@@ -157,4 +175,15 @@ rrpk_audio_build_profiles() {
     rrpk_audio_package_selected librustyaxe-pulseaudio || profiles+=(pkg.librustyaxe.no-pulse)
     rrpk_audio_package_selected librustyaxe-alsa || profiles+=(pkg.librustyaxe.no-alsa)
     printf '%s' "${profiles[*]}"
+}
+
+# GNU Make propagates MAKEFLAGS to recursive builds, including the make
+# processes invoked by dpkg-buildpackage and debhelper. Append the explicit
+# option so it supersedes inherited load limits without losing other flags.
+rrpk_apply_load_limit() {
+    case "${RRPK_BUILD_LOAD:-}" in
+        '') return 0 ;;
+        unlimited) export MAKEFLAGS="${MAKEFLAGS:+$MAKEFLAGS }-l" ;;
+        *) export MAKEFLAGS="${MAKEFLAGS:+$MAKEFLAGS }-l$RRPK_BUILD_LOAD" ;;
+    esac
 }

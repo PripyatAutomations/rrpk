@@ -13,6 +13,8 @@ jobs="${RRPK_BUILD_JOBS:-4}"
 [[ $jobs =~ ^[1-9][0-9]*$ ]] || { echo "Invalid job count: $jobs" >&2; exit 2; }
 
 ./tools/update-all.sh "$@"
+rrpk_apply_load_limit
+rrpk_note step CONFIG "Make load limit: ${RRPK_BUILD_LOAD:-inherited/default}"
 
 for x in ${BUILD}; do
     if [[ ($x == rustyrig-client && $RRPK_SCOPE == server) ||

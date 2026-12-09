@@ -51,11 +51,12 @@ RustyRig rrpk maintainer toolkit
 
 User installation commands are ./install-deps.sh, ./reinstall.sh and
 ./uninstall.sh. Build concurrency defaults to -j4, override with -jN.
+Use -l to disable GNU Make load throttling, or -lN to set a limit.
 EOF
 }
 action=${1:-help}
 case "$action" in
-   -b|-t|-c|--branch|--branch=*|--tag|--tag=*|--collection|--collection=*|--default-refs|-j*|--jobs|--jobs=*|--all|--with-server|--with-client)
+   -b|-t|-c|--branch|--branch=*|--tag|--tag=*|--collection|--collection=*|--default-refs|-j*|--jobs|--jobs=*|-l*|--load-average|--load-average=*|--max-load|--max-load=*|--all|--with-server|--with-client)
       action=build ;;
    *) [[ $# -eq 0 ]] || shift ;;
 esac

@@ -59,6 +59,8 @@ if [[ ! "$jobs" =~ ^[1-9][0-9]*$ ]]; then
     echo "Invalid build parallelism: $jobs (expected positive integer)" >&2
     exit 1
 fi
+rrpk_apply_load_limit
+rrpk_note step CONFIG "Make load limit: ${RRPK_BUILD_LOAD:-inherited/default}"
 rrpk_note step CONFIG "Debian build parallelism: -j$jobs (DEB_BUILD_OPTIONS=$DEB_BUILD_OPTIONS)"
 
 # Only package-manager operations need root. Keep Git, package builds and

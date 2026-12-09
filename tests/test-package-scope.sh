@@ -38,3 +38,21 @@ if rrpk_scope_parse --nonesuch >/dev/null 2>&1; then
     exit 1
 fi
 echo "PASS: Debian package scope flags, shared packages, and shell syntax"
+# Verify load-limit parsing independently of the compiler-job budget.
+rrpk_scope_parse -j8 -l -c dev
+[[ $RRPK_BUILD_JOBS == 8 && $RRPK_BUILD_LOAD == unlimited && $RRPK_REF_VALUE == dev ]]
+rrpk_scope_parse -l7.5
+[[ $RRPK_BUILD_LOAD == 7.5 ]]
+rrpk_scope_parse --max-load 4
+[[ $RRPK_BUILD_LOAD == 4 ]]
+rrpk_scope_parse --load-average=2.5
+[[ $RRPK_BUILD_LOAD == 2.5 ]]
+rrpk_scope_parse -l
+MAKEFLAGS=-l1
+rrpk_apply_load_limit
+[[ $MAKEFLAGS == '-l1 -l' ]]
+if rrpk_scope_parse -lbad >/dev/null 2>&1; then
+    echo 'Invalid load limit was accepted' >&2
+    exit 1
+fi
+echo 'PASS: GNU Make load-limit options'
