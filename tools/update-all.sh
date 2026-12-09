@@ -51,6 +51,7 @@ for i in $(rrpk_selected_sources); do
       fi
       git clone --depth=1 "https://github.com/PripyatAutomations/$i" "src/$i"
    fi
+   rrpk_debian_excludes "src/$i"
    cd "src/$i"
    # An initialized but commit-free repository (e.g. rustyrig-testdata)
    # has no remote HEAD yet; git pull fails before its first commit.
@@ -65,4 +66,5 @@ for i in $(rrpk_selected_sources); do
       echo "No commits yet in $i; preserving empty checkout"
    fi
    cd "$OLD_PWD"
+   rrpk_debian_excludes "src/$i"
 done
