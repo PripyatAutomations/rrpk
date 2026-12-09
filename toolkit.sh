@@ -37,6 +37,7 @@ RustyRig rrpk maintainer toolkit
       Format tracked first-party C files across all local source repos
   ./toolkit.sh restore                        Restore last known-good Debian .debs
   ./toolkit.sh repair-callsign [version]      Repair legacy r31 .deb ownership
+  ./toolkit.sh reinstall [same options]       Rebuild and install packages
   ./toolkit.sh uninstall [--with-server|--with-client|--all]
       Remove selected application packages, preserving user state
   ./toolkit.sh source-uninstall              Uninstall unpackaged source build
@@ -56,13 +57,18 @@ User installation commands are ./install-deps.sh, ./reinstall.sh and
 Use -l to disable GNU Make load throttling, or -lN to set a limit.
 EOF
 }
-action=${1:-help}
+if [[ ${0##*/} == reinstall.sh ]]; then
+   action=reinstall
+else
+   action=${1:-help}
 case "$action" in
    -b|-t|-c|--branch|--branch=*|--tag|--tag=*|--collection|--collection=*|--default-refs|-j*|--jobs|--jobs=*|-l*|--load-average|--load-average=*|--max-load|--max-load=*|--all|--with-server|--with-client)
       action=build ;;
    *) [[ $# -eq 0 ]] || shift ;;
 esac
+fi
 case "$action" in
+   reinstall) rrpk_package_dispatch reinstall "$@" ;;
    help|-h|--help) usage ;;
    build)
       args=("$@")
