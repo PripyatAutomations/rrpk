@@ -1,7 +1,8 @@
-# Coordinated shared runtime and protocol extraction, pending integration tests.
+# Coordinated shared runtime, GTK parity and repository cleanup, pending integration tests.
 # Unmodified sources follow their remote defaults.
+librustyaxe commit 3fcfdec5f6ac4268bfe61301ed75f52c59b16c19
 librrprotocol commit e9ffd40aa127b9db7d5e1d0a6ded4c6466758101
-librustyrig commit 91eab0af03905619b782b214e6e0f02e85e300b0
-rustyrig-client commit 71df0cc1cd980ff4acee7898dc985204d1de610a
-rustyrig-rrserver commit 1333f6f4951bf5afb259a59408e4c1d7e5264c4e
+librustyrig commit 7318808631c5be64774d140cfc0686af6a44a96f
+rustyrig-client commit 588a2c8b915951cf39bf5c50dfa7686aec2579d3
+rustyrig-rrserver commit 6539266341ecefbc727323f049b9450a1ac818c3
 rustyrig-rrbridge commit 820530ca5148f69d195a00df09cc1525aa519c7e
