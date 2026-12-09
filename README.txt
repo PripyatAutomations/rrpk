@@ -1,4 +1,4 @@
-kRustyRig Remote Packaging Kit (rrpk)
+RustyRig Remote Packaging Kit (rrpk)
 ==================================
 
 Reviewed RustyRig user installation guide:
@@ -37,13 +37,13 @@ Independent worker source packages
 ----------------------------------
 
 rrpk now checks out and packages rustyrig-rrbridge and rustyrig-modems
-separately, after rustyrig-fw installs rustyrig-dev. Firmware changes no
-longer implicitly compile receiver transports or modem workers. Each worker
+separately, after librustyrig installs rustyrig-dev. Native application
+changes no longer implicitly compile receiver transports or modem workers. Each worker
 repository has its own .gitignore, Makefile, Debian control and changelog.
 
 Worker package build-cache keys depend on their source revision, shared
 library dependencies and the installed worker-facing SDK headers. Changes
-to unrelated rustyrig-fw implementation files do not force recompilation.
+to unrelated native application implementation files do not force recompilation.
 A public SDK header change invalidates the corresponding worker cache.
 
 SSTV's optional reference implementation is not licensed for redistribution.
@@ -70,7 +70,7 @@ have that tag. Use a collection for repositories with different refs.
 Creating your own collection (for example, testing):
 
   ./toolkit.sh collection set testing librustyaxe branch semantic-actions
-  ./toolkit.sh collection set testing rustyrig-fw branch semantic-actions
+  ./toolkit.sh collection set testing rustyrig-client branch semantic-actions
   ./toolkit.sh collection set testing librrprotocol default
 
 Repositories not explicitly listed use their remote default branch.
