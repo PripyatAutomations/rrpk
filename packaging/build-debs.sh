@@ -243,6 +243,13 @@ rrpk_cache_reuse() {
         version=$(dpkg-deb -f "deb/$file" Version 2>/dev/null) || return 1
         arch=$(dpkg-deb -f "deb/$file" Architecture 2>/dev/null) || return 1
         rrpk_scope_package "$name" || return 1
+        # A deferred worker is built but intentionally not installed while an
+        # older server pins its exact version. Server/all builds must revisit
+        # that package rather than treating its build cache as installed.
+        if [[ $name == rustyrig-fwdsp && $RRPK_SCOPE != client ]]; then
+            installed=$(dpkg-query -W -f='${Status} ${Version}' rustyrig-fwdsp 2>/dev/null || true)
+            [[ $installed == "install ok installed $version" ]] || return 1
+        fi
         if rrpk_audio_package_selected "$name"; then
             query=$name
             [[ $arch == all ]] || query="$name:$arch"
