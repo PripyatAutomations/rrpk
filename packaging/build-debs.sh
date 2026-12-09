@@ -176,13 +176,13 @@ done
 # installed output match a checksum-verified successful build.
 mkdir -p deb/.rrpk-build-cache
 rrpk_dependency_key="rrpk-package-cache-v2"
-rrpk_worker_parent_key=''
+rrpk_sdk_parent_key=''
 # Independent workers consume SDK header contents, not the firmware binary's
 # changing revision. A firmware implementation-only change must not rebuild
 # receiver modules or modem workers when their public build inputs are stable.
 rrpk_sdk_header_key() {
     local roots=() root
-    for root in rustyrig rrgpio librrsdrutils librrsdrmgr; do
+    for root in librustyrig rustyrig rrgpio rrbridge; do
         [[ ! -d /usr/include/$root ]] || roots+=("/usr/include/$root")
     done
     ((${#roots[@]})) || { echo "rustyrig-dev headers are not installed" >&2; return 1; }
@@ -270,17 +270,15 @@ for x in ${BUILD}; do
     # this, selecting one backend still requires the other SDK.
     build_profiles=''
     case "$x" in
-        rustyrig-fw) build_profiles=pkg.rustyrig.shared-only ;;
         librustyaxe) build_profiles=$(rrpk_audio_build_profiles) ;;
     esac
-    if [[ $x == rustyrig-fw ]]; then
-        rrpk_worker_parent_key=$rrpk_dependency_key
+    if [[ $x == librustyrig ]]; then
+        rrpk_sdk_parent_key=$rrpk_dependency_key
     elif [[ $x == rustyrig-rrserver || $x == rustyrig-client || $x == rustyrig-rrbridge || $x == rustyrig-modems ]]; then
-        # Preserve librrprotocol/librustyaxe dependencies, but detach the
-        # independent worker cache from unrelated rustyrig-fw .deb revisions.
-        [[ -n $rrpk_worker_parent_key ]] || { echo "Missing firmware SDK build order" >&2; exit 1; }
+        # Reuse the installed SDK as the stable worker build boundary.
+        [[ -n $rrpk_sdk_parent_key ]] || { echo "Missing librustyrig SDK build order" >&2; exit 1; }
         sdk_hash=$(rrpk_sdk_header_key) || exit 1
-        rrpk_dependency_key=$(printf '%s\n%s\n' "$rrpk_worker_parent_key" "$sdk_hash" | sha256sum | awk '{print $1}')
+        rrpk_dependency_key=$(printf '%s\n%s\n' "$rrpk_sdk_parent_key" "$sdk_hash" | sha256sum | awk '{print $1}')
     fi
     cache_key=$(rrpk_build_key "$x" "$build_profiles")
     if rrpk_cache_reuse "$x" "$cache_key"; then
