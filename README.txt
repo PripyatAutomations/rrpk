@@ -33,6 +33,23 @@ in packaging/, not the repository root. Compilation defaults to -j4; pass
 -jN to override. Build individual source projects in dependency order, not
 concurrently against a shared checkout.
 
+Independent worker source packages
+----------------------------------
+
+rrpk now checks out and packages rustyrig-rrbridge and rustyrig-modems
+separately, after rustyrig-fw installs rustyrig-dev. Firmware changes no
+longer implicitly compile receiver transports or modem workers. Each worker
+repository has its own .gitignore, Makefile, Debian control and changelog.
+
+Worker package build-cache keys depend on their source revision, shared
+library dependencies and the installed worker-facing SDK headers. Changes
+to unrelated rustyrig-fw implementation files do not force recompilation.
+A public SDK header change invalidates the corresponding worker cache.
+
+SSTV's optional reference implementation is not licensed for redistribution.
+It is excluded from the Debian package by default. For a locally reviewed
+build only, set WITH_SSTV=yes when running a packaging command.
+
 Working with source branches, tags and collections
 -------------------------------------------------
 
