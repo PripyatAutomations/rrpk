@@ -57,6 +57,55 @@ rrpk_clone_source() {
     git clone --depth=1 "https://github.com/PripyatAutomations/$module" "$dir"
 }
 
+# Keep Debian build products out of status even on old branches/tags whose
+# tracked .gitignore predates a packaging change. Preserve user exclusions,
+# never hide tracked modifications, and never delete generated files.
+rrpk_debian_excludes() {
+    local dir=$1 exclude pattern package
+    local -a patterns=(
+        '/.pc/' '/debian/.debhelper/' '/debian/debhelper-build-stamp'
+        '/debian/files' '/debian/files.new' '/debian/*.substvars'
+        '/debian/*.substvars.new' '/debian/*.log' '/debian/*.debhelper'
+        '/debian/*.debhelper.*' '/debian/tmp/' '/debian/tmp-*/'
+        '/debian/*-dbgsym/' '/debian/autoreconf.before' '/debian/autoreconf.after'
+        '*.deb' '*.udeb' '*.ddeb' '*.buildinfo' '*.changes' '/*.build'
+    )
+    # Include legacy staging names from before the source-package split.
+    # These are directories only, never *.install or maintainer scripts.
+    patterns+=(
+        '/debian/rustyrig-*/' '/debian/libfwdspmgr/' '/debian/libfwdspmgr-dev/'
+        '/debian/librustyaxe/' '/debian/librustyaxe1/' '/debian/librustyaxe-dev/'
+        '/debian/librustyaxe-alsa/' '/debian/librustyaxe-pulseaudio/'
+        '/debian/librustyirc1/' '/debian/librustyirc-dev/'
+        '/debian/librustyscript1/' '/debian/librustyscript-dev/'
+        '/debian/librustyui1/' '/debian/librustyui-dev/'
+        '/debian/librustyui-gtk1/' '/debian/librustyui-gtk-dev/'
+        '/debian/librustyui-curses1/' '/debian/librustyui-curses-dev/'
+        '/debian/librrprotocol/' '/debian/librrprotocol1/' '/debian/librrprotocol-dev/'
+        '/debian/librustyrig1/' '/debian/librustyrig-dev/' '/debian/gmatrix/'
+        '/debian/rustyrig-server.rrserver.init'
+    )
+    if [[ -f "$dir/debian/control" ]]; then
+        while IFS= read -r package; do
+            [[ $package =~ ^[a-z0-9][a-z0-9+.-]+$ ]] || continue
+            patterns+=("/debian/$package/")
+        done < <(sed -n 's/^Package:[[:space:]]*\([^[:space:]]*\)[[:space:]]*$/\1/p' "$dir/debian/control")
+    fi
+    exclude=$(git -C "$dir" rev-parse --path-format=absolute --git-path info/exclude) || return
+    mkdir -p -- "$(dirname -- "$exclude")" || return
+    touch -- "$exclude" || return
+    local -a missing=()
+    for pattern in "${patterns[@]}"; do
+        if ! grep -Fxq -- "$pattern" "$exclude"; then
+            missing+=("$pattern")
+        fi
+    done
+    if ((${#missing[@]})); then
+        printf '\n# rrpk: generated Debian build artifacts\n' >> "$exclude" || return
+        printf '%s\n' "${missing[@]}" >> "$exclude" || return
+    fi
+}
+
 # Discover remote HEAD rather than assuming every repository uses main.
 rrpk_default_branch() {
     local result
@@ -104,8 +153,10 @@ rrpk_select_refs() {
     for module in "${modules[@]}"; do
         rrpk_clone_source "$module" || return
         dir="src/$module"
-        dirty=$(git -C "$dir" status --porcelain --untracked-files=normal --ignore-submodules=none) || return
+        rrpk_debian_excludes "$dir" || return
+        dirty=$(git -C "$dir" status --porcelain --untracked-files=all --ignore-submodules=none) || return
         if [[ -n $dirty ]]; then
+            printf '%s\n' "$dirty" >&2
             rrpk_ref_error "$module has uncommitted changes; commit or stash them before switching"
             return 1
         fi
