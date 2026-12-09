@@ -7,6 +7,8 @@ shopt -s nullglob
 cd "$(dirname "$0")/.."
 . .modules
 . .package-scope.sh
+. packaging/report.sh
+rrpk_report_begin 'CLEAN DEBIAN BUILD'
 rrpk_scope_parse "$@" || { rc=$?; [[ $rc == 10 ]] && exit 0; exit "$rc"; }
 # A normal clean build archives the current checkouts; explicit selection
 # resolves the requested collection before archiving any source.
@@ -59,7 +61,7 @@ for m in "${modules[@]}"; do
         { echo "Missing packaged checkout: $source_dir (run update-all.sh)" >&2; exit 1; }
     [[ -d $source_dir/.git ]] || { echo "Not a Git checkout: $source_dir" >&2; exit 1; }
     work=$(mktemp -d)
-    trap 'rm -rf "${work:-}"' EXIT
+    trap 'status=$?; rm -rf "${work:-}"; rrpk_report_exit "$status"' EXIT
     mkdir -p "$work/$m"
     # A committed source snapshot prevents packaging developer build artifacts.
     git -C "$source_dir" archive HEAD | tar -x -C "$work/$m"
@@ -102,6 +104,7 @@ for m in "${modules[@]}"; do
     # applies only to this isolated, locally bind-mounted pbuilder environment.
     ( cd "$repo" && dpkg-scanpackages . /dev/null ) > "$repo/Packages" 2>"$logs/apt-index.log"
     gzip -n -kf "$repo/Packages"
+    RRPK_REPORT_STAGE="building $m in clean chroot"
     echo "=== clean sid: $m ==="
     if ! "${root[@]}" pbuilder --build --basetgz "$base" \
         --buildresult "$results" \
@@ -127,7 +130,12 @@ for m in "${modules[@]}"; do
     }
     cat "$logs/$m.lintian.log"
     rm -rf "$work"
-    trap - EXIT
+    trap 'rrpk_report_exit "$?"' EXIT
 done
 echo "Clean sid builds complete: $results"
 echo "Logs: $logs"
+RRPK_REPORT_STAGE="package summary"
+summary_paths=("$results"/*.deb)
+rrpk_banner success "CLEAN DEBIAN BUILD COMPLETE" \
+    "Packages built: ${#summary_paths[@]}" "Output: $results" "Logs: $logs"
+rrpk_package_summary "${summary_paths[@]}"
