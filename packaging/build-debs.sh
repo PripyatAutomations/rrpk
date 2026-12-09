@@ -13,9 +13,10 @@ if [[ ${RRPK_SOURCES_UPDATED:-0} != 1 ]]; then
     ./tools/update-all.sh "$@"
 fi
 echo "Debian package selection: $RRPK_SCOPE (audio-backends: $RRPK_AUDIO_BACKENDS; headless-audio: $RRPK_HEADLESS_AUDIO)"
-# Follow rustyrig-fw's default enabled SSTV worker, with an explicit
-# override for local builders who do not want the external decoder.
-export WITH_SSTV="${WITH_SSTV:-yes}"
+# The external SSTV reference source has no declared redistribution license.
+# Standalone modem packages default to SSTV disabled; builders may explicitly
+# opt into a local build with WITH_SSTV=yes after reviewing the license.
+export WITH_SSTV="${WITH_SSTV:-no}"
 case "$WITH_SSTV" in
     yes|no|true|false|1|0) ;;
     *) echo "Invalid WITH_SSTV=$WITH_SSTV (expected yes or no)" >&2; exit 2 ;;
@@ -201,7 +202,7 @@ rrpk_build_key() {
             "options=$options" "requested-revision=${RRPK_BUILD_REVISION:-local}" "CFLAGS=${CFLAGS:-}" \
             "CPPFLAGS=${CPPFLAGS:-}" "LDFLAGS=${LDFLAGS:-}" \
             "compiler=$(gcc -dumpfullversion -dumpversion 2>/dev/null || true)"
-        if [[ $module == rustyrig-fw ]]; then
+        if [[ $module == rustyrig-modems ]]; then
             printf 'sstv=%s\n' "$WITH_SSTV"
         fi
         sha256sum -- packaging/build-debs.sh .modules .package-scope.sh
