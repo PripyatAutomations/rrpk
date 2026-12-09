@@ -24,6 +24,7 @@ OLD_PWD=$(pwd)
 # Continuing inside that process after an rrpk upgrade mixes script versions.
 RRPK_REPORT_STAGE='updating rrpk'
 old_head=$(git rev-parse --verify HEAD)
+rrpk_note step UPDATE "Checking rrpk/master"
 git pull --ff-only
 new_head=$(git rev-parse --verify HEAD)
 if [[ "$old_head" != "$new_head" ]]; then
@@ -42,6 +43,7 @@ if [[ -n $RRPK_REF_MODE ]]; then
 fi
 
 for i in $(rrpk_selected_sources); do
+   rrpk_note step UPDATE "$i"
    if [[ ! -d "src/$i/.git" ]]; then
       if [[ -e "src/$i" ]]; then
          echo "Refusing to replace non-Git source directory: src/$i" >&2

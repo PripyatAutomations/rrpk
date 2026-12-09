@@ -61,3 +61,25 @@ rrpk_package_summary() {
         printf '%s\n' "${rows[@]}" | LC_ALL=C sort | sed 's/^/    /'
     fi
 }
+
+# Compact, stable progress lines. Keep compiler/APT output untouched.
+rrpk_note() {
+    local kind=$1 label=$2 color='' reset='' code=36
+    shift 2
+    case "$kind" in
+        ok) code=32 ;;
+        warn) code=33 ;;
+        error) code=31 ;;
+        step) code=36 ;;
+    esac
+    if [[ -t 1 && ${TERM:-dumb} != dumb && -z ${NO_COLOR+x} ]]; then
+        color=$(printf '\033[1;%sm' "$code")
+        reset=$(printf '\033[0m')
+    fi
+    printf '%s[%-8s]%s %s\n' "$color" "$label" "$reset" "$*"
+}
+
+rrpk_duration() {
+    local seconds=$1
+    printf '%02d:%02d:%02d' "$((seconds / 3600))" "$((seconds / 60 % 60))" "$((seconds % 60))"
+}

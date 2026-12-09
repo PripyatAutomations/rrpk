@@ -5,6 +5,8 @@ cd "$(dirname "$0")/.."
 . .modules
 . .package-scope.sh
 . tools/source-refs.sh
+. packaging/report.sh
+rrpk_report_begin "SOURCE FETCH"
 rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$status"; }
 
 mkdir -p cross deb src
@@ -15,12 +17,13 @@ fi
 
 for i in $(rrpk_selected_sources); do
    if [[ -d "src/$i/.git" ]]; then
-      echo "Already cloned: src/$i"
+      rrpk_note ok CACHED "Already cloned: src/$i"
       continue
    fi
    if [[ -e "src/$i" ]]; then
       echo "Refusing to replace non-Git source directory: src/$i" >&2
       exit 1
    fi
+   rrpk_note step FETCH "$i"
    git clone --depth=1 "https://github.com/PripyatAutomations/$i" "src/$i"
 done

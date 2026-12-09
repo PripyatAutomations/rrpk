@@ -9,12 +9,13 @@ cd "$(dirname "$0")/.."
 . ./packaging/rebuild-state.sh
 . packaging/report.sh
 rrpk_report_begin 'DEBIAN BUILD'
+build_started=$SECONDS
 rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$status"; }
 # Stop before touching dpkg or build manifests if rrpk upgrades itself.
 if [[ ${RRPK_SOURCES_UPDATED:-0} != 1 ]]; then
     ./tools/update-all.sh "$@"
 fi
-echo "Debian package selection: $RRPK_SCOPE (audio-backends: $RRPK_AUDIO_BACKENDS; headless-audio: $RRPK_HEADLESS_AUDIO)"
+rrpk_note step CONFIG "Debian package selection: $RRPK_SCOPE (audio-backends: $RRPK_AUDIO_BACKENDS; headless-audio: $RRPK_HEADLESS_AUDIO)"
 # The external SSTV reference source has no declared redistribution license.
 # Standalone modem packages default to SSTV disabled; builders may explicitly
 # opt into a local build with WITH_SSTV=yes after reviewing the license.
@@ -23,7 +24,7 @@ case "$WITH_SSTV" in
     yes|no|true|false|1|0) ;;
     *) echo "Invalid WITH_SSTV=$WITH_SSTV (expected yes or no)" >&2; exit 2 ;;
 esac
-echo "SSTV decoder packaging: WITH_SSTV=$WITH_SSTV"
+rrpk_note step CONFIG "SSTV decoder packaging: WITH_SSTV=$WITH_SSTV"
 
 mkdir -p deb
 # Only completed, checksum-verified builds may replace last-good/.
@@ -58,7 +59,7 @@ if [[ ! "$jobs" =~ ^[1-9][0-9]*$ ]]; then
     echo "Invalid build parallelism: $jobs (expected positive integer)" >&2
     exit 1
 fi
-echo "Debian build parallelism: -j$jobs (DEB_BUILD_OPTIONS=$DEB_BUILD_OPTIONS)"
+rrpk_note step CONFIG "Debian build parallelism: -j$jobs (DEB_BUILD_OPTIONS=$DEB_BUILD_OPTIONS)"
 
 # Only package-manager operations need root. Keep Git, package builds and
 # generated files owned by the invoking user. A root invocation works even
@@ -211,7 +212,7 @@ rrpk_build_key() {
         if [[ $module == rustyrig-modems ]]; then
             printf 'sstv=%s\n' "$WITH_SSTV"
         fi
-        sha256sum -- packaging/build-debs.sh .modules .package-scope.sh
+        sha256sum -- packaging/build-debs.sh .modules .package-scope.sh packaging/rebuild-state.sh
         git -C "src/$module" rev-parse HEAD
         git -C "src/$module" diff --binary HEAD --
         git -C "src/$module" submodule status --recursive 2>/dev/null || true
@@ -261,7 +262,21 @@ rrpk_cache_store() {
     mv -f -- "$tmp" "deb/.rrpk-build-cache/$module"
 }
 
-for x in ${BUILD}; do
+selected_modules=()
+for x in $BUILD; do
+    if [[ $x == rustyrig-client && $RRPK_SCOPE == server ]]; then
+        rrpk_note warn SKIP "$x (server-only build)"
+    else
+        selected_modules+=("$x")
+    fi
+done
+module_index=0
+module_total=${#selected_modules[@]}
+rrpk_note step PLAN "$module_total source packages; -j$jobs per build"
+for x in "${selected_modules[@]}"; do
+    module_index=$((module_index + 1))
+    module_started=$SECONDS
+    rrpk_note step SOURCE "[$module_index/$module_total] $x"
     # Standalone applications follow the selected package scope; shared SDKs
     # and receiver/modem workers remain common prerequisites.
     if [[ $x == rustyrig-client && $RRPK_SCOPE == server ]]; then
@@ -294,14 +309,14 @@ for x in ${BUILD}; do
     cache_key=$(rrpk_build_key "$x" "$build_profiles")
     if [[ $x == librustyrig ]]; then rrpk_core_key=$cache_key; fi
     if rrpk_cache_reuse "$x" "$cache_key"; then
-        echo "=== Unchanged $source: reusing ${#RRPK_REUSED_DEBS[@]} verified installed package(s) ==="
+        rrpk_note ok CACHED "[$module_index/$module_total] $source: ${#RRPK_REUSED_DEBS[@]} verified packages ($(rrpk_duration "$((SECONDS-module_started))"))"
         current_build_debs+=("${RRPK_REUSED_DEBS[@]}")
         reused_count=$((reused_count + ${#RRPK_REUSED_DEBS[@]}))
         rrpk_dependency_key="$cache_key"
         continue
     fi
     RRPK_REPORT_STAGE="building $source"
-    echo "=== Building $source ($dir) ==="
+    rrpk_note step BUILD "[$module_index/$module_total] $source ($dir)"
     if ! (cd "$dir" && DEB_BUILD_PROFILES="$build_profiles" dpkg-checkbuilddeps); then
         echo "Unmet build dependencies for $source. Run sudo ./install-deps.sh and check that preceding RustyRig packages installed successfully." >&2
         exit 1
@@ -405,7 +420,7 @@ for x in ${BUILD}; do
     printf '  %s\n' "${packages[@]}"
 
     RRPK_REPORT_STAGE="installing $source"
-    echo "=== Installing $source ==="
+    rrpk_note step INSTALL "[$module_index/$module_total] $source: ${#packages[@]} packages"
     # Shared SDK upgrades can make APT propose removing an installed
     # application whose dependency range has not yet been rebuilt. A
     # client-only build must never remove the server, or vice versa.
@@ -457,6 +472,7 @@ for x in ${BUILD}; do
     fi
     rrpk_cache_store "$x" "$cache_key" "${debs[@]}"
     rrpk_rebuild_complete "$x" "deb.$RRPK_SCOPE"
+    rrpk_note ok DONE "[$module_index/$module_total] $source: ${#debs[@]} packages ($(rrpk_duration "$((SECONDS-module_started))"))"
     rrpk_dependency_key="$cache_key"
 done
 
@@ -476,7 +492,7 @@ rrpk_banner success "DEBIAN BUILD COMPLETE" \
     "Packages built: $new_count" \
     "Packages reused: $reused_count" \
     "Total verified packages: ${#current_build_debs[@]}" \
-    "Output: $PWD/deb/"
+    "Output: $PWD/deb/" "Elapsed: $(rrpk_duration "$((SECONDS-build_started))")"
 summary_paths=()
 for deb in "${current_build_debs[@]}"; do
     summary_paths+=("deb/$deb")

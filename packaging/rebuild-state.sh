@@ -39,7 +39,11 @@ rrpk_rebuild_prepare() {
     marker="$RRPK_REBUILD_DIR/$module.$scope.version"
     if [[ -f $marker ]]; then IFS= read -r previous < "$marker"; fi
     if [[ -e $RRPK_REBUILD_DIR/$module.pending || $version != "$previous" ]]; then
-        echo "=== Full rebuild required: $module ($scope, ${previous:-unbuilt} -> $version) ==="
+        if declare -F rrpk_note >/dev/null; then
+            rrpk_note warn CLEAN "$module ($scope, ${previous:-unbuilt} -> $version)"
+        else
+            echo "=== Full rebuild required: $module ($scope, ${previous:-unbuilt} -> $version) ==="
+        fi
         # Leave the pending marker and previous successful stamp intact until
         # the build AND installation succeed. A failure will retry distclean.
         # Optional modules often only define clean. Try the stronger
