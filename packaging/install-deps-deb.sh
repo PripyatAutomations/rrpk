@@ -113,7 +113,7 @@ for component in ${BUILD}; do
     ' "$control" "$internal")
     build_profiles=''
     case "$component" in
-        rustyrig-fw) build_profiles=$(rrpk_scope_profile) ;;
+        rustyrig-fw) build_profiles=pkg.rustyrig.shared-only ;;
         librustyaxe) build_profiles=$(rrpk_audio_build_profiles) ;;
     esac
     if [[ -n "$deps" ]] && ! DEB_BUILD_PROFILES="$build_profiles" dpkg-checkbuilddeps -d "$deps" "$control"; then
