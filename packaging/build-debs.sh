@@ -524,6 +524,8 @@ for wave in 0 1 2 3; do
         if ((width > jobs)); then width=$jobs; fi
         worker_jobs=$((jobs / width))
         wave_pids=()
+        declare -A rrpk_pid_module=()
+        status_dir=$(mktemp -d "$run_logs/status.XXXXXXXX")
         batch=("${ready[@]:offset:width}")
         RRPK_REPORT_STAGE="compiling dependency layer $((wave+1))"
         for x in "${batch[@]}"; do
@@ -531,6 +533,7 @@ for wave in 0 1 2 3; do
             (
                 set +m
                 trap - EXIT INT TERM
+                trap 'rc=$?; printf "%s\n" "$rc" > "$status_dir/$BASHPID.tmp"; mv "$status_dir/$BASHPID.tmp" "$status_dir/$BASHPID"; exit "$rc"' EXIT
                 # Keep live compiler output as well as the individual log.
                 # tee does not filter ANSI escapes; pipefail preserves
                 # failures from either the build or the log writer.
@@ -542,33 +545,9 @@ for wave in 0 1 2 3; do
                 ) 2>&1 | tee "$run_logs/$x.log"
             ) &
             wave_pids+=("$!")
+            rrpk_pid_module[$!]=$x
         done
-        # Wait for whichever compiler exits first, rather than blocking
-        # behind an earlier, slower component while another has failed.
-        declare -A active=()
-        for i in "${!wave_pids[@]}"; do
-            active[${wave_pids[$i]}]=${batch[$i]}
-        done
-        while (("${#active[@]}")); do
-            finished=''
-            status=0
-            wait -n -p finished "${!active[@]}" || status=$?
-            if [[ -z ${finished:-} ]]; then
-                echo "Unable to identify completed build process (status $status)" >&2
-                exit 1
-            fi
-            x=${active[$finished]}
-            unset 'active[$finished]'
-            wave_pids=("${!active[@]}")
-            if ((status)); then
-                RRPK_REPORT_STAGE="building $x"
-                rrpk_note warn FAILED "$x (exit $status); $run_logs/$x.log"
-                rrpk_note warn STOP "Cancelling ${#wave_pids[@]} other active builds"
-                # EXIT handler terminates and reaps the remaining groups.
-                exit "$status"
-            fi
-            rrpk_note ok BUILT "$x (full log: $run_logs/$x.log)"
-        done
+        rrpk_wait_batch "$status_dir" "${wave_pids[@]}"
     done
     # Original module order preserves runtime installation dependencies,
     # including fwdsp before the client. No compiler remains running here.

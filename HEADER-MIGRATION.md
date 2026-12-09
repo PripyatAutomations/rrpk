@@ -17,3 +17,5 @@ quoted includes whose target is not tracked inside the same source repository.
 Generated headers and external dependencies may require separate review.
 This is not a substitute for compiler dependency checking.
 A complete all-repository build and audit have not yet been verified.
+
+- Shared directory source model moved to librustyrig (29ceb73); both native applications link the installed core, avoiding the server's missing client C file. Compatibility header forwards to the public SDK.

@@ -36,3 +36,42 @@ rrpk_schedule_validate() {
         done
     done
 }
+
+# Every worker writes its status to a private file before exiting. This
+# avoids wait -n losing a job which finished before wait was entered.
+rrpk_wait_batch() {
+    local status_dir=$1 pid status module pending
+    shift
+    local -A active=()
+    for pid in "$@"; do active[$pid]=1; done
+    while ((${#active[@]})); do
+        pending=0
+        for pid in "${!active[@]}"; do
+            if [[ -f $status_dir/$pid ]]; then
+                read -r status < "$status_dir/$pid"
+                wait "$pid" || :
+                unset 'active[$pid]'
+                wave_pids=("${!active[@]}")
+                module=${rrpk_pid_module[$pid]}
+                if ((status)); then
+                    RRPK_REPORT_STAGE="building $module"
+                    rrpk_note warn FAILED "$module (exit $status); $run_logs/$module.log"
+                    rrpk_note warn STOP "Cancelling ${#wave_pids[@]} other active builds"
+                    return "$status"
+                fi
+                rrpk_note ok BUILT "$module (full log: $run_logs/$module.log)"
+            elif ! kill -0 "$pid" 2>/dev/null; then
+                status=0
+                wait "$pid" || status=$?
+                unset 'active[$pid]'
+                wave_pids=("${!active[@]}")
+                RRPK_REPORT_STAGE="building ${rrpk_pid_module[$pid]}"
+                if ((status == 0)); then status=1; fi
+                return "$status"
+            else
+                pending=1
+            fi
+        done
+        if ((pending && ${#active[@]})); then sleep 0.1; fi
+    done
+}
