@@ -5,6 +5,8 @@ cd "$(dirname "$0")/.."
 . .modules
 . .package-scope.sh
 . tools/source-refs.sh
+. packaging/report.sh
+rrpk_report_begin 'SOURCE UPDATE'
 rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$status"; }
 
 # rrpk development happens on master. Do not silently update a different
@@ -20,29 +22,19 @@ fi
 OLD_PWD=$(pwd)
 # A caller may already have sourced rrpk's old scope/build definitions.
 # Continuing inside that process after an rrpk upgrade mixes script versions.
+RRPK_REPORT_STAGE='updating rrpk'
 old_head=$(git rev-parse --verify HEAD)
 git pull --ff-only
 new_head=$(git rev-parse --verify HEAD)
 if [[ "$old_head" != "$new_head" ]]; then
-   warning='' reset=''
-   if [[ -t 2 && ${TERM:-dumb} != dumb && -z ${NO_COLOR+x} ]]; then
-      warning=$(printf '\033[1;33m')
-      reset=$(printf '\033[0m')
-   fi
-   {
-      printf '\n%s%s%s\n' "$warning" '============================================================' "$reset"
-      printf '%s  !!! BUILD STOPPED - RESTART REQUIRED !!!%s\n' "$warning" "$reset"
-      printf '%s%s%s\n\n' "$warning" '============================================================' "$reset"
-      printf '    rrpk itself was updated:\n'
-      printf '      Old: %s\n      New: %s\n\n' "$old_head" "$new_head"
-      printf '%s    ACTION REQUIRED: Re-run the same install/build command.%s\n\n' "$warning" "$reset"
-      printf '    This run will not build or install anything.\n'
-      printf '    Restarting ensures that all scripts use the new revision.\n\n'
-      printf '%s%s%s\n\n' "$warning" '============================================================' "$reset"
-   } >&2
+   rrpk_banner restart "!!! BUILD STOPPED - RESTART REQUIRED !!!" \
+      "rrpk itself was updated:" "Old: $old_head" "New: $new_head" \
+      "ACTION REQUIRED: Re-run the same install/build command." \
+      "This run will not build or install anything."
    exit 75
 fi
 
+RRPK_REPORT_STAGE="selecting source repositories"
 mkdir -p cross deb src
 if [[ -n $RRPK_REF_MODE ]]; then
    rrpk_select_refs

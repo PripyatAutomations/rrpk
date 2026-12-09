@@ -7,6 +7,8 @@ cd "$(dirname "$0")/.."
 . .package-scope.sh
 . .last-good.sh
 . ./packaging/rebuild-state.sh
+. packaging/report.sh
+rrpk_report_begin 'DEBIAN BUILD'
 rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$status"; }
 # Stop before touching dpkg or build manifests if rrpk upgrades itself.
 if [[ ${RRPK_SOURCES_UPDATED:-0} != 1 ]]; then
@@ -29,6 +31,9 @@ mkdir -p deb
 rrpk_last_good_backup "$PWD"
 rm -f -- deb/.rrpk-good.sha256 deb/.rrpk-sources.refs
 current_build_debs=()
+new_count=0
+reused_count=0
+RRPK_REPORT_STAGE="package database and build preparation"
 
 # Keep source packages sequential to satisfy installed-SDK dependencies.
 # Parallelize compilation inside every package, respecting -jN or -j N.
@@ -264,6 +269,7 @@ for x in ${BUILD}; do
         continue
     fi
     dir="src/$x"
+    RRPK_REPORT_STAGE="preparing $x"
     source=$(sed -n 's/^Source:[[:space:]]*//p' "$dir/debian/control" | head -n1)
 
     # Match dpkg-checkbuilddeps and dpkg-buildpackage profiles. Without
@@ -290,9 +296,11 @@ for x in ${BUILD}; do
     if rrpk_cache_reuse "$x" "$cache_key"; then
         echo "=== Unchanged $source: reusing ${#RRPK_REUSED_DEBS[@]} verified installed package(s) ==="
         current_build_debs+=("${RRPK_REUSED_DEBS[@]}")
+        reused_count=$((reused_count + ${#RRPK_REUSED_DEBS[@]}))
         rrpk_dependency_key="$cache_key"
         continue
     fi
+    RRPK_REPORT_STAGE="building $source"
     echo "=== Building $source ($dir) ==="
     if ! (cd "$dir" && DEB_BUILD_PROFILES="$build_profiles" dpkg-checkbuilddeps); then
         echo "Unmet build dependencies for $source. Run sudo ./install-deps.sh and check that preceding RustyRig packages installed successfully." >&2
@@ -379,6 +387,7 @@ for x in ${BUILD}; do
         fi
         mv -f -- "src/$deb" "deb/$deb"
         current_build_debs+=("$deb")
+        new_count=$((new_count + 1))
         if rrpk_audio_package_selected "$package_name"; then
             packages+=( "./deb/$deb" )
         else
@@ -395,6 +404,7 @@ for x in ${BUILD}; do
 
     printf '  %s\n' "${packages[@]}"
 
+    RRPK_REPORT_STAGE="installing $source"
     echo "=== Installing $source ==="
     # Shared SDK upgrades can make APT propose removing an installed
     # application whose dependency range has not yet been rebuilt. A
@@ -454,9 +464,21 @@ done
 # Publish a success marker only after the *entire* selected build and all APT
 # installs have succeeded. Retain only this run's .debs in deb/. last-good/
 # remains the previous verified build for quick, explicit rollback.
+RRPK_REPORT_STAGE="final package verification"
 rrpk_finalize_debs "$PWD" "${current_build_debs[@]}"
 # First-ever successful build: establish a baseline if no previous one exists.
 if [[ ! -d last-good ]]; then
     rrpk_last_good_backup "$PWD"
 fi
 echo "For regression recovery, inspect last-good/ or run ./toolkit.sh restore."
+RRPK_REPORT_STAGE="package summary"
+rrpk_banner success "DEBIAN BUILD COMPLETE" \
+    "Packages built: $new_count" \
+    "Packages reused: $reused_count" \
+    "Total verified packages: ${#current_build_debs[@]}" \
+    "Output: $PWD/deb/"
+summary_paths=()
+for deb in "${current_build_debs[@]}"; do
+    summary_paths+=("deb/$deb")
+done
+rrpk_package_summary "${summary_paths[@]}"

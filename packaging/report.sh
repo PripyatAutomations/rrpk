@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# Shared terminal reporting. No ANSI sequences in redirected output.
+rrpk_banner() {
+    local kind=$1 title=$2 color='' reset='' code fd=1
+    shift 2
+    case "$kind" in
+        success) code=32 ;;
+        restart) code=33; fd=2 ;;
+        *) code=31; fd=2 ;;
+    esac
+    if [[ -t $fd && ${TERM:-dumb} != dumb && -z ${NO_COLOR+x} ]]; then
+        color=$(printf '\033[1;%sm' "$code")
+        reset=$(printf '\033[0m')
+    fi
+    {
+        printf '\n%s%s%s\n' "$color" '============================================================' "$reset"
+        printf '%s  %s%s\n' "$color" "$title" "$reset"
+        printf '%s%s%s\n\n' "$color" '============================================================' "$reset"
+        if (($#)); then printf '    %s\n' "$@"; fi
+        printf '\n%s%s%s\n\n' "$color" '============================================================' "$reset"
+    } >&"$fd"
+}
+
+rrpk_report_exit() {
+    local status=$1
+    if ((status == 0 || status == 75)); then
+        return 0
+    fi
+    rrpk_banner failure "!!! ${RRPK_REPORT_ACTION:-BUILD} STOPPED !!!" \
+        "Stage: ${RRPK_REPORT_STAGE:-initialization}" \
+        "Exit status: $status" \
+        "See the diagnostics immediately above for the cause."
+}
+
+rrpk_report_begin() {
+    RRPK_REPORT_ACTION=$1
+    RRPK_REPORT_STAGE=initialization
+    trap 'rrpk_report_exit "$?"' EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+}
+
+# Arguments are the current invocation's package paths, not a directory scan.
+rrpk_package_summary() {
+    local file name version arch section
+    local -a rows=()
+    for file in "$@"; do
+        name=$(dpkg-deb -f "$file" Package) || return
+        version=$(dpkg-deb -f "$file" Version) || return
+        arch=$(dpkg-deb -f "$file" Architecture) || return
+        section=$(dpkg-deb -f "$file" Section) || return
+        case "$name" in
+            *-dbgsym) section=debug ;;
+            *-dev) section=development ;;
+            *) section=${section:-other} ;;
+        esac
+        rows+=("$(printf '%-18s %-34s %-10s %s' "$section" "$name" "$arch" "$version")")
+    done
+    if ((${#rows[@]})); then
+        printf '    %-18s %-34s %-10s %s\n' Category Package Arch Version
+        printf '%s\n' "${rows[@]}" | LC_ALL=C sort | sed 's/^/    /'
+    fi
+}

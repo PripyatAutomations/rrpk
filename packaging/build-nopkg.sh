@@ -5,6 +5,8 @@ cd "$(dirname "$0")/.."
 . .modules
 . .package-scope.sh
 . ./packaging/rebuild-state.sh
+. packaging/report.sh
+rrpk_report_begin 'SOURCE BUILD'
 rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$status"; }
 # Keep the same default as the Debian packager; -jN overrides it.
 jobs="${RRPK_BUILD_JOBS:-4}"
@@ -20,6 +22,7 @@ for x in ${BUILD}; do
     dir=src/$x
     source=$(sed -n 's/^Source:[[:space:]]*//p' "$dir/debian/control")
 
+    RRPK_REPORT_STAGE="building $source"
     echo "=== Building $source ($dir) ==="
     rrpk_rebuild_prepare "$x" "source.$RRPK_SCOPE"
     extras=()
@@ -33,6 +36,7 @@ for x in ${BUILD}; do
     echo "* Press ^C (ctrl-c) to abort *"
     echo "******************************"
     echo ""
+    RRPK_REPORT_STAGE="installing $source"
     echo "=== Installing $source ==="
     sudo make -C "$dir" install "${extras[@]}"
 
@@ -49,3 +53,4 @@ while IFS= read -r x; do
     echo "=== Installing optional add-on $x ==="
     sudo make -C "$dir" install
 done < <(rrpk_optional_source_modules)
+rrpk_banner success "SOURCE BUILD COMPLETE" "All selected source components built and installed."

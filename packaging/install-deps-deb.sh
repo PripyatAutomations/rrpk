@@ -4,6 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 . .modules
 . .package-scope.sh
+. packaging/report.sh
+rrpk_report_begin 'DEPENDENCY INSTALL'
 rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$status"; }
 
 # Install external build dependencies shared by client and server profiles.
@@ -121,4 +123,4 @@ for component in ${BUILD}; do
         exit 1
     fi
 done
-echo "Debian build dependencies are ready."
+rrpk_banner success "DEPENDENCY INSTALL COMPLETE" "Debian build dependencies are ready."

@@ -3,10 +3,13 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 . .package-scope.sh
 . .last-good.sh
+. packaging/report.sh
+rrpk_report_begin 'REINSTALL'
 rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$status"; }
 
 # Capture the previous fully installed package set BEFORE cleanup removes
 # deb/*.deb. A regression or failed build must not replace last-good/.
+RRPK_REPORT_STAGE="updating sources"
 ./tools/update-all.sh "$@"
 export RRPK_SOURCES_UPDATED=1
 rrpk_last_good_backup "$PWD"
