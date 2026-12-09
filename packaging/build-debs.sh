@@ -543,21 +543,32 @@ for wave in 0 1 2 3; do
             ) &
             wave_pids+=("$!")
         done
-        failed=0
+        # Wait for whichever compiler exits first, rather than blocking
+        # behind an earlier, slower component while another has failed.
+        declare -A active=()
         for i in "${!wave_pids[@]}"; do
-            x=${batch[$i]}
-            status=0
-            wait "${wave_pids[$i]}" || status=$?
-            if ((status)); then
-                rrpk_note warn FAILED "$x (exit $status); $run_logs/$x.log"
-                # Diagnostics were already streamed live; avoid repeating them.
-                if ((failed == 0)); then failed=$status; fi
-            else
-                rrpk_note ok BUILT "$x (full log: $run_logs/$x.log)"
-            fi
+            active[${wave_pids[$i]}]=${batch[$i]}
         done
-        wave_pids=()
-        if ((failed)); then exit "$failed"; fi
+        while (("${#active[@]}")); do
+            finished=''
+            status=0
+            wait -n -p finished "${!active[@]}" || status=$?
+            if [[ -z ${finished:-} ]]; then
+                echo "Unable to identify completed build process (status $status)" >&2
+                exit 1
+            fi
+            x=${active[$finished]}
+            unset 'active[$finished]'
+            wave_pids=("${!active[@]}")
+            if ((status)); then
+                RRPK_REPORT_STAGE="building $x"
+                rrpk_note warn FAILED "$x (exit $status); $run_logs/$x.log"
+                rrpk_note warn STOP "Cancelling ${#wave_pids[@]} other active builds"
+                # EXIT handler terminates and reaps the remaining groups.
+                exit "$status"
+            fi
+            rrpk_note ok BUILT "$x (full log: $run_logs/$x.log)"
+        done
     done
     # Original module order preserves runtime installation dependencies,
     # including fwdsp before the client. No compiler remains running here.
