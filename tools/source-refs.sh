@@ -267,6 +267,7 @@ rrpk_select_refs() {
         else
             git -C "$dir" switch --detach "$sha" || return
         fi
+        rrpk_debian_excludes "$dir" || return
         git -C "$dir" submodule update --init --recursive || return
         [[ $(git -C "$dir" rev-parse HEAD) == "$sha" ]] ||
             { rrpk_ref_error "$module did not reach requested commit"; return 1; }
