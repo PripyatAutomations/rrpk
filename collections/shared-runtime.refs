@@ -1,7 +1,7 @@
 # Coordinated shared runtime, GTK parity and repository cleanup merged to main.
 # Pinned main revisions for reproducible integration tests.
 # Unmodified sources follow their remote defaults.
-librustyaxe commit 5f8716f71f78c9ee064fd06789b50ca7689b18a5
+librustyaxe commit 159c0b920c750f17abf4c2b94508ebd5edadebd8
 librrprotocol commit 0bc8b1447b7cf1ccced765e03374d08556443a61
 librustyrig commit 5c3d3d17d24ab1ae02fcda2ddb9fc7c9d8876a6d
 rustyrig-client commit 8df2e0f03fdb35068723f4794b0d5a081a963b25
