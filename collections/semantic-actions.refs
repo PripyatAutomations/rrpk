@@ -1,4 +1,2 @@
-# Coordinated semantic action / shared routing history development branches.
-# Repositories not listed here use their remote default.
+# Shared semantic-action development; native applications now use their split defaults.
 librustyaxe branch semantic-actions
-rustyrig-fw branch semantic-actions
