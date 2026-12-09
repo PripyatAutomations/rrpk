@@ -37,6 +37,8 @@ RustyRig rrpk maintainer toolkit
       Format tracked first-party C files across all local source repos
   ./toolkit.sh restore                        Restore last known-good Debian .debs
   ./toolkit.sh repair-callsign [version]      Repair legacy r31 .deb ownership
+  ./toolkit.sh uninstall [--with-server|--with-client|--all]
+      Remove selected application packages, preserving user state
   ./toolkit.sh source-uninstall              Uninstall unpackaged source build
   ./toolkit.sh daily [--dry-run] [--no-build]
   ./toolkit.sh release [--patch|--minor|--major] [--dry-run] [--no-build]
@@ -100,6 +102,7 @@ case "$action" in
    indent) exec bash "$root/tools/indent-all.sh" "$@" ;;
    restore) exec bash "$root/packaging/restore-last-good.sh" "$@" ;;
    repair-callsign) exec bash "$root/hotfix/repair-callsign-overlap.sh" "$@" ;;
+   uninstall) rrpk_package_dispatch uninstall "$@" ;;
    source-uninstall) exec bash "$root/packaging/uninstall-nopkg.sh" "$@" ;;
    daily|release) exec bash "$root/tools/publish-collection.sh" "$action" "$@" ;;
    bundle) exec bash "$root/packaging/bundle-debs.sh" "$@" ;;
