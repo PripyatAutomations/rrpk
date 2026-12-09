@@ -23,7 +23,7 @@ want_pulse=0; want_alsa=0
 if [[ "$RRPK_SCOPE" != server ]] || (( ! RRPK_HEADLESS_AUDIO )); then
     want_pulse=1; want_alsa=1
 fi
-if rrpk_audio_package_selected librustyaxe-pulse; then want_pulse=1; fi
+if rrpk_audio_package_selected librustyaxe-pulseaudio; then want_pulse=1; fi
 if rrpk_audio_package_selected librustyaxe-alsa; then want_alsa=1; fi
 if ((want_pulse)); then packages+=(libpulse-dev); fi
 if ((want_alsa)); then packages+=(libasound2-dev); fi
@@ -90,7 +90,7 @@ fi
 # those named packages. Let dpkg evaluate versions, alternatives and
 # build profiles rather than duplicating Debian's dependency parser.
 . .modules
-internal='^(librustyaxe-dev|librustyirc-dev|librustyscript-dev|librustyui-dev|librustyui-curses-dev|librrprotocol-dev|librustyrig-dev|rustyrig-dev|rustyrig-fwdsp)$'
+internal='^(librustyaxe-dev|librustyirc-dev|librustyscript-dev|librustyui-dev|librustyui-curses-dev|librustyui-gtk-dev|librrprotocol-dev|librustyrig-dev|rustyrig-dev|rustyrig-fwdsp)$'
 for component in ${BUILD}; do
     control="src/$component/debian/control"
     if [[ ! -r "$control" ]]; then
