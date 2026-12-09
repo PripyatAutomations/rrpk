@@ -277,6 +277,10 @@ for x in $BUILD; do
         rrpk_note warn SKIP "$x (server-only build)"
         continue
     fi
+    if [[ $x == rustyrig-rrserver && $RRPK_SCOPE == client ]]; then
+        rrpk_note warn SKIP "$x (client-only build)"
+        continue
+    fi
     selected_modules+=("$x")
 done
 rrpk_schedule_validate "${selected_modules[@]}"
