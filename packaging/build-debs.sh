@@ -531,8 +531,16 @@ for wave in 0 1 2 3; do
             (
                 set +m
                 trap - EXIT INT TERM
-                rrpk_compile_module "$x" "$worker_jobs"
-            ) >"$run_logs/$x.log" 2>&1 &
+                # Keep live compiler output as well as the individual log.
+                # tee does not filter ANSI escapes; pipefail preserves
+                # failures from either the build or the log writer.
+                if [[ -t 1 && ${TERM:-dumb} != dumb && -z ${NO_COLOR+x} ]]; then
+                    export CLICOLOR_FORCE=1 FORCE_COLOR=1
+                fi
+                (
+                    rrpk_compile_module "$x" "$worker_jobs"
+                ) 2>&1 | tee "$run_logs/$x.log"
+            ) &
             wave_pids+=("$!")
         done
         failed=0
@@ -542,7 +550,7 @@ for wave in 0 1 2 3; do
             wait "${wave_pids[$i]}" || status=$?
             if ((status)); then
                 rrpk_note warn FAILED "$x (exit $status); $run_logs/$x.log"
-                tail -n 80 "$run_logs/$x.log" >&2
+                # Diagnostics were already streamed live; avoid repeating them.
                 if ((failed == 0)); then failed=$status; fi
             else
                 rrpk_note ok BUILT "$x (full log: $run_logs/$x.log)"
