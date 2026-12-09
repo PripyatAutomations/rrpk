@@ -36,8 +36,8 @@ new_count=0
 reused_count=0
 RRPK_REPORT_STAGE="package database and build preparation"
 
-# Keep source packages sequential to satisfy installed-SDK dependencies.
-# Parallelize compilation inside every package, respecting -jN or -j N.
+# Treat -jN as the total compiler budget across concurrently built sources.
+# Install dependency layers serially; never run concurrent APT transactions.
 # Default to -j4 unless an explicit -jN/--jobs=N or DEB_BUILD_OPTIONS
 # parallel=N overrides it. Never pass compiler parallelism to APT.
 jobs="${RRPK_BUILD_JOBS:-}"
@@ -181,7 +181,7 @@ done
 # A module is reusable only when its source/build inputs and every
 # installed output match a checksum-verified successful build.
 mkdir -p deb/.rrpk-build-cache
-rrpk_dependency_key="rrpk-package-cache-v2"
+rrpk_dependency_key="rrpk-package-cache-v3"
 rrpk_sdk_parent_key=''
 rrpk_core_key=''
 # Independent workers consume SDK header contents, not the firmware binary's
@@ -212,7 +212,7 @@ rrpk_build_key() {
         if [[ $module == rustyrig-modems ]]; then
             printf 'sstv=%s\n' "$WITH_SSTV"
         fi
-        sha256sum -- packaging/build-debs.sh .modules .package-scope.sh packaging/rebuild-state.sh
+        sha256sum -- packaging/build-debs.sh .modules .package-scope.sh packaging/rebuild-state.sh packaging/build-schedule.sh
         git -C "src/$module" rev-parse HEAD
         git -C "src/$module" diff --binary HEAD --
         git -C "src/$module" submodule status --recursive 2>/dev/null || true
@@ -262,69 +262,31 @@ rrpk_cache_store() {
     mv -f -- "$tmp" "deb/.rrpk-build-cache/$module"
 }
 
+. packaging/build-schedule.sh
+
+# Source names and output prefixes must be unique because dpkg-buildpackage
+# writes binary artifacts into the shared src/ parent directory.
+declare -A module_key=() module_source=() module_profile=() module_started_at=() module_number=() seen_source=() module_needs_build=()
 selected_modules=()
 for x in $BUILD; do
     if [[ $x == rustyrig-client && $RRPK_SCOPE == server ]]; then
         rrpk_note warn SKIP "$x (server-only build)"
-    else
-        selected_modules+=("$x")
+        continue
     fi
+    selected_modules+=("$x")
 done
-module_index=0
+rrpk_schedule_validate "${selected_modules[@]}"
 module_total=${#selected_modules[@]}
-rrpk_note step PLAN "$module_total source packages; -j$jobs per build"
-for x in "${selected_modules[@]}"; do
-    module_index=$((module_index + 1))
-    module_started=$SECONDS
-    rrpk_note step SOURCE "[$module_index/$module_total] $x"
-    # Standalone applications follow the selected package scope; shared SDKs
-    # and receiver/modem workers remain common prerequisites.
-    if [[ $x == rustyrig-client && $RRPK_SCOPE == server ]]; then
-        echo "=== Scope $RRPK_SCOPE: skipping independent source $x ==="
-        continue
-    fi
-    dir="src/$x"
-    RRPK_REPORT_STAGE="preparing $x"
-    source=$(sed -n 's/^Source:[[:space:]]*//p' "$dir/debian/control" | head -n1)
+rrpk_note step PLAN "$module_total source packages; total compiler budget -j$jobs"
+module_index=0
+mkdir -p logs/build
+run_logs=$(mktemp -d "$PWD/logs/build/run.XXXXXXXX")
+rrpk_note step LOGS "$run_logs"
 
-    # Match dpkg-checkbuilddeps and dpkg-buildpackage profiles. Without
-    # this, selecting one backend still requires the other SDK.
-    build_profiles=''
-    case "$x" in
-        librustyaxe) build_profiles=$(rrpk_audio_build_profiles) ;;
-        rustyrig-rrserver) build_profiles=$(rrpk_scope_profile) ;;
-    esac
-    if [[ $x == librustyrig ]]; then
-        rrpk_sdk_parent_key=$rrpk_dependency_key
-    elif [[ $x == rustyrig-rrserver || $x == rustyrig-client || $x == rustyrig-rrbridge || $x == rustyrig-modems ]]; then
-        # Reuse the installed SDK as the stable worker build boundary.
-        [[ -n $rrpk_sdk_parent_key ]] || { echo "Missing librustyrig SDK build order" >&2; exit 1; }
-        sdk_hash=$(rrpk_sdk_header_key) || exit 1
-        rrpk_dependency_key=$(printf '%s\n%s\n' "$rrpk_sdk_parent_key" "$sdk_hash" | sha256sum | awk '{print $1}')
-        if [[ $x == rustyrig-client || $x == rustyrig-rrserver ]]; then
-            [[ -n $rrpk_core_key ]] || { echo "Missing shared core build key" >&2; exit 1; }
-            rrpk_dependency_key=$(printf '%s\n%s\n' "$rrpk_dependency_key" "$rrpk_core_key" | sha256sum | awk '{print $1}')
-        fi
-    fi
-    cache_key=$(rrpk_build_key "$x" "$build_profiles")
-    if [[ $x == librustyrig ]]; then rrpk_core_key=$cache_key; fi
-    if rrpk_cache_reuse "$x" "$cache_key"; then
-        rrpk_note ok CACHED "[$module_index/$module_total] $source: ${#RRPK_REUSED_DEBS[@]} verified packages ($(rrpk_duration "$((SECONDS-module_started))"))"
-        current_build_debs+=("${RRPK_REUSED_DEBS[@]}")
-        reused_count=$((reused_count + ${#RRPK_REUSED_DEBS[@]}))
-        rrpk_dependency_key="$cache_key"
-        continue
-    fi
-    RRPK_REPORT_STAGE="building $source"
-    rrpk_note step BUILD "[$module_index/$module_total] $source ($dir)"
-    if ! (cd "$dir" && DEB_BUILD_PROFILES="$build_profiles" dpkg-checkbuilddeps); then
-        echo "Unmet build dependencies for $source. Run sudo ./install-deps.sh and check that preceding RustyRig packages installed successfully." >&2
-        exit 1
-    fi
-    # Preserve full-rebuild requirements from release/version bumps.
-    rrpk_rebuild_prepare "$x" "deb.$RRPK_SCOPE"
-    rm -f -- "src/${source}_"*.changes
-
+rrpk_compile_module() {
+    local x=$1 worker_jobs=$2 dir="src/$1" source build_profiles
+    source=${module_source[$x]}
+    build_profiles=${module_profile[$x]}
     # Only the binary package version changes. Restore the tracked release
     # changelog even on a failed build; never invoke bump-version.
     (
@@ -362,13 +324,24 @@ for x in "${selected_modules[@]}"; do
         else
             unset DEB_BUILD_PROFILES
         fi
+        DEB_BUILD_OPTIONS=$(sed -E 's/(^|[[:space:]])parallel=[^[:space:]]+//g' <<< " ${DEB_BUILD_OPTIONS:-} " | xargs)
+        export DEB_BUILD_OPTIONS="${DEB_BUILD_OPTIONS:+$DEB_BUILD_OPTIONS }parallel=$worker_jobs"
         # Pass the chosen count into the package's make/deb wrapper too.
         # dpkg-buildpackage has its own make process and cannot borrow
         # rrpk's jobserver; DEB_BUILD_OPTIONS=parallel=N alone does not
         # control every repository's make deb recipe.
-        make deb DEB_BUILD_JOBS="$jobs" WITH_SSTV="$WITH_SSTV"
+        make deb DEB_BUILD_JOBS="$worker_jobs" WITH_SSTV="$WITH_SSTV"
     )
 
+
+}
+
+rrpk_install_module() {
+    local x=$1 source cache_key module_started module_index
+    source=${module_source[$x]}
+    cache_key=${module_key[$x]}
+    module_started=${module_started_at[$x]}
+    module_index=${module_number[$x]}
     changes=( "src/${source}_"*.changes )
     ((${#changes[@]})) || {
         echo "No .changes manifest for $source" >&2
@@ -473,8 +446,118 @@ for x in "${selected_modules[@]}"; do
     rrpk_cache_store "$x" "$cache_key" "${debs[@]}"
     rrpk_rebuild_complete "$x" "deb.$RRPK_SCOPE"
     rrpk_note ok DONE "[$module_index/$module_total] $source: ${#debs[@]} packages ($(rrpk_duration "$((SECONDS-module_started))"))"
-    rrpk_dependency_key="$cache_key"
+
+}
+
+# A wave is compiled completely before installing any of its output.
+# This avoids modifying shared SDKs while a compiler is using them.
+# Job control gives each background build its own process group so an
+# interrupted run can terminate the entire build tree, not just its shell.
+declare -a wave_pids=()
+rrpk_scheduler_exit() {
+    local status=$1 pid
+    trap - EXIT
+    if (("${#wave_pids[@]}")); then
+        for pid in "${wave_pids[@]}"; do
+            kill -TERM -- "-$pid" 2>/dev/null || :
+        done
+        for pid in "${wave_pids[@]}"; do wait "$pid" 2>/dev/null || :; done
+    fi
+    rrpk_report_exit "$status"
+    exit "$status"
+}
+trap 'rrpk_scheduler_exit "$?"' EXIT
+set -m
+for wave in 0 1 2 3; do
+    ready=()
+    for x in "${selected_modules[@]}"; do
+        [[ $(rrpk_schedule_wave "$x") == "$wave" ]] || continue
+        module_index=$((module_index + 1))
+        module_number[$x]=$module_index
+        module_started_at[$x]=$SECONDS
+        RRPK_REPORT_STAGE="preparing $x"
+        rrpk_note step SOURCE "[$module_index/$module_total] $x"
+        dir="src/$x"
+        source=$(sed -n 's/^Source:[[:space:]]*//p' "$dir/debian/control" | head -n1)
+        [[ -n $source && -z ${seen_source[$source]+x} ]] || { echo "Missing or duplicate Debian source name: $source" >&2; exit 1; }
+        seen_source[$source]=1
+        module_source[$x]=$source
+        build_profiles=''
+        case "$x" in
+            librustyaxe) build_profiles=$(rrpk_audio_build_profiles) ;;
+            rustyrig-rrserver) build_profiles=$(rrpk_scope_profile) ;;
+        esac
+        module_profile[$x]=$build_profiles
+        # Hash actual upstream build keys rather than the preceding unrelated
+        # component. Workers retain the stable SDK-header cache boundary.
+        rrpk_dependency_key="rrpk-package-cache-v3"
+        for dep in $(rrpk_schedule_dependencies "$x"); do
+            [[ -n ${module_key[$dep]:-} ]] || { echo "Missing dependency key: $x -> $dep" >&2; exit 1; }
+            if [[ $dep == librustyrig && ( $x == rustyrig-rrbridge || $x == rustyrig-modems ) ]]; then
+                sdk_hash=$(rrpk_sdk_header_key) || exit 1
+                rrpk_dependency_key+="/$sdk_hash"
+            else
+                rrpk_dependency_key+="/${module_key[$dep]}"
+            fi
+        done
+        cache_key=$(rrpk_build_key "$x" "$build_profiles")
+        module_key[$x]=$cache_key
+        if rrpk_cache_reuse "$x" "$cache_key"; then
+            rrpk_note ok CACHED "[$module_index/$module_total] $source: ${#RRPK_REUSED_DEBS[@]} verified packages"
+            current_build_debs+=("${RRPK_REUSED_DEBS[@]}")
+            reused_count=$((reused_count + ${#RRPK_REUSED_DEBS[@]}))
+            continue
+        fi
+        if ! (cd "$dir" && DEB_BUILD_PROFILES="$build_profiles" dpkg-checkbuilddeps); then
+            echo "Unmet build dependencies for $source. Run sudo ./install-deps.sh." >&2
+            exit 1
+        fi
+        rrpk_rebuild_prepare "$x" "deb.$RRPK_SCOPE"
+        rm -f -- "src/${source}_"*.changes
+        ready+=("$x")
+    done
+    (("${#ready[@]}")) || continue
+    # Bound concurrency and divide compiler jobs across the current batch.
+    # -j1 keeps the former serial behavior (with layer barriers).
+    for ((offset=0; offset<${#ready[@]}; offset+=width)); do
+        width=$(("${#ready[@]}" - offset))
+        if ((width > jobs)); then width=$jobs; fi
+        worker_jobs=$((jobs / width))
+        wave_pids=()
+        batch=("${ready[@]:offset:width}")
+        RRPK_REPORT_STAGE="compiling dependency layer $((wave+1))"
+        for x in "${batch[@]}"; do
+            rrpk_note step BUILD "[${module_number[$x]}/$module_total] $x (-j$worker_jobs; $run_logs/$x.log)"
+            (
+                set +m
+                trap - EXIT INT TERM
+                rrpk_compile_module "$x" "$worker_jobs"
+            ) >"$run_logs/$x.log" 2>&1 &
+            wave_pids+=("$!")
+        done
+        failed=0
+        for i in "${!wave_pids[@]}"; do
+            x=${batch[$i]}
+            status=0
+            wait "${wave_pids[$i]}" || status=$?
+            if ((status)); then
+                rrpk_note warn FAILED "$x (exit $status); $run_logs/$x.log"
+                tail -n 80 "$run_logs/$x.log" >&2
+                if ((failed == 0)); then failed=$status; fi
+            else
+                rrpk_note ok BUILT "$x (full log: $run_logs/$x.log)"
+            fi
+        done
+        wave_pids=()
+        if ((failed)); then exit "$failed"; fi
+    done
+    # Original module order preserves runtime installation dependencies,
+    # including fwdsp before the client. No compiler remains running here.
+    for x in "${ready[@]}"; do
+        rrpk_install_module "$x"
+    done
 done
+set +m
 
 
 # Publish a success marker only after the *entire* selected build and all APT
