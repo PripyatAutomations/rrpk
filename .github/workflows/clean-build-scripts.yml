@@ -2,15 +2,19 @@ name: Clean-build helper checks
 on:
   push:
     paths:
-      - 'packaging/setup-clean-chroot.sh'
-      - 'packaging/build-clean-debs.sh'
+      - 'packaging/**'
+      - 'tools/**'
+      - 'tests/test-report.sh'
+      - 'toolkit.sh'
       - '.package-scope.sh'
       - '.modules'
       - '.github/workflows/clean-build-scripts.yml'
   pull_request:
     paths:
-      - 'packaging/setup-clean-chroot.sh'
-      - 'packaging/build-clean-debs.sh'
+      - 'packaging/**'
+      - 'tools/**'
+      - 'tests/test-report.sh'
+      - 'toolkit.sh'
       - '.package-scope.sh'
       - '.modules'
       - '.github/workflows/clean-build-scripts.yml'
@@ -20,7 +24,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Validate shell syntax
-        run: bash -n packaging/setup-clean-chroot.sh packaging/build-clean-debs.sh .package-scope.sh
+        run: |
+          for script in packaging/*.sh tools/*.sh toolkit.sh .package-scope.sh; do
+            bash -n "$script"
+          done
+      - name: Terminal reporting regression tests
+        run: bash tests/test-report.sh
       - name: Validate scope parser
         run: |
           bash -c '. .package-scope.sh; rrpk_scope_parse --with-client -j4; test "$RRPK_SCOPE" = client; test "$RRPK_BUILD_JOBS" = 4'
