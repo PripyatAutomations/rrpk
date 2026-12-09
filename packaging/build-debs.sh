@@ -177,6 +177,7 @@ done
 mkdir -p deb/.rrpk-build-cache
 rrpk_dependency_key="rrpk-package-cache-v2"
 rrpk_sdk_parent_key=''
+rrpk_dsp_key=''
 # Independent workers consume SDK header contents, not the firmware binary's
 # changing revision. A firmware implementation-only change must not rebuild
 # receiver modules or modem workers when their public build inputs are stable.
@@ -279,8 +280,13 @@ for x in ${BUILD}; do
         [[ -n $rrpk_sdk_parent_key ]] || { echo "Missing librustyrig SDK build order" >&2; exit 1; }
         sdk_hash=$(rrpk_sdk_header_key) || exit 1
         rrpk_dependency_key=$(printf '%s\n%s\n' "$rrpk_sdk_parent_key" "$sdk_hash" | sha256sum | awk '{print $1}')
+        if [[ $x == rustyrig-client ]]; then
+            [[ -n $rrpk_dsp_key ]] || { echo "Missing DSP provider build key" >&2; exit 1; }
+            rrpk_dependency_key=$(printf '%s\n%s\n' "$rrpk_dependency_key" "$rrpk_dsp_key" | sha256sum | awk '{print $1}')
+        fi
     fi
     cache_key=$(rrpk_build_key "$x" "$build_profiles")
+    if [[ $x == rustyrig-rrserver ]]; then rrpk_dsp_key=$cache_key; fi
     if rrpk_cache_reuse "$x" "$cache_key"; then
         echo "=== Unchanged $source: reusing ${#RRPK_REUSED_DEBS[@]} verified installed package(s) ==="
         current_build_debs+=("${RRPK_REUSED_DEBS[@]}")
