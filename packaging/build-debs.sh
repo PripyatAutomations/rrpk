@@ -182,7 +182,7 @@ rrpk_worker_parent_key=''
 # receiver modules or modem workers when their public build inputs are stable.
 rrpk_sdk_header_key() {
     local roots=() root
-    for root in rustyrig rrgpio rrclient rrserver rrscript libfwdspmgr librrsdrutils librrsdrmgr; do
+    for root in rustyrig rrgpio librrsdrutils librrsdrmgr; do
         [[ ! -d /usr/include/$root ]] || roots+=("/usr/include/$root")
     done
     ((${#roots[@]})) || { echo "rustyrig-dev headers are not installed" >&2; return 1; }
