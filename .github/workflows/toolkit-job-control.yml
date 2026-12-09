@@ -1,0 +1,22 @@
+name: Toolkit process-group job control
+on:
+  push:
+    branches:
+      - 'fix/toolkit-job-control-*'
+      - master
+    paths:
+      - 'packaging/build-debs.sh'
+      - 'tests/test-toolkit-signals.py'
+      - '.github/workflows/toolkit-job-control.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  signal-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check shell syntax
+        run: bash -n packaging/build-debs.sh
+      - name: Verify Ctrl-Z / fg / Ctrl-C propagation
+        run: python3 tests/test-toolkit-signals.py
