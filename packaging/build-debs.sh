@@ -458,11 +458,37 @@ rrpk_install_module() {
 # Job control gives each background build its own process group so an
 # interrupted run can terminate the entire build tree, not just its shell.
 declare -a wave_pids=()
+rrpk_scheduler_suspended=0
+rrpk_scheduler_suspend() {
+    # Each build worker owns a process group (established while Bash monitor
+    # mode was enabled). Freeze tee, dpkg-buildpackage, make, compilers and
+    # their descendants before suspending the parent shell.
+    ((rrpk_scheduler_suspended)) && return 0
+    rrpk_scheduler_suspended=1
+    local pid
+    for pid in "${wave_pids[@]}"; do
+        kill -STOP -- "-$pid" 2>/dev/null || :
+    done
+    # SIGSTOP cannot be ignored. The invoking shell's fg/bg operation
+    # supplies SIGCONT, which triggers rrpk_scheduler_resume below.
+    kill -STOP "$BASHPID"
+}
+rrpk_scheduler_resume() {
+    ((rrpk_scheduler_suspended)) || return 0
+    rrpk_scheduler_suspended=0
+    local pid
+    for pid in "${wave_pids[@]}"; do
+        kill -CONT -- "-$pid" 2>/dev/null || :
+    done
+}
 rrpk_scheduler_exit() {
     local status=$1 pid
     trap - EXIT
     if (("${#wave_pids[@]}")); then
+        # SIGTERM does not reach stopped processes until resumed.
+        rrpk_scheduler_resume
         for pid in "${wave_pids[@]}"; do
+            kill -CONT -- "-$pid" 2>/dev/null || :
             kill -TERM -- "-$pid" 2>/dev/null || :
         done
         for pid in "${wave_pids[@]}"; do wait "$pid" 2>/dev/null || :; done
@@ -471,7 +497,10 @@ rrpk_scheduler_exit() {
     exit "$status"
 }
 trap 'rrpk_scheduler_exit "$?"' EXIT
-set -m
+trap 'rrpk_scheduler_exit 130' INT
+trap 'rrpk_scheduler_exit 143' TERM
+trap rrpk_scheduler_suspend TSTP
+trap rrpk_scheduler_resume CONT
 for wave in 0 1 2 3; do
     ready=()
     for x in "${selected_modules[@]}"; do
@@ -532,6 +561,10 @@ for wave in 0 1 2 3; do
         status_dir=$(mktemp -d "$run_logs/status.XXXXXXXX")
         batch=("${ready[@]:offset:width}")
         RRPK_REPORT_STAGE="compiling dependency layer $((wave+1))"
+        # Temporarily enable monitor mode so each background worker has
+        # a distinct PGID. Disable it again before waiting: otherwise a
+        # foreground sleep/poll can steal terminal Ctrl+Z from the scheduler.
+        set -m
         for x in "${batch[@]}"; do
             rrpk_note step BUILD "[${module_number[$x]}/$module_total] $x (-j$worker_jobs; $run_logs/$x.log)"
             (
@@ -551,7 +584,9 @@ for wave in 0 1 2 3; do
             wave_pids+=("$!")
             rrpk_pid_module[$!]=$x
         done
+        set +m
         rrpk_wait_batch "$status_dir" "${wave_pids[@]}"
+        wave_pids=()
     done
     # Original module order preserves runtime installation dependencies,
     # including fwdsp before the client. No compiler remains running here.
@@ -559,7 +594,6 @@ for wave in 0 1 2 3; do
         rrpk_install_module "$x"
     done
 done
-set +m
 
 
 # Publish a success marker only after the *entire* selected build and all APT
