@@ -58,6 +58,8 @@ jobs:
             bash rrclient/tests/test_audio_graph.sh
             bash rrclient/tests/test_control_graph_codec.sh
             bash rrclient/tests/test_audio_routes.sh
+            bash rrclient/tests/test_audio_processors.sh
+            bash rrclient/tests/test_canvas_marks.sh
             bash rrclient/tests/test_gtk_server_routing.sh
             make test-audio-fanout
           )
@@ -75,7 +77,7 @@ jobs:
             readelf -d "$binary" | grep -F 'librustyrig.so.1'
             readelf -d "$binary" | grep -F 'librrprotocol.so.1'
             nm -D --defined-only "$binary" > /tmp/"$app".symbols
-            if grep -E ' (rr_audio_engine_new|rr_audio_graph_new|rr_audio_route_document_parse|rr_audio_pulse_restore_profiles|rr_control_graph_text_validate|rrscript_host_open|rrscript_audio_new|rrscript_sequence_new|rr_file_chunk_pack|rr_rf_wire_pack)$' /tmp/"$app".symbols; then
+            if grep -E ' (rr_audio_engine_new|rr_audio_gate_init|rr_audio_switch_init|rr_audio_graph_new|rr_audio_route_document_parse|rr_audio_pulse_restore_profiles|rr_control_graph_text_validate|rrscript_host_open|rrscript_audio_new|rrscript_sequence_new|rr_file_chunk_pack|rr_rf_wire_pack)$' /tmp/"$app".symbols; then
               echo "FAIL: $app still defines a shared implementation"
               exit 1
             fi

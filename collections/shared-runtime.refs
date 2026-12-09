@@ -2,7 +2,7 @@
 # Unmodified sources follow their remote defaults.
 librustyaxe commit 3fcfdec5f6ac4268bfe61301ed75f52c59b16c19
 librrprotocol commit e9ffd40aa127b9db7d5e1d0a6ded4c6466758101
-librustyrig commit 7318808631c5be64774d140cfc0686af6a44a96f
-rustyrig-client commit 588a2c8b915951cf39bf5c50dfa7686aec2579d3
+librustyrig commit 695e49fb2d29fc286757cfac0b963c33032caa39
+rustyrig-client commit 4932631fae82d9cb93dce188c26c8c6af19d6af0
 rustyrig-rrserver commit 6539266341ecefbc727323f049b9450a1ac818c3
 rustyrig-rrbridge commit 820530ca5148f69d195a00df09cc1525aa519c7e
