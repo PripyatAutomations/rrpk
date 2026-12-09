@@ -90,7 +90,7 @@ fi
 # those named packages. Let dpkg evaluate versions, alternatives and
 # build profiles rather than duplicating Debian's dependency parser.
 . .modules
-internal='^(librustyaxe-dev|librustyirc-dev|librustyscript-dev|librustyui-dev|librustyui-curses-dev|librustyui-gtk-dev|librrprotocol-dev|librustyrig-dev|rustyrig-dev|rustyrig-fwdsp|rustyrig-fwdsp-dev)$'
+internal='^(librustyaxe-dev|librustyirc-dev|librustyscript-dev|librustyui-dev|librustyui-curses-dev|librustyui-gtk-dev|librrprotocol-dev|librustyrig-dev|rustyrig-dev|rustyrig-fwdsp)$'
 for component in ${BUILD}; do
     control="src/$component/debian/control"
     if [[ ! -r "$control" ]]; then
