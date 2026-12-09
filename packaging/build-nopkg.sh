@@ -13,6 +13,10 @@ jobs="${RRPK_BUILD_JOBS:-4}"
 ./tools/update-all.sh "$@"
 
 for x in ${BUILD}; do
+    if [[ ($x == rustyrig-client && $RRPK_SCOPE == server) ||
+          ($x == rustyrig-rrserver && $RRPK_SCOPE == client) ]]; then
+        continue
+    fi
     dir=src/$x
     source=$(sed -n 's/^Source:[[:space:]]*//p' "$dir/debian/control")
 
@@ -21,6 +25,8 @@ for x in ${BUILD}; do
     extras=()
     if [[ $x == rustyrig-modems ]]; then
         extras=("WITH_SSTV=${WITH_SSTV:-no}")
+    elif [[ $x == rustyrig-fw ]]; then
+        extras=("BUILD_RRSERVER=false" "BUILD_RRCLIENT=false" "USE_GTK=false")
     fi
     make -C "$dir" -j"$jobs" world "${extras[@]}"
 
