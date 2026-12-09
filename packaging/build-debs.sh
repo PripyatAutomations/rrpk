@@ -624,6 +624,29 @@ for deb in "${current_build_debs[@]}"; do
 done
 rrpk_package_summary "${summary_paths[@]}"
 
+# Publish an install-only freshness snapshot after successful build/install.
+# The snapshot is deliberately absent for partial and failed builds.
+snapshot=$(mktemp "deb/.rrpk-install-state.tmp.XXXXXXXX")
+{
+    printf 'scope=%s\n' "$RRPK_SCOPE"
+    printf 'rrpk=%s\n' "$(git rev-parse HEAD 2>/dev/null || echo unknown)"
+    for x in "${selected_modules[@]}"; do
+        printf 'module=%s %s\n' "$x" "$(git -C "src/$x" rev-parse HEAD)"
+    done
+} > "$snapshot"
+# Dirty source trees cannot be safely represented by commit hashes.
+fresh=1
+for x in "${selected_modules[@]}"; do
+    if [[ -n $(git -C "src/$x" status --porcelain --untracked-files=normal) ]]; then
+        fresh=0
+        break
+    fi
+done
+if ((fresh)); then
+    mv -f "$snapshot" deb/.rrpk-install-state
+else
+    rm -f "$snapshot" deb/.rrpk-install-state
+fi
 printf '%s\n' "$finalize_message"
 echo "For regression recovery, inspect last-good/ or run ./toolkit.sh restore."
 rrpk_banner success "DEBIAN BUILD COMPLETE" \
