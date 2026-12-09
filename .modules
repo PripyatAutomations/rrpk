@@ -1,7 +1,7 @@
 # Core source modules, built in dependency order.
 # Build firmware first: it publishes rustyrig-dev for these standalone workers.
 # Their independent .deb caches then skip unrelated firmware rebuilds.
-BUILD="librustyaxe librrprotocol callsign-lookup rustyrig-fw rustyrig-rrbridge rustyrig-modems"
+BUILD="librustyaxe librrprotocol callsign-lookup librustyrig rustyrig-fw rustyrig-rrbridge rustyrig-modems"
 
 # Optional production executables are fetched/built with every rrpk build.
 # The large decoder recording fixtures are strictly opt-in.
