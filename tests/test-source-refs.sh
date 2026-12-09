@@ -133,4 +133,13 @@ reject select_refs --default-refs
 [[ $(branch rustyrig-fw) == semantic-actions ]]
 bash tools/collections.sh delete pinned
 [[ ! -e .rrpk-collections/pinned.refs ]]
+# A historical librustyrig revision need not know the FWDSP worker yet.
+git init -q -b main "$tmp/work/src/librustyrig"
+git -C src/librustyrig commit -q --allow-empty -m baseline
+touch src/librustyrig/fwdsp-worker src/librustyrig/libfwdspmgr.so.0
+rrpk_debian_excludes src/librustyrig
+[[ -z $(git -C src/librustyrig status --porcelain) ]]
+[[ -f src/librustyrig/fwdsp-worker ]]
+touch src/librustyrig/source.c
+[[ $(git -C src/librustyrig status --porcelain) == '?? source.c' ]]
 echo "PASS: branch/tag/collection switching, preflight, shallow tracking, and build invalidation"
