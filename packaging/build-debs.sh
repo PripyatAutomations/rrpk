@@ -398,13 +398,13 @@ rrpk_install_module() {
             # same APT transaction, or preserve the worker on client-only.
             server_status=$(dpkg-query -W -f='${Status}' rustyrig-server 2>/dev/null || true)
             server_dep=$(dpkg-query -W -f='${Depends}' rustyrig-server 2>/dev/null || true)
-            old_worker=$(sed -nE 's/.*rustyrig-fwdsp \\(= ([^)]+)\\).*/\\1/p' <<< "$server_dep")
+            old_worker=$(sed -nE 's/.*rustyrig-fwdsp \(= ([^)]+)\).*/\1/p' <<< "$server_dep")
             installed_worker=$(dpkg-query -W -f='${Version}' rustyrig-fwdsp 2>/dev/null || true)
             new_worker=$(dpkg-deb -f "./deb/$deb" Version)
             if [[ $server_status == 'install ok installed' && -n $old_worker &&
                   $installed_worker == "$old_worker" && $new_worker != "$old_worker" ]]; then
                 if [[ $RRPK_SCOPE == client ]]; then
-                    client_min=$(sed -nE 's/.*rustyrig-fwdsp \\(>= ([^)]+)\\).*/\\1/p' src/rustyrig-client/debian/control | head -n1)
+                    client_min=$(sed -nE 's/.*rustyrig-fwdsp \(>= ([^)]+)\).*/\1/p' src/rustyrig-client/debian/control | head -n1)
                     if [[ -z $client_min ]] ||
                        ! dpkg --compare-versions "$installed_worker" ge "$client_min"; then
                         echo "Installed server pins rustyrig-fwdsp=$old_worker; client needs >= ${client_min:-unknown}." >&2
