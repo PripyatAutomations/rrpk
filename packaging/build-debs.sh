@@ -344,6 +344,7 @@ rrpk_compile_module() {
 
 }
 
+deferred_fwdsp=''
 rrpk_install_module() {
     local x=$1 source cache_key module_started module_index
     source=${module_source[$x]}
@@ -384,6 +385,33 @@ rrpk_install_module() {
         mv -f -- "src/$deb" "deb/$deb"
         current_build_debs+=("$deb")
         new_count=$((new_count + 1))
+        if [[ $package_name == rustyrig-fwdsp && $x == librustyrig ]]; then
+            # Old servers required exactly their build's FWDSP version.
+            # Defer upgrades until the new server can be installed in the
+            # same APT transaction, or preserve the worker on client-only.
+            server_status=$(dpkg-query -W -f='${Status}' rustyrig-server 2>/dev/null || true)
+            server_dep=$(dpkg-query -W -f='${Depends}' rustyrig-server 2>/dev/null || true)
+            old_worker=$(sed -nE 's/.*rustyrig-fwdsp \\(= ([^)]+)\\).*/\\1/p' <<< "$server_dep")
+            installed_worker=$(dpkg-query -W -f='${Version}' rustyrig-fwdsp 2>/dev/null || true)
+            new_worker=$(dpkg-deb -f "./deb/$deb" Version)
+            if [[ $server_status == 'install ok installed' && -n $old_worker &&
+                  $installed_worker == "$old_worker" && $new_worker != "$old_worker" ]]; then
+                if [[ $RRPK_SCOPE == client ]]; then
+                    client_min=$(sed -nE 's/.*rustyrig-fwdsp \\(>= ([^)]+)\\).*/\\1/p' src/rustyrig-client/debian/control | head -n1)
+                    if [[ -z $client_min ]] ||
+                       ! dpkg --compare-versions "$installed_worker" ge "$client_min"; then
+                        echo "Installed server pins rustyrig-fwdsp=$old_worker; client needs >= ${client_min:-unknown}." >&2
+                        echo "Use ./toolkit.sh build --all for a synchronized upgrade." >&2
+                        exit 1
+                    fi
+                    rrpk_note warn HOLD "Keeping compatible FWDSP $installed_worker for existing server"
+                    continue
+                fi
+                deferred_fwdsp="./deb/$deb"
+                rrpk_note step DEFER "Installing shared FWDSP with updated server"
+                continue
+            fi
+        fi
         if rrpk_audio_package_selected "$package_name"; then
             packages+=( "./deb/$deb" )
         else
@@ -398,6 +426,10 @@ rrpk_install_module() {
         mv -f -- "$changes_file" deb/
     done
 
+    if [[ $x == rustyrig-rrserver && -n $deferred_fwdsp ]]; then
+        packages+=("$deferred_fwdsp")
+        deferred_fwdsp=''
+    fi
     printf '  %s\n' "${packages[@]}"
 
     RRPK_REPORT_STAGE="installing $source"
