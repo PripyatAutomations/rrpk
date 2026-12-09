@@ -258,8 +258,7 @@ rrpk_cache_store() {
 for x in ${BUILD}; do
     # Standalone applications follow the selected package scope; shared SDKs
     # and receiver/modem workers remain common prerequisites.
-    if [[ ($x == rustyrig-client && $RRPK_SCOPE == server) ||
-          ($x == rustyrig-rrserver && $RRPK_SCOPE == client) ]]; then
+    if [[ $x == rustyrig-client && $RRPK_SCOPE == server ]]; then
         echo "=== Scope $RRPK_SCOPE: skipping independent source $x ==="
         continue
     fi
@@ -271,6 +270,7 @@ for x in ${BUILD}; do
     build_profiles=''
     case "$x" in
         librustyaxe) build_profiles=$(rrpk_audio_build_profiles) ;;
+        rustyrig-rrserver) build_profiles=$(rrpk_scope_profile) ;;
     esac
     if [[ $x == librustyrig ]]; then
         rrpk_sdk_parent_key=$rrpk_dependency_key
