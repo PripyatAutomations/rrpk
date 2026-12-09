@@ -281,7 +281,21 @@ for x in $BUILD; do
     # Debian source. Its client-only build profile produces ONLY fwdsp,
     # without compiling the server daemon or optional server modules.
     if [[ $x == rustyrig-rrserver && $RRPK_SCOPE == client ]]; then
-        rrpk_note step SHARED "$x: shared fwdsp helper only (no rrserver)"
+        # The shared fwdsp worker is versioned alongside rrserver. An
+        # already installed compatible worker must not be bumped just
+        # because the client is rebuilt: an installed server can require
+        # the exact older fwdsp binary version.
+        fwdsp_status=$(dpkg-query -W -f='\${Status}' rustyrig-fwdsp 2>/dev/null || true)
+        fwdsp_version=$(dpkg-query -W -f='\${Version}' rustyrig-fwdsp 2>/dev/null || true)
+        fwdsp_min=$(sed -nE 's/.*rustyrig-fwdsp \\(>= ([^)]+)\\).*/\\1/p' \
+            src/rustyrig-client/debian/control | head -n1)
+        if [[ $fwdsp_status == 'install ok installed' && -n $fwdsp_min &&
+              -n $fwdsp_version ]] &&
+           dpkg --compare-versions "$fwdsp_version" ge "$fwdsp_min"; then
+            rrpk_note ok SHARED "Using installed rustyrig-fwdsp $fwdsp_version (needs >= $fwdsp_min); preserving server compatibility"
+            continue
+        fi
+        rrpk_note step SHARED "$x: build shared fwdsp helper only (no rrserver)"
     fi
     selected_modules+=("$x")
 done
