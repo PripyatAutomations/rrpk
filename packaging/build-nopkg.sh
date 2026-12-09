@@ -25,8 +25,6 @@ for x in ${BUILD}; do
     extras=()
     if [[ $x == rustyrig-modems ]]; then
         extras=("WITH_SSTV=${WITH_SSTV:-no}")
-    elif [[ $x == rustyrig-fw ]]; then
-        extras=("BUILD_RRSERVER=false" "BUILD_RRCLIENT=false" "USE_GTK=false")
     fi
     make -C "$dir" -j"$jobs" world "${extras[@]}"
 
@@ -37,10 +35,7 @@ for x in ${BUILD}; do
     echo ""
     echo "=== Installing $source ==="
     sudo make -C "$dir" install "${extras[@]}"
-    if [[ $x == rustyrig-fw ]]; then
-        # Independent workers use installed rustyrig-worker.pc and headers.
-        sudo make -C "$dir" install-dev
-    fi
+
     rrpk_rebuild_complete "$x" "source.$RRPK_SCOPE"
 done
 
