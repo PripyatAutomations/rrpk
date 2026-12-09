@@ -1,5 +1,5 @@
 # The historic rustyrig-fw monorepo is no longer a build input.
-# librustyrig provides common assets and SDK; the native server owns fwdsp.
+# librustyrig provides common assets, SDK, FWDSP worker and manager.
 BUILD="librustyaxe librrprotocol callsign-lookup librustyrig rustyrig-rrserver rustyrig-client rustyrig-rrbridge rustyrig-modems"
 
 # Optional production executables are fetched/built with every rrpk build.
