@@ -94,10 +94,12 @@ jobs:
               verify_sources
               cp "collections/$COLLECTION.refs" deb/.rrpk-sources.refs
               bash toolkit.sh bundle "$TAG"
+              echo "::notice::Debian build, installation and bundle complete; starting regression gate"
               # Preserve a build-tested candidate for diagnosis even if
               # the later full regression gate fails. Publishing still
               # requires the entire build job to succeed.
               apt-get -y install xvfb xauth
+              make -C src/rustyrig-rrserver test-cw-key
               bash toolkit.sh test
               verify_sources
             '
@@ -117,7 +119,9 @@ jobs:
             dist/*.tar.gz
             dist/*.tar.gz.sha256
           if-no-files-found: error
-      - uses: actions/upload-artifact@v6
+      - name: Upload source snapshot for reproducibility
+        if: ${{ always() && hashFiles('ci-snapshot/rrpk.bundle') != '' }}
+        uses: actions/upload-artifact@v6
         with:
           name: rrpk-tested-snapshot
           retention-days: 2
