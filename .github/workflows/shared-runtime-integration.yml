@@ -46,17 +46,11 @@ jobs:
           make -C src/librrprotocol test
           make -C src/librustyrig test
       - name: Installed consumer regressions
-        env:
-          # CI must not query public SDR directories. Local HTTP fixtures bypass proxy.
-          HTTP_PROXY: http://127.0.0.1:9
-          HTTPS_PROXY: http://127.0.0.1:9
-          ALL_PROXY: http://127.0.0.1:9
-          http_proxy: http://127.0.0.1:9
-          https_proxy: http://127.0.0.1:9
-          all_proxy: http://127.0.0.1:9
-          NO_PROXY: localhost,127.0.0.1,::1
-          no_proxy: localhost,127.0.0.1,::1
         run: |
+          # Public SDR providers are never contacted by this test stage.
+          export HTTP_PROXY=http://127.0.0.1:9 HTTPS_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9
+          export http_proxy="$HTTP_PROXY" https_proxy="$HTTPS_PROXY" all_proxy="$ALL_PROXY"
+          export NO_PROXY=localhost,127.0.0.1,::1 no_proxy=localhost,127.0.0.1,::1
           (
             cd src/rustyrig-client
             export C_INCLUDE_PATH="$PWD/inc:$PWD/build/rrclient"
