@@ -109,6 +109,32 @@ jobs:
           for dir in logs dist ci-snapshot; do
             if [[ -d "$dir" ]]; then sudo chown -R "$(id -u):$(id -g)" "$dir"; fi
           done
+      - name: Summarize failed component tests
+        if: always()
+        run: |
+          shopt -s nullglob
+          reports=(logs/test-all-*.log)
+          if (( ${#reports[@]} == 0 )); then
+            echo 'No component test report was generated.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          {
+            echo '## Component regression results'
+            echo
+            echo '| Component | Failed test scripts | Result |'
+            echo '|---|---:|---|'
+            awk '
+              /^========== BEGIN / { module=$3; failures=0 }
+              /^FAIL \([0-9]+\): / { failures++ }
+              /^========== END / { printf "| %s | %d | %s |\\n", module, failures, $4 }
+            ' "${reports[-1]}"
+            echo
+            echo '### Failed scripts'
+            echo
+            echo '~~~text'
+            awk '/^========== BEGIN / { module=$3 } /^FAIL \([0-9]+\): / { print module ": " $0 }' "${reports[-1]}"
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload build-tested candidate tarball (not a release)
         if: ${{ always() && hashFiles('dist/*.tar.gz.sha256') != '' }}
         uses: actions/upload-artifact@v7
