@@ -4,6 +4,7 @@ rrpk stays on master. A daily build is a coordinated snapshot of exact
 remote default commits of every repository in .modules (including the optional
 testdata pin). The GitHub Actions workflow runs at 06:23 UTC every day; run
 **Coordinated Debian bundles** manually with all inputs blank for an extra daily.
+Changes to the channel/CI scripts on master also trigger this workflow.
 
 The build takes place in a fresh Debian 13 amd64 container. Only after the
 full package build, test suite, source revision verification and checksummed

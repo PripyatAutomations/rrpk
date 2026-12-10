@@ -38,7 +38,9 @@ fresh_debs() {
     done
 }
 
-if fresh_debs; then
+# Explicit source selection must not install a cached package set from
+# a different collection before resolving the requested remote channel.
+if [[ -z $RRPK_REF_MODE ]] && fresh_debs; then
     printf 'Found %d verified packages matching recorded source revisions.\n' "${#RRPK_GOOD_FILES[@]}"
     if [[ -t 0 ]]; then
         read -r -p "Install existing packages instead of rebuilding? [Y/n] " answer

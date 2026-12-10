@@ -2,6 +2,14 @@ name: Coordinated Debian bundles
 on:
   schedule:
     - cron: '23 6 * * *'
+  push:
+    branches: [master]
+    paths:
+      - '.github/workflows/release-debs.yml'
+      - 'tools/ci-prepare-collection.sh'
+      - 'tools/select-published.sh'
+      - 'tools/source-refs.sh'
+      - 'tests/test-published-channels.sh'
   workflow_dispatch:
     inputs:
       collection:
@@ -35,6 +43,8 @@ jobs:
           ref: ${{ inputs.rrpk_commit || github.sha }}
           fetch-depth: 0
           persist-credentials: false
+      - name: Test published-channel selection
+        run: bash tests/test-published-channels.sh
       - name: Capture and validate exact source collection
         id: snapshot
         env:
