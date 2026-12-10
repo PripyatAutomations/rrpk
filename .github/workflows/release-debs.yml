@@ -81,18 +81,25 @@ jobs:
               export RRPK_BUILD_REVISION="$((GITHUB_RUN_ID * 100 + GITHUB_RUN_ATTEMPT))"
               RRPK_CI_EPHEMERAL=1 bash tools/ci-debian-install-env.sh
               bash toolkit.sh build --all -j4
-              apt-get -y install xvfb xauth
-              bash toolkit.sh test
               . .modules
               . tools/source-refs.sh
               declare -A kinds=() values=()
               rrpk_collection_load "collections/$COLLECTION.refs"
-              for module in $SOURCES; do
-                  [[ $(git -C "src/$module" rev-parse HEAD) == "${values[$module]}" ]]
-                  git -C "src/$module" diff --quiet HEAD --
-              done
+              verify_sources() {
+                  for module in $SOURCES; do
+                      [[ $(git -C "src/$module" rev-parse HEAD) == "${values[$module]}" ]]
+                      git -C "src/$module" diff --quiet HEAD --
+                  done
+              }
+              verify_sources
               cp "collections/$COLLECTION.refs" deb/.rrpk-sources.refs
               bash toolkit.sh bundle "$TAG"
+              # Preserve a build-tested candidate for diagnosis even if
+              # the later full regression gate fails. Publishing still
+              # requires the entire build job to succeed.
+              apt-get -y install xvfb xauth
+              bash toolkit.sh test
+              verify_sources
             '
       - name: Make container outputs readable by artifact uploader
         if: always()
@@ -100,7 +107,9 @@ jobs:
           for dir in logs dist ci-snapshot; do
             if [[ -d "$dir" ]]; then sudo chown -R "$(id -u):$(id -g)" "$dir"; fi
           done
-      - uses: actions/upload-artifact@v6
+      - name: Upload build-tested candidate bundle (not a release)
+        if: ${{ always() && hashFiles('dist/*.tar.gz.sha256') != '' }}
+        uses: actions/upload-artifact@v6
         with:
           name: rustyrig-${{ steps.snapshot.outputs.tag }}-debian-trixie-amd64
           retention-days: 7

@@ -16,3 +16,9 @@ master. The small packaging workflows were combined without deleting their
 test scripts. Old monorepo and experimental-branch staging targets are no
 longer part of regular CI. Published tags and existing run history remain
 intact.
+
+A successfully compiled and installed collection is bundled before the full
+component regression suite. If tests fail, its build-tested bundle can be
+retrieved from the run's artifacts for diagnosis, but it is **not** a daily
+release. Only a successful entire build job (including component tests and
+source-revision verification) can create the immutable release tag.
