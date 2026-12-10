@@ -22,3 +22,7 @@ component regression suite. If tests fail, its build-tested bundle can be
 retrieved from the run's artifacts for diagnosis, but it is **not** a daily
 release. Only a successful entire build job (including component tests and
 source-revision verification) can create the immutable release tag.
+
+The candidate tar.gz and SHA256 are two direct single-file workflow artifacts
+(`archive: false`); no ZIP wrapper is needed. The publish job retrieves both
+and checks the digest before attaching the same files to the release.
