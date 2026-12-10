@@ -10,6 +10,9 @@ on:
       - 'tools/select-published.sh'
       - 'tools/source-refs.sh'
       - 'tests/test-published-channels.sh'
+      - 'packaging/**'
+      - '.modules'
+      - '.package-scope.sh'
   workflow_dispatch:
     inputs:
       collection:
@@ -38,7 +41,7 @@ jobs:
       tag: ${{ steps.snapshot.outputs.tag }}
       commit: ${{ steps.snapshot.outputs.commit }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ inputs.rrpk_commit || github.sha }}
           fetch-depth: 0
@@ -89,19 +92,19 @@ jobs:
               cp "collections/$COLLECTION.refs" deb/.rrpk-sources.refs
               bash toolkit.sh bundle "$TAG"
             '
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: rustyrig-${{ steps.snapshot.outputs.tag }}-debian-trixie-amd64
           path: |
             dist/*.tar.gz
             dist/*.tar.gz.sha256
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: rrpk-tested-snapshot
           path: ci-snapshot/
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: rrpk-build-logs
@@ -113,14 +116,14 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: rrpk-tested-snapshot
           path: ci-snapshot
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           name: rustyrig-${{ needs.build.outputs.tag }}-debian-trixie-amd64
           path: dist

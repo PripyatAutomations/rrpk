@@ -72,7 +72,7 @@ if [[ -n "$audit" ]]; then
 fi
 
 # Confirm the external SDKs really are available before a long build.
-pc=(glib-2.0 gio-2.0 openssl libwslay ncursesw libsrtp2 sqlite3 spatialite
+pc=(glib-2.0 gio-2.0 openssl ncursesw libsrtp2 sqlite3 spatialite
     libcurl flac ogg vorbis libudev gtk+-3.0 gstreamer-1.0
     gstreamer-app-1.0 hamlib)
 if ((want_pulse)); then pc+=(libpulse); fi
@@ -85,6 +85,18 @@ for module in "${pc[@]}"; do
 done
 if ((${#missing[@]})); then
     printf 'Missing pkg-config modules after dependency installation: %s\n' "${missing[*]}" >&2
+    exit 1
+fi
+# Debian trixie ships wslay's headers and library but not libwslay.pc.
+# The build links -lwslay directly; test that same contract on every distro.
+if ! (
+    probe=$(mktemp -d)
+    trap 'rm -rf -- "$probe"' EXIT
+    printf '%s\n' '#include <wslay/wslay.h>' \
+        'int main(void) { wslay_event_context_free((wslay_event_context_ptr)0); return 0; }' |
+        cc -x c - -o "$probe/wslay" -lwslay
+); then
+    echo "libwslay-dev header/link probe failed; inspect compiler diagnostics above." >&2
     exit 1
 fi
 # Verify the actual source package requirements too. The internal SDKs
