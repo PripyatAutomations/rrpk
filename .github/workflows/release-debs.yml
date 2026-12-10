@@ -1,57 +1,51 @@
 name: Coordinated Debian bundles
 on:
+  schedule:
+    - cron: '23 6 * * *'
   workflow_dispatch:
     inputs:
       collection:
         description: Shipped pinned collection name
-        required: true
+        required: false
         type: string
       release_tag:
         description: rrpk release tag (daily or vX.Y.Z)
-        required: true
+        required: false
         type: string
       rrpk_commit:
         description: Exact rrpk commit containing the collection
-        required: true
+        required: false
         type: string
 permissions:
   contents: read
 concurrency:
-  group: bundle-${{ inputs.release_tag }}
+  group: rrpk-coordinated-publication
   cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
+    outputs:
+      collection: ${{ steps.snapshot.outputs.collection }}
+      tag: ${{ steps.snapshot.outputs.tag }}
+      commit: ${{ steps.snapshot.outputs.commit }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.rrpk_commit }}
+          ref: ${{ inputs.rrpk_commit || github.sha }}
+          fetch-depth: 0
           persist-credentials: false
-      - name: Validate pinned collection
+      - name: Capture and validate exact source collection
+        id: snapshot
         env:
           COLLECTION: ${{ inputs.collection }}
           TAG: ${{ inputs.release_tag }}
           RRPK_COMMIT: ${{ inputs.rrpk_commit }}
-        run: |
-          set -euo pipefail
-          [[ "$RRPK_COMMIT" =~ ^[a-f0-9]{40}$ && $(git rev-parse HEAD) == "$RRPK_COMMIT" ]]
-          if [[ "$TAG" =~ ^[0-9]{8}\.[0-9]{2}-daily$ ]]; then
-              [[ "$COLLECTION" == "$TAG" ]]
-          else
-              [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "$COLLECTION" == "release-$TAG" ]]
-          fi
-          . .modules
-          . tools/source-refs.sh
-          declare -A kinds=() values=()
-          rrpk_collection_load "collections/$COLLECTION.refs"
-          for module in $SOURCES; do
-              [[ ${kinds[$module]:-} == commit ]]
-          done
+        run: bash tools/ci-prepare-collection.sh
       - name: Build and package Debian 13 amd64 in isolated container
         env:
-          COLLECTION: ${{ inputs.collection }}
-          TAG: ${{ inputs.release_tag }}
+          COLLECTION: ${{ steps.snapshot.outputs.collection }}
+          TAG: ${{ steps.snapshot.outputs.tag }}
         run: |
           docker run --rm -v "$PWD:/work" -w /work \
             -e COLLECTION -e TAG -e GITHUB_RUN_ID -e GITHUB_RUN_ATTEMPT \
@@ -87,26 +81,45 @@ jobs:
             '
       - uses: actions/upload-artifact@v4
         with:
-          name: rustyrig-${{ inputs.release_tag }}-debian-trixie-amd64
+          name: rustyrig-${{ steps.snapshot.outputs.tag }}-debian-trixie-amd64
           path: |
             dist/*.tar.gz
             dist/*.tar.gz.sha256
           if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rrpk-tested-snapshot
+          path: ci-snapshot/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rrpk-build-logs
+          path: logs/
+          if-no-files-found: ignore
   publish:
     needs: build
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/download-artifact@v4
         with:
-          name: rustyrig-${{ inputs.release_tag }}-debian-trixie-amd64
+          name: rrpk-tested-snapshot
+          path: ci-snapshot
+      - uses: actions/download-artifact@v4
+        with:
+          name: rustyrig-${{ needs.build.outputs.tag }}-debian-trixie-amd64
           path: dist
       - name: Publish checked bundle without overwriting release assets
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.release_tag }}
-          RRPK_COMMIT: ${{ inputs.rrpk_commit }}
+          TAG: ${{ needs.build.outputs.tag }}
+          COLLECTION: ${{ needs.build.outputs.collection }}
+          RRPK_COMMIT: ${{ needs.build.outputs.commit }}
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
@@ -124,6 +137,12 @@ jobs:
               echo "Release tag already exists; refusing overwrite" >&2
               exit 1
           fi
-          gh release create "$TAG" dist/*.tar.gz dist/*.tar.gz.sha256 \
-              --repo "$REPO" --target "$RRPK_COMMIT" --title "RustyRig $TAG" \
-              --notes "Coordinated Debian 13 (trixie) amd64 package bundle. See INSTALL.txt and SOURCE-REFS in the archive." "${opts[@]}"
+          # Never execute code from the artifact in the write-authorized job.
+          git bundle verify ci-snapshot/rrpk.bundle
+          git fetch ci-snapshot/rrpk.bundle refs/heads/rrpk-ci-snapshot
+          [[ $(git rev-parse FETCH_HEAD) == "$RRPK_COMMIT" ]]
+          git show "$RRPK_COMMIT:collections/$COLLECTION.refs" | cmp - ci-snapshot/SOURCE-REFS
+          git push origin "$RRPK_COMMIT:refs/tags/$TAG"
+          gh release create "$TAG" dist/*.tar.gz dist/*.tar.gz.sha256 ci-snapshot/SOURCE-REFS \
+              --repo "$REPO" --verify-tag --title "RustyRig $TAG" \
+              --notes "CI-passed source collection $COLLECTION. Coordinated Debian 13 (trixie) amd64 package bundle. See INSTALL.txt and SOURCE-REFS in the archive." "${opts[@]}"
