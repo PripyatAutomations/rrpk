@@ -8,7 +8,8 @@ done
 . .modules
 . .package-scope.sh
 
-[[ "$BUILD" == "librustyaxe librrprotocol callsign-lookup rustyrig-fw" ]]
+[[ "$BUILD" == "librustyaxe librrprotocol callsign-lookup librustyrig rustyrig-rrserver rustyrig-client rustyrig-rrbridge rustyrig-modems" ]]
+[[ " $SOURCES " != *" rustyrig-fw "* ]]
 [[ " $SOURCES " == *" rustyrig-modems-gpl3 "* ]]
 [[ " $SOURCES " != *" rustyrig-testdata "* ]]
 [[ " $OPTIONAL_BUILD " == *" rustyrig-modems-gpl3 "* ]]

@@ -2,13 +2,6 @@ name: Debian testing and unstable packages
 
 on:
   workflow_dispatch:
-  push:
-    branches: [master]
-    paths:
-      - '.github/workflows/debian-testing-unstable.yml'
-      - 'packaging/**'
-      - '.modules'
-      - '.package-scope.sh'
   schedule:
     - cron: '17 6 * * 1'
 
@@ -35,7 +28,7 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends ca-certificates git bash make coreutils
           printf 'APT::Get::Assume-Yes "true";\nAPT::Get::AllowUnauthenticated "false";\n' > /etc/apt/apt.conf.d/99rrpk-ci
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: master
           persist-credentials: false
@@ -58,7 +51,7 @@ jobs:
           for module in $SOURCES; do
             printf '%s %s\n' "$module" "$(git -C "src/$module" rev-parse HEAD)" >> deb/BUILD-INFO.txt
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: rustyrig-debian-${{ matrix.suite }}-amd64
           path: |
@@ -68,4 +61,4 @@ jobs:
             deb/SHA256SUMS
             deb/BUILD-INFO.txt
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 7

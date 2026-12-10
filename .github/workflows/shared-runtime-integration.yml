@@ -2,13 +2,6 @@ name: Shared runtime integration
 
 on:
   workflow_dispatch:
-  push:
-    branches: [master]
-    paths:
-      - 'collections/shared-runtime.refs'
-      - '.github/workflows/shared-runtime-integration.yml'
-      - 'tools/audit-duplication.pl'
-      - 'tests/test-audit-duplication.sh'
 
 permissions:
   contents: read
@@ -30,14 +23,14 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends ca-certificates git bash make coreutils perl binutils xvfb xauth
           printf 'APT::Get::Assume-Yes "true";\nAPT::Get::AllowUnauthenticated "false";\n' > /etc/apt/apt.conf.d/99rrpk-ci
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: master
           persist-credentials: false
-      - name: Select pinned sources
+      - name: Select current source defaults
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          ./tools/update-all.sh --all -c shared-runtime -j2
+          ./tools/fetch-all.sh --all --default-refs -j2
       - name: Verify audit
         run: |
           make test-audit-duplication
@@ -94,7 +87,7 @@ jobs:
             exit 1
           fi
           size "$module"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: shared-runtime-audit

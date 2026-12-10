@@ -1,41 +1,81 @@
-name: Clean-build helper checks
+name: Toolkit checks
 on:
   push:
+    branches: [master]
     paths:
+      - '**.sh'
       - 'packaging/**'
       - 'tools/**'
-      - 'tests/test-report.sh'
-      - 'tests/test-build-schedule.sh'
-      - 'toolkit.sh'
-      - '.package-scope.sh'
+      - 'tests/**'
       - '.modules'
+      - '.last-good.sh'
+      - '.package-scope.sh'
       - '.github/workflows/clean-build-scripts.yml'
   pull_request:
     paths:
+      - '**.sh'
       - 'packaging/**'
       - 'tools/**'
-      - 'tests/test-report.sh'
-      - 'tests/test-build-schedule.sh'
-      - 'toolkit.sh'
-      - '.package-scope.sh'
+      - 'tests/**'
       - '.modules'
+      - '.last-good.sh'
+      - '.package-scope.sh'
       - '.github/workflows/clean-build-scripts.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: toolkit-checks-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   scripts:
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - name: Validate shell syntax
         run: |
-          for script in packaging/*.sh tools/*.sh toolkit.sh .package-scope.sh; do
+          for script in packaging/*.sh tools/*.sh tests/*.sh toolkit.sh .package-scope.sh .last-good.sh; do
             bash -n "$script"
           done
-      - name: Terminal reporting regression tests
-        run: bash tests/test-report.sh
-      - name: Scheduler cancellation regression
-        run: bash tests/test-build-schedule.sh
-      - name: Validate scope parser
+      - name: Package scope, manager dispatch and optional repositories
         run: |
-          bash -c '. .package-scope.sh; rrpk_scope_parse --with-client -j4; test "$RRPK_SCOPE" = client; test "$RRPK_BUILD_JOBS" = 4'
-          bash -c '. .package-scope.sh; rrpk_scope_parse --with-server; test "$RRPK_SCOPE" = server'
-          bash -c '. .package-scope.sh; rrpk_scope_parse --all --with-testdata; test "$RRPK_SCOPE" = all; test "$RRPK_WITH_TESTDATA" = 1'
+          bash tests/test-package-scope.sh
+          bash tests/test-package-manager-dispatch.sh
+          bash tests/test_audio_backend_scope.sh
+          bash tests/optional-repos.sh
+      - name: Source collections, published channels and revision invalidation
+        run: |
+          bash tests/test-source-refs.sh
+          bash tests/test-published-channels.sh
+          bash tests/test-rebuild-git-revision.sh
+      - name: Package rollback and interrupted upgrade recovery
+        run: |
+          bash tests/test-last-good.sh
+          bash tests/deb-repair.sh
+          bash tests/callsign-overlap.sh
+      - name: Build scheduler and terminal reporting
+        run: |
+          bash tests/test-report.sh
+          bash tests/test-build-schedule.sh
+          python3 tests/test-toolkit-signals.py
+      - name: Shared-code audit fixture
+        run: bash tests/test-audit-duplication.sh
+  staging:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Test staging cleanup for active packages with cleanup helpers
+        run: |
+          set -euo pipefail
+          for module in librustyaxe librrprotocol callsign-lookup rustyrig-rrserver rustyrig-client rustyrig-modems-gpl3 rustyrig-testdata; do
+            git clone --depth 1 --filter=blob:none --no-checkout "https://github.com/PripyatAutomations/$module.git" "$RUNNER_TEMP/$module"
+            git -C "$RUNNER_TEMP/$module" sparse-checkout set --no-cone /debian/ /.gitignore
+            git -C "$RUNNER_TEMP/$module" checkout
+            bash tests/test-deb-clean.sh "$RUNNER_TEMP/$module"
+          done
