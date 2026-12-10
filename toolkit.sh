@@ -13,7 +13,9 @@ RustyRig rrpk maintainer toolkit
   ./toolkit.sh -b semantic-actions -j8        Shortcut for build
   ./toolkit.sh build -t TAG [-jN]            Select a common tag (strict)
   ./toolkit.sh build -c COLLECTION [-jN]     Select named mixed refs
-  ./toolkit.sh -c daily [-jN]                Select a successful daily build
+  ./toolkit.sh -c daily [-jN]                Latest successful daily build (UTC)
+  ./toolkit.sh -c release [-jN]              Choose a published release (latest without a terminal)
+  ./toolkit.sh -c release-vX.Y.Z [-jN]       Select an exact published release
   ./toolkit.sh build --default-refs [-jN]    Return to remote defaults
   ./toolkit.sh switch -b BRANCH|-t TAG|-c NAME|--default-refs
       Select sources without building; rrpk itself stays on master
@@ -74,18 +76,6 @@ case "$action" in
    install) rrpk_package_dispatch install "$@" ;;
    help|-h|--help) usage ;;
    build)
-      args=("$@")
-      for ((i=0; i<${#args[@]}; i++)); do
-          case "${args[i]}" in
-              -c|--collection)
-                  if [[ ${args[i+1]:-} == daily ]]; then
-                      args[i+1]=$(bash "$root/tools/select-daily.sh")
-                  fi ;;
-              --collection=daily)
-                  args[i]="--collection=$(bash "$root/tools/select-daily.sh")" ;;
-          esac
-      done
-      set -- "${args[@]}"
       family=$(rrpk_package_family)
       case "$family" in
          deb) exec bash "$root/packaging/build-debs.sh" "$@" ;;

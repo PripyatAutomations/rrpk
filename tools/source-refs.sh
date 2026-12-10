@@ -25,10 +25,21 @@ rrpk_ref_ok() {
 
 rrpk_collection_file() {
     rrpk_collection_name_ok "$1" || { rrpk_ref_error "Invalid collection name: $1"; return 1; }
-    if [[ -f ".rrpk-collections/$1.refs" ]]; then
-        printf '%s\n' ".rrpk-collections/$1.refs"
-    elif [[ -f "collections/$1.refs" ]]; then
-        printf '%s\n' "collections/$1.refs"
+    local selected=$1
+    # Resolve aliases at the shared lookup layer for every command.
+    case "$selected" in
+        daily|release)
+            selected=$(bash tools/select-published.sh "$selected") || return ;;
+        *)
+            if [[ ! -f ".rrpk-collections/$selected.refs" && ! -f "collections/$selected.refs" ]] &&
+               [[ $selected =~ ^[0-9]{8}\.[0-9]{2}-daily$ || $selected =~ ^release-v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+                selected=$(bash tools/select-published.sh "$selected") || return
+            fi ;;
+    esac
+    if [[ -f ".rrpk-collections/$selected.refs" ]]; then
+        printf '%s\n' ".rrpk-collections/$selected.refs"
+    elif [[ -f "collections/$selected.refs" ]]; then
+        printf '%s\n' "collections/$selected.refs"
     else
         rrpk_ref_error "Unknown collection: $1"
     fi
