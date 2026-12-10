@@ -26,18 +26,20 @@ fi
 if RRPK_PACKAGE_FAMILY=bogus rrpk_package_family >/dev/null 2>&1; then
    echo "FAIL: unsupported package family accepted" >&2; exit 1
 fi
-for action in install-deps reinstall uninstall; do
+for action in install-deps uninstall; do
    test -f "$root/$action.sh"
    bash -n "$root/$action.sh"
    case "$action" in
       install-deps) test -f "$root/packaging/install-deps-deb.sh" ;;
-      reinstall) test -f "$root/packaging/reinstall-deb.sh" ;;
       uninstall) test -f "$root/packaging/uninstall-deb.sh" ;;
    esac
 done
 for script in "$root"/packaging/*.sh; do
    bash -n "$script"
 done
+# Reinstall is a toolkit subcommand, not a separate public wrapper.
+test -f "$root/packaging/reinstall-deb.sh"
+grep -Fq 'reinstall) rrpk_package_dispatch reinstall' "$root/toolkit.sh"
 # Build scripts exist only under packaging/, not as misleading
 # duplicates in the user-facing repository root.
 for name in build-debs.sh build-clean-debs.sh build-nopkg.sh \
@@ -58,7 +60,7 @@ echo "PASS: rrpk distro detection, wrappers, -j4 defaults and packaging syntax"
 # The user-facing root should not accumulate a second set of helper scripts.
 for file in "$root"/*.sh; do
    case "${file##*/}" in
-      install-deps.sh|reinstall.sh|uninstall.sh|toolkit.sh) ;;
+      install-deps.sh|uninstall.sh|toolkit.sh) ;;
       *) echo "FAIL: unexpected root helper: $file" >&2; exit 1 ;;
    esac
 done

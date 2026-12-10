@@ -37,6 +37,8 @@ jobs:
           make audit-duplication > /tmp/rrpk-duplication.txt
       - name: Install dependencies
         run: ./install-deps.sh --all -j2
+      - name: Prepare disposable server installation
+        run: RRPK_CI_EPHEMERAL=1 bash tools/ci-debian-install-env.sh
       - name: Build and install all Debian packages
         run: ./packaging/build-debs.sh --all -j2
       - name: Shared protocol and runtime tests

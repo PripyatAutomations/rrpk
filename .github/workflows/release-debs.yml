@@ -7,6 +7,7 @@ on:
     paths:
       - '.github/workflows/release-debs.yml'
       - 'tools/ci-prepare-collection.sh'
+      - 'tools/ci-debian-install-env.sh'
       - 'tools/select-published.sh'
       - 'tools/source-refs.sh'
       - 'tests/test-published-channels.sh'
@@ -78,6 +79,7 @@ jobs:
               rm -f /etc/apt/apt.conf.d/99rrpk-ci
               export RRPK_SOURCES_UPDATED=1
               export RRPK_BUILD_REVISION="$((GITHUB_RUN_ID * 100 + GITHUB_RUN_ATTEMPT))"
+              RRPK_CI_EPHEMERAL=1 bash tools/ci-debian-install-env.sh
               bash toolkit.sh build --all -j4
               apt-get -y install xvfb xauth
               bash toolkit.sh test
@@ -92,9 +94,16 @@ jobs:
               cp "collections/$COLLECTION.refs" deb/.rrpk-sources.refs
               bash toolkit.sh bundle "$TAG"
             '
+      - name: Make container outputs readable by artifact uploader
+        if: always()
+        run: |
+          for dir in logs dist ci-snapshot; do
+            if [[ -d "$dir" ]]; then sudo chown -R "$(id -u):$(id -g)" "$dir"; fi
+          done
       - uses: actions/upload-artifact@v6
         with:
           name: rustyrig-${{ steps.snapshot.outputs.tag }}-debian-trixie-amd64
+          retention-days: 7
           path: |
             dist/*.tar.gz
             dist/*.tar.gz.sha256
@@ -102,12 +111,14 @@ jobs:
       - uses: actions/upload-artifact@v6
         with:
           name: rrpk-tested-snapshot
+          retention-days: 2
           path: ci-snapshot/
           if-no-files-found: error
       - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: rrpk-build-logs
+          retention-days: 7
           path: logs/
           if-no-files-found: ignore
   publish:
