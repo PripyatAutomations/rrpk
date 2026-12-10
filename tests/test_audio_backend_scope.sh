@@ -18,7 +18,10 @@ dpkg-query() {
     printf '%s' 'install ok installed'
 }
 rrpk_scope_parse
-[[ $RRPK_SCOPE == all && $RRPK_AUDIO_BACKENDS == keep ]]
+[[ $RRPK_SCOPE == all && $RRPK_AUDIO_BACKENDS == both ]]
+[[ -z $(rrpk_audio_build_profiles) ]]
+rrpk_scope_parse --with-server --headless-audio
+[[ $RRPK_AUDIO_BACKENDS == keep ]]
 [[ $(rrpk_audio_build_profiles) == 'pkg.librustyaxe.no-pulse pkg.librustyaxe.no-alsa' ]]
 rrpk_scope_parse --with-server --headless-audio --audio-backends=none
 [[ $(rrpk_scope_profile) == 'pkg.rustyrig.server-only pkg.rustyrig.headless-audio' ]]
