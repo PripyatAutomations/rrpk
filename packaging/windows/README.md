@@ -1,0 +1,19 @@
+# Windows x64 client port (experimental)
+
+The **native** Windows build is driven here, not by a Server Core container yet.
+
+- CI: `.github/workflows/windows-client.yml` runs on a Windows desktop runner with MSYS2 **UCRT64**.
+- `build-client.sh` checks out shared libraries and the client under `src/`, compiles in dependency order, and requires a real x64 PE `rrclient.exe` without `msys-2.0.dll`.
+- The client repository retains `rrclient/win32/rrclient.nsi`, `tools/win64-stage.sh`, and packaged assets.
+- Once the client produces both `bin/rrclient.exe` and `bin/rrclient-gtk.dll`, its staging helper resolves DLL imports and NSIS makes an installer.
+- CI failures are **expected until native Windows linking is implemented across the libraries**. A Linux `.so`, a smoke-test executable, or a generated file bearing an `.exe` extension must never satisfy the build gate.
+
+## Order of work
+
+1. Port the shared native libraries (RustyAxe, RustyUI/RustyScript, librrprotocol, librustyrig) away from POSIX-only linker flags and SONAMEs.
+2. Port the core client and GTK frontend to native PE outputs; address platform APIs (PTY, serial, networking, camera, sound, subprocesses) with Windows backends or explicit disabled features.
+3. Validate all DLL imports and produce an unsigned NSIS installer.
+4. Add `rustyrig-rrbridge` and modem workers as independently selectable Windows components.
+5. Add Server Core Docker for repeatable builds. Use a Windows desktop/VM for GUI, audio and device testing; compilation in Server Core cannot validate those features.
+
+The first CI workflow is deliberately a strict **portability detector**, not a release pipeline.
