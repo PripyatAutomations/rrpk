@@ -13,6 +13,8 @@ if [[ ! -f src/windows-deps/$archive ]]; then
     curl -fL --retry 2 --output "src/windows-deps/$archive" \
         "https://libbsd.freedesktop.org/releases/$archive"
 fi
+# Pin the upstream archive digest as well as its version.
+echo 'b88cc9163d0c652aaf39a99991d974ddba1c3a9711db8f1b5838af2a14731014  src/windows-deps/libbsd-0.12.2.tar.xz' | sha256sum -c -
 if [[ ! -d $src ]]; then
     tar -C src/windows-deps -xf "src/windows-deps/$archive"
 fi
