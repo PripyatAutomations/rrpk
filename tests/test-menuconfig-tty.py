@@ -18,21 +18,21 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 MOCK = r"""#!/bin/sh
-printf 'RRPK_SCREEN_DRAWN_ON_TTY\\n'
+printf 'RRPK_SCREEN_DRAWN_ON_TTY\n'
 if [ "${RRPK_MOCK_INTERRUPT:-0}" = 1 ]; then
     stty -echo < /dev/tty
-    printf '\\033[44m'
+    printf '\033[44m'
     exec sleep 40
 fi
 if [ "${RRPK_MOCK_CANCEL:-0}" = 1 ]; then
     exit 1
 fi
 case " $* " in
-  *"1/4: What to build"*) printf 'SERVER\\nCLIENT\\n' >&3 ;;
-  *"2/4: Shared / add-on modules"*) printf 'FWDSP\\nPULSE\\nALSA\\n' >&3 ;;
-  *"3/4: Server modules"*) printf 'SERVER_HAMLIB\\n' >&3 ;;
-  *"4/4: Client modules"*) printf 'CLIENT_GTK\\n' >&3 ;;
-  *) printf 'Unexpected whiptail invocation: %s\\n' "$*" >&2; exit 2 ;;
+  *"1/4: What to build"*) printf 'SERVER\nCLIENT\n' >&3 ;;
+  *"2/4: Shared / add-on modules"*) printf 'FWDSP\nPULSE\nALSA\n' >&3 ;;
+  *"3/4: Server modules"*) printf 'SERVER_HAMLIB\n' >&3 ;;
+  *"4/4: Client modules"*) printf 'CLIENT_GTK\n' >&3 ;;
+  *) printf 'Unexpected whiptail invocation: %s\n' "$*" >&2; exit 2 ;;
 esac
 """
 
