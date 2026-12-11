@@ -173,6 +173,10 @@ fi
 
 
 
+# Build only the explicitly selected source repositories and their SDK
+# prerequisites. A client-only build must not compile the server, modem
+# workers, or SDR bridges unless enabled in rrpk menuconfig.
+BUILD=$(rrpk_selected_build_modules | paste -sd' ' -)
 # Optional repos become Debian build inputs when their own packaging exists.
 # Newly created/empty repos remain tracked sources, not build failures.
 mapfile -t optional_deb_modules < <(rrpk_optional_deb_build_modules)
@@ -216,7 +220,7 @@ rrpk_build_key() {
         if [[ $module == rustyrig-modems ]]; then
             printf 'sstv=%s\n' "$WITH_SSTV"
         fi
-        sha256sum -- packaging/build-debs.sh .modules .package-scope.sh packaging/rebuild-state.sh packaging/build-schedule.sh
+        sha256sum -- packaging/build-debs.sh .modules .package-scope.sh packaging/build-config.sh packaging/rebuild-state.sh packaging/build-schedule.sh
         git -C "src/$module" rev-parse HEAD
         git -C "src/$module" diff --binary HEAD --
         git -C "src/$module" submodule status --recursive 2>/dev/null || true
@@ -591,11 +595,7 @@ for wave in 0 1 2 3; do
         [[ -n $source && -z ${seen_source[$source]+x} ]] || { echo "Missing or duplicate Debian source name: $source" >&2; exit 1; }
         seen_source[$source]=1
         module_source[$x]=$source
-        build_profiles=''
-        case "$x" in
-            librustyaxe) build_profiles=$(rrpk_audio_build_profiles) ;;
-            rustyrig-rrserver) build_profiles=$(rrpk_scope_profile) ;;
-        esac
+        build_profiles=$(rrpk_module_build_profiles "$x")
         module_profile[$x]=$build_profiles
         # Hash actual upstream build keys rather than the preceding unrelated
         # component. Workers retain the stable SDK-header cache boundary.
