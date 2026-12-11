@@ -1,6 +1,6 @@
 # Scoped Debian package builds
 
-All rrpk helper scripts accept the same selectors (no option means `--all`):
+All rrpk helper scripts accept the same selectors (without a saved `menuconfig` plan, no option means `--all`):
 
 | Option | Application packages |
 | --- | --- |
@@ -28,7 +28,7 @@ bash tests/test-package-scope.sh
 * Scoped `packaging/cleanup.sh` preserves `deb/` binaries from the opposite side (though source build objects are shared and must be cleaned before rebuilding).
 * `uninstall.sh` removes only explicitly selected application packages. It never uses `apt remove librustyaxe1`: that can remove unrelated products. Shared dependencies can be managed with APT separately.
 * `tools/update-all.sh` updates every source directory, because client and server use the same shared source trees.
-* Build dependency installation uses a common external prerequisite set for now. The `--with-*` flags choose which source-built application packages to package/install, rather than removing common SDKs.
+* Dependency installation derives external `Build-Depends` from **only the selected source packages**, respecting Debian build profiles. Internal SDKs are built in dependency order rather than fetched from APT; use `./toolkit.sh deps-list` to preview requests without installing anything.
 
 The build script uses the Debian profile `pkg.rustyrig.server-only` for `--with-server` and `pkg.rustyrig.client-only` for `--with-client`. These profiles are scoped to `rustyrig-fw`; the other source packages still build as dependencies in the order defined by `.modules`.
 
@@ -71,4 +71,62 @@ without the flag.
 ./toolkit.sh fetch
 ./toolkit.sh update
 bash tests/optional-repos.sh
+```
+
+## Menu-based build selection
+
+Run `./toolkit.sh menuconfig` from rrpk's root. It uses `whiptail`
+(the lightweight **libnewt** checklist frontend also used by Debian's
+debconf dialog UI). Install `whiptail` only if you want the interactive
+menu; automated and noninteractive builds **do not** require it.
+
+Four small pages select **server/client/ESP32 target**, **shared and
+standalone optional modules**, **server plugins**, and **client plugins**.
+Server and client pages are hidden unless their target is checked. Checklists
+only save a local `.rrpk-build.conf` file, ignored by Git; they do not
+modify `src/rustyrig-fw/config`, application runtime JSON, or upstream
+package metadata. Inspect current choices with `./toolkit.sh config-show`.
+
+```sh
+./toolkit.sh menuconfig
+./toolkit.sh fetch                      # selected source checkouts only
+./toolkit.sh deps-list                  # inspect external build SDKs
+sudo ./install-deps.sh                  # install selected Build-Depends
+./toolkit.sh build -j4
+```
+
+When `.rrpk-build.conf` is absent, rrpk retains its historical all-target
+defaults (without GPIO v2), so existing CI jobs and scripts need no menu
+input. Explicit `--with-server`, `--with-client`, and `--all` override
+the saved **target** selection for that invocation; additional module flags
+are retained. To test another profile without modifying the saved plan, set
+`RRPK_CONFIG_FILE` to a separate config file.
+
+ESP32 node firmware appears in the target checklist but is **not buildable
+yet**: `rustyrig-esp32` currently has no build recipes or toolchain. The
+selector refuses to save or run an ESP32-only build instead of returning
+an apparently successful empty archive.
+
+Feature resolution lives in `rrpk/packaging/build-config.sh`, which maps
+menu selections to each source package's actual Debian `Build-Profiles`.
+The existing client and server `config/*.config.json` files remain runtime
+or native-build configuration, not an installation checklist; they can move
+out of `rustyrig-fw` separately without changing rrpk's manifest.
+
+A minimal package build does not install unrelated add-on source packages,
+Hamlib/GPSD/GPIO providers, GTK, or native audio backends when disabled.
+Compilation-only SDKs remain in the **build host**, never in runtime
+`Depends`; individual `.debs` use `${shlibs:Depends}` and
+`${misc:Depends}` to request only their compiled runtime libraries.
+Other optional helpers are `Suggests`, not forced `Recommends`.
+A client and server share the required core libraries and FWDSP worker;
+disabling those requires a separate runtime graph refactor, so this
+first menu does not offer an unsafe switch for them.
+
+Check the safety fixtures without any package installation:
+
+```sh
+bash tests/test-menuconfig.sh
+bash tests/test-package-scope.sh
+bash tests/test_audio_backend_scope.sh
 ```
