@@ -27,8 +27,10 @@ rm -f -- deb/.rrpk-good.sha256
 # Distclean also invalidates previously verified incremental build inputs.
 rm -rf -- deb/.rrpk-build-cache
 
-# Clean each configured project.
-for x in ${BUILD}; do
+# Clean only the sources selected by the current build manifest. A
+# client-only cleanup must not require an unfetched server checkout.
+mapfile -t source_modules < <(rrpk_selected_build_modules)
+for x in "${source_modules[@]}"; do
     dir="src/$x"
     [[ -d $dir ]] || {
         echo "Missing source directory: $dir" >&2
