@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Native UCRT64 client bootstrap. Do not silently substitute a Unix binary.
+set -euo pipefail
+[[ ${MSYSTEM:-} == UCRT64 ]] || { echo 'ERROR: use MSYS2 UCRT64' >&2; exit 2; }
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
+cd "$root"
+mkdir -p logs/windows src
+export PATH="/ucrt64/bin:$PATH"
+export PKG_CONFIG_PATH="/ucrt64/lib/pkgconfig:/ucrt64/share/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+export PKG_CONFIG_LIBDIR="/ucrt64/lib/pkgconfig:/ucrt64/share/pkgconfig"
+export CC=gcc
+# Neither Linux SONAMEs nor MSYS runtime imports count as native Win64 output.
+for tool in git make gcc pkg-config objdump; do
+    command -v "$tool" >/dev/null || { echo "Missing UCRT64 build tool: $tool" >&2; exit 2; }
+done
+for module in librustyaxe librrprotocol librustyrig rustyrig-client; do
+    if [[ ! -d src/$module/.git ]]; then
+        git clone --depth 1 "https://github.com/PripyatAutomations/$module.git" "src/$module"
+    fi
+done
+# Build in dependency order. The first failure is kept in its individual log.
+# This is intentionally strict: the port must fix each genuine compiler error.
+for module in librustyaxe librrprotocol librustyrig rustyrig-client; do
+    echo "== UCRT64 compiling $module =="
+    if [[ $module == librustyaxe ]]; then
+        args=(WITH_UI=false WITH_ALSA=false WITH_PULSE=false)
+    elif [[ $module == rustyrig-client ]]; then
+        args=(USE_GTK=false USE_GSTREAMER=false USE_ASAN=false)
+    else
+        args=()
+    fi
+    if ! (cd "src/$module" && make -j2 "${args[@]}") 2>&1 | tee "logs/windows/$module.log"; then
+        echo "ERROR: $module did not compile for UCRT64; see logs/windows/$module.log" >&2
+        exit 1
+    fi
+    if [[ $module != rustyrig-client ]]; then
+        (cd "src/$module" && make "${args[@]}" install) 2>&1 | tee -a "logs/windows/$module.log"
+    fi
+done
+# The actual application, not a placeholder PE sample, must exist.
+exe=src/rustyrig-client/bin/rrclient.exe
+[[ -f $exe ]] || { echo "ERROR: no native rrclient.exe was produced" >&2; exit 1; }
+objdump -f "$exe" | grep -q 'pei-x86-64' || { echo 'ERROR: rrclient.exe is not x64 PE' >&2; exit 1; }
+if objdump -p "$exe" | grep -qi 'DLL Name: msys-2.0.dll'; then
+    echo 'ERROR: rrclient.exe imports the MSYS POSIX runtime' >&2; exit 1
+fi
+echo "Native UCRT64 client executable verified: $exe"
