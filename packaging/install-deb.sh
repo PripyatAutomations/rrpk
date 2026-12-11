@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 . .package-scope.sh
 . .last-good.sh
 rrpk_scope_parse "$@" || { rc=$?; [[ $rc == 10 ]] && exit 0; exit "$rc"; }
+rrpk_config_require_buildable || exit $?
 
 fresh_debs() {
     local line mod sha name arch f
