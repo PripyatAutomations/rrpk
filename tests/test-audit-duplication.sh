@@ -13,14 +13,14 @@ for r in first second; do
     git -C "$work/src/$r" add common.c different.c
     printf 'int untracked;\n' > "$work/src/$r/untracked.c"
 done
-perl tools/audit-duplication.pl --root "$work" > "$work/report"
+perl scripts/audit-duplication.pl --root "$work" > "$work/report"
 grep -Fq 'Exact duplicate groups: 1;' "$work/report"
 grep -Fq 'first/common.c' "$work/report"
 grep -Fq 'second/common.c' "$work/report"
 grep -Fq 'different.c' "$work/report"
 grep -Fq 'Missing checkouts (audit incomplete): absent' "$work/report"
 ! grep -Fq 'untracked.c' "$work/report"
-if perl tools/audit-duplication.pl --root "$work" --strict > /dev/null; then
+if perl scripts/audit-duplication.pl --root "$work" --strict > /dev/null; then
     echo 'FAIL: strict audit accepted duplicates and missing sources' >&2
     exit 1
 fi

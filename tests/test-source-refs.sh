@@ -12,7 +12,7 @@ export GIT_ALLOW_PROTOCOL=file
 mkdir -p "$tmp/work/src" "$tmp/work/tools" "$tmp/work/collections" "$tmp/work/packaging"
 cp "$root/.package-scope.sh" "$tmp/work/"
 cp "$root/packaging/build-config.sh" "$tmp/work/packaging/"
-cp "$root/tools/source-refs.sh" "$root/tools/collections.sh" "$tmp/work/tools/"
+cp "$root/scripts/source-refs.sh" "$root/scripts/collections.sh" "$tmp/work/scripts/"
 cat > "$tmp/work/.modules" <<'EOF'
 BUILD="librustyaxe rustyrig-fw librrprotocol"
 OPTIONAL_BUILD=""
@@ -37,7 +37,7 @@ done
 cd "$tmp/work"
 . .modules
 . .package-scope.sh
-. tools/source-refs.sh
+. scripts/source-refs.sh
 branch() { git -C "src/$1" branch --show-current; }
 sha() { git -C "src/$1" rev-parse HEAD; }
 select_refs() { rrpk_scope_parse "$@" && rrpk_select_refs; }
@@ -64,16 +64,16 @@ select_refs -b semantic-actions
 [[ ! -e .rrpk-build-state/librustyaxe.pending ]]
 feature=$(sha librustyaxe)
 # Explicit mixed refs and exact snapshot management.
-bash tools/collections.sh set mixed librustyaxe branch semantic-actions
-bash tools/collections.sh set mixed rustyrig-fw tag v1
-bash tools/collections.sh set mixed librrprotocol default
+bash scripts/collections.sh set mixed librustyaxe branch semantic-actions
+bash scripts/collections.sh set mixed rustyrig-fw tag v1
+bash scripts/collections.sh set mixed librrprotocol default
 select_refs -c mixed
 [[ $(sha librustyaxe) == "$feature" && -z $(branch rustyrig-fw) ]]
 [[ $(sha rustyrig-fw) == "$(git -C "$tmp/rustyrig-fw" rev-parse v1)" ]]
-bash tools/collections.sh save pinned
-bash tools/collections.sh list
-bash tools/collections.sh show pinned
-bash tools/collections.sh status
+bash scripts/collections.sh save pinned
+bash scripts/collections.sh list
+bash scripts/collections.sh show pinned
+bash scripts/collections.sh status
 select_refs --default-refs
 [[ $(branch librustyaxe) == main && $(branch rustyrig-fw) == main ]]
 select_refs -c pinned
@@ -121,7 +121,7 @@ reject select_refs -b nonexistent
 [[ $(sha librustyaxe) == "$before" ]]
 reject select_refs -t nonexistent
 [[ $(sha librustyaxe) == "$before" ]]
-bash tools/collections.sh set missing rustyrig-fw branch nonexistent
+bash scripts/collections.sh set missing rustyrig-fw branch nonexistent
 reject select_refs -c missing
 [[ $(sha librustyaxe) == "$before" ]]
 # No reset of an unpushed branch, even if it is not currently checked out.
@@ -132,7 +132,7 @@ git -C src/rustyrig-fw switch -q semantic-actions
 reject select_refs --default-refs
 [[ $(git -C src/rustyrig-fw rev-parse main) == "$local_tip" ]]
 [[ $(branch rustyrig-fw) == semantic-actions ]]
-bash tools/collections.sh delete pinned
+bash scripts/collections.sh delete pinned
 [[ ! -e .rrpk-collections/pinned.refs ]]
 # A historical librustyrig revision need not know the FWDSP worker yet.
 git init -q -b main "$tmp/work/src/librustyrig"

@@ -11,7 +11,7 @@ git config --global user.name 'rrpk channel fixture'
 git config --global user.email 'fixture@example.invalid'
 git config --global url."file://$tmp/remotes/".insteadOf https://github.com/PripyatAutomations/
 mkdir -p "$tmp/remotes" "$tmp/seed/tools" "$tmp/seed/collections"
-cp "$root/tools/"{select-published,source-refs,ci-prepare-collection}.sh "$tmp/seed/tools/"
+cp "$root/scripts/"{select-published,source-refs,ci-prepare-collection}.sh "$tmp/seed/scripts/"
 printf 'SOURCES="lib app"\nTESTDATA_BUILD="fixture"\n' > "$tmp/seed/.modules"
 for module in lib app fixture; do
     git init -q -b main "$tmp/remotes/$module.git"
@@ -34,19 +34,19 @@ done
 git clone -q --bare "$tmp/seed" "$tmp/remotes/rrpk.git"
 git clone -q "$tmp/remotes/rrpk.git" "$tmp/work"
 cd "$tmp/work"
-[[ $(bash tools/select-published.sh daily </dev/null) == "$prior.02-daily" ]]
-[[ $(bash tools/select-published.sh release </dev/null) == release-v1.10.0 ]]
-[[ $(bash tools/select-published.sh release-v1.9.0 </dev/null) == release-v1.9.0 ]]
-[[ $(bash -c '. .modules; . tools/source-refs.sh; rrpk_collection_file daily' </dev/null) == ".rrpk-collections/$prior.02-daily.refs" ]]
-if bash tools/select-published.sh 20000101.01-daily </dev/null; then exit 1; fi
+[[ $(bash scripts/select-published.sh daily </dev/null) == "$prior.02-daily" ]]
+[[ $(bash scripts/select-published.sh release </dev/null) == release-v1.10.0 ]]
+[[ $(bash scripts/select-published.sh release-v1.9.0 </dev/null) == release-v1.9.0 ]]
+[[ $(bash -c '. .modules; . scripts/source-refs.sh; rrpk_collection_file daily' </dev/null) == ".rrpk-collections/$prior.02-daily.refs" ]]
+if bash scripts/select-published.sh 20000101.01-daily </dev/null; then exit 1; fi
 
 # An untagged candidate cannot replace yesterday's last passing build.
 export GITHUB_SHA=$(git rev-parse HEAD) GITHUB_OUTPUT="$tmp/outputs"
-bash tools/ci-prepare-collection.sh
+bash scripts/ci-prepare-collection.sh
 . "$GITHUB_OUTPUT"
 [[ $tag == "$day.01-daily" && $commit == "$(git rev-parse HEAD)" ]]
 [[ -z $(git ls-remote --tags origin "refs/tags/$tag") ]]
-[[ $(bash tools/select-published.sh daily </dev/null) == "$prior.02-daily" ]]
+[[ $(bash scripts/select-published.sh daily </dev/null) == "$prior.02-daily" ]]
 
 # Transfer and publish the tested commit without advancing master.
 git clone -q "$tmp/remotes/rrpk.git" "$tmp/publisher"
@@ -56,17 +56,17 @@ git -C "$tmp/publisher" fetch "$tmp/work/ci-snapshot/rrpk.bundle" refs/heads/rrp
 git -C "$tmp/publisher" show "$commit:collections/$collection.refs" | cmp - ci-snapshot/SOURCE-REFS
 git -C "$tmp/publisher" push origin "$commit:refs/tags/$tag"
 [[ $(git ls-remote origin refs/heads/master | awk '{print $1}') == "$GITHUB_SHA" ]]
-[[ $(bash tools/select-published.sh daily </dev/null) == "$tag" ]]
+[[ $(bash scripts/select-published.sh daily </dev/null) == "$tag" ]]
 
 # A conflicting cached manifest must not silently override a release.
 printf 'bad\n' > ".rrpk-collections/$tag.refs"
-if bash tools/select-published.sh daily </dev/null; then exit 1; fi
+if bash scripts/select-published.sh daily </dev/null; then exit 1; fi
 rm ".rrpk-collections/$tag.refs"
 # Another successful run on the same day uses the next sequence.
 git clone -q "$tmp/remotes/rrpk.git" "$tmp/second"
 cd "$tmp/second"
 export GITHUB_OUTPUT="$tmp/outputs2"
-bash tools/ci-prepare-collection.sh
+bash scripts/ci-prepare-collection.sh
 . "$GITHUB_OUTPUT"
 [[ $tag == "$day.02-daily" ]]
 [[ -z $(git ls-remote --tags origin "refs/tags/$tag") ]]

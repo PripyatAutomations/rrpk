@@ -51,6 +51,15 @@ if rrpk_config_save >/dev/null 2>&1; then
     echo 'ESP32 without a toolchain was accepted' >&2; exit 1
 fi
 RRPK_CFG_ESP32=0
+# Permit future v2.0 planning, but fail fast for current FWDSP-less builds.
+RRPK_CFG_FWDSP=0
+rrpk_config_save
+if rrpk_config_require_buildable >"$tmp/fwdsp-error" 2>&1; then
+    echo 'FWDSP-less v1 build was silently accepted' >&2; exit 1
+fi
+grep -Fq 'Run ./toolkit menuconfig' "$tmp/fwdsp-error"
+grep -qx 'RRPK_CFG_FWDSP=0' "$RRPK_CONFIG_FILE"
+RRPK_CFG_FWDSP=1
 RRPK_CFG_CLIENT=0
 if rrpk_config_validate >/dev/null 2>&1; then
     echo 'Empty target selection was accepted' >&2; exit 1
@@ -61,7 +70,7 @@ if rrpk_config_load >/dev/null 2>&1; then
 fi
 test ! -e "$tmp/owned"
 for file in .modules .package-scope.sh packaging/build-config.sh packaging/menuconfig.sh \
-    packaging/install-deps-deb.sh packaging/build-debs.sh toolkit.sh; do
+    packaging/install-deps-deb.sh packaging/build-debs.sh toolkit; do
     bash -n "$file"
 done
 echo 'PASS: rrpk saved build features, scope precedence, source plans, profiles and syntax'

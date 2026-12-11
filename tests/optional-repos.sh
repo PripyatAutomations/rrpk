@@ -1,8 +1,8 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-for script in tools/fetch-all.sh tools/update-all.sh packaging/build-debs.sh packaging/build-nopkg.sh \
-              packaging/cleanup.sh tools/test-all.sh .modules .package-scope.sh; do
+for script in scripts/fetch-all.sh scripts/update-all.sh packaging/build-debs.sh packaging/build-nopkg.sh \
+              packaging/cleanup.sh scripts/test-all.sh .modules .package-scope.sh; do
     bash -n "$script"
 done
 . .modules
@@ -53,8 +53,8 @@ mapfile -t ready < <(rrpk_optional_deb_build_modules "$tmp")
 
 grep -Fq 'rrpk_optional_source_modules' packaging/cleanup.sh
 grep -Fq 'rrpk_optional_source_modules' packaging/build-nopkg.sh
-grep -Fq 'rrpk_selected_sources' tools/fetch-all.sh
-grep -Fq 'rrpk_selected_sources' tools/update-all.sh
-grep -Fq 'rrpk_selected_sources' tools/test-all.sh
+grep -Fq 'rrpk_selected_sources' scripts/fetch-all.sh
+grep -Fq 'rrpk_selected_sources' scripts/update-all.sh
+grep -Fq 'rrpk_selected_sources' scripts/test-all.sh
 grep -Fq 'rrpk_optional_deb_build_modules' packaging/build-debs.sh
 echo "PASS: production excludes testdata fetch/build/install; --with-testdata opts in"

@@ -39,7 +39,10 @@ for script in "$root"/packaging/*.sh; do
 done
 # Reinstall is a toolkit subcommand, not a separate public wrapper.
 test -f "$root/packaging/reinstall-deb.sh"
-grep -Fq 'reinstall) rrpk_package_dispatch reinstall' "$root/toolkit.sh"
+grep -Fq 'reinstall) rrpk_package_dispatch reinstall' "$root/toolkit"
+[[ -x "$root/toolkit" && -L "$root/toolkit.sh" ]]
+[[ $(readlink "$root/toolkit.sh") == toolkit ]]
+[[ -d "$root/scripts" && ! -e "$root/tools" ]]
 # Build scripts exist only under packaging/, not as misleading
 # duplicates in the user-facing repository root.
 for name in build-debs.sh build-clean-debs.sh build-nopkg.sh \
