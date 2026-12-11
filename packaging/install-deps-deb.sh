@@ -1,138 +1,137 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# Install only the external Build-Depends for the actual rrpk source plan.
+# Debian's dependency parser handles version constraints and build profiles.
 set -euo pipefail
-
-cd "$(dirname "$0")/.."
+cd "$(dirname -- "$0")/.."
 . .modules
 . .package-scope.sh
 . packaging/report.sh
 rrpk_report_begin 'DEPENDENCY INSTALL'
-rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$status"; }
+show_only=0
+args=()
+for arg in "$@"; do
+    case "$arg" in
+        --list|--dry-run) show_only=1 ;;
+        *) args+=("$arg") ;;
+    esac
+done
+rrpk_scope_parse "${args[@]}" || { rc=$?; [[ $rc == 10 ]] && exit 0; exit "$rc"; }
+# The full source build may optionally include production GPL3 extensions.
+mapfile -t modules < <(rrpk_selected_build_modules)
+while IFS= read -r addon; do
+    [[ -z $addon ]] || modules+=("$addon")
+done < <(rrpk_optional_deb_build_modules)
 
-# Install external build dependencies shared by client and server profiles.
-# Source modules are built in dependency order, not fetched as binary SDKs.
-# RustyRig libraries are built and installed in .modules order, not from APT.
-packages=(build-essential git make jq python3 perl pkg-config debhelper fakeroot
-    libglib2.0-dev libncurses-dev libbsd-dev libcrypt-dev libssl-dev
-    libwslay-dev libsrtp2-dev libargon2-dev libev-dev libarchive-dev
-    libsqlite3-dev libspatialite-dev libcurl4-openssl-dev sqlite3
-    libflac-dev libogg-dev libvorbis-dev libudev-dev librtlsdr-dev
-    libliquid-dev libfftw3-dev libgtk-3-dev
-    libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev libhamlib-dev)
-
-# Host audio SDKs are not mandatory for a headless radio/SDR server.
-# The independently selected backend packages may request either SDK.
-want_pulse=0; want_alsa=0
-if [[ "$RRPK_SCOPE" != server ]] || (( ! RRPK_HEADLESS_AUDIO )); then
-    want_pulse=1; want_alsa=1
+# Internal SDKs are built by rrpk and are not fetched from APT. Never
+# install obsolete distro versions of them as a build dependency.
+internal='^(librustyaxe-dev|librustyirc-dev|librustyscript-dev|librustyui-dev|librustyui-curses-dev|librustyui-gtk-dev|librrprotocol-dev|librustyrig-dev|rustyrig-dev|rustyrig-fwdsp)$'
+declare -A requested=()
+declare -A external_expr=()
+for component in "${modules[@]}"; do
+    control="src/$component/debian/control"
+    [[ -r $control ]] || {
+        echo "Missing $control. Run ./toolkit.sh fetch with the same scope first." >&2
+        exit 2
+    }
+    profiles=$(rrpk_module_build_profiles "$component")
+    # The Dpkg module is part of dpkg-dev, not an external CPAN dependency.
+    # Every profile/architecture restriction is resolved BEFORE choosing an
+    # apt package. Retain version constraints for post-install verification.
+    deps=$(perl -MDpkg::Control -MDpkg::Deps -MDpkg::Arch -e '
+        my ($file, $profiles, $internal) = @ARGV;
+        my $source = Dpkg::Control->new(type => Dpkg::Control::CTRL_INFO_SRC());
+        $source->load($file) or die "Unable to parse $file\n";
+        my @fields = grep { defined && length } map { $source->{$_} }
+            qw(Build-Depends Build-Depends-Arch Build-Depends-Indep);
+        my @profiles = grep { length } split /\s+/, $profiles;
+        my $host = Dpkg::Arch::get_host_arch();
+        my $deps = deps_parse(join(", ", @fields),
+            build_dep => 1, use_profiles => 1, reduce_profiles => 1,
+            build_profiles => \@profiles, use_arch => 1,
+            reduce_arch => 1, host_arch => $host);
+        defined $deps or die "Invalid Build-Depends in $file\n";
+        my @external;
+        for my $dep ($deps->get_deps()) {
+            if ($dep->isa("Dpkg::Deps::Simple")) {
+                next if $dep->{package} =~ /$internal/;
+                push @external, $dep;
+            } else {
+                my @options = grep {
+                    $_->isa("Dpkg::Deps::Simple") &&
+                    $_->{package} !~ /$internal/
+                } $dep->get_deps();
+                push @external, $options[0] if @options;
+            }
+        }
+        print join(", ", map { $_->output() } @external);
+    ' "$control" "$profiles" "$internal") || exit 2
+    external_expr[$component]=$deps
+    # The field parser has already selected the appropriate side of any OR.
+    # An APT provider resolves debhelper-compat via its real package name.
+    mapfile -t names < <(printf '%s\n' "$deps" |
+        perl -ne 'for my $dep (split /,\s*/) {
+            $dep =~ /^([a-z0-9][a-z0-9+.-]*)/i or next;
+            my $name = $1;
+            $name = "debhelper" if $name eq "debhelper-compat";
+            print "$name\n";
+        }')
+    for name in "${names[@]}"; do
+        requested[$name]=1
+    done
+    printf '  %-23s %s\n' "$component" "${profiles:-default}"
+done
+# APT never gets the entire legacy superset. It also should not install
+# recommended packages unrelated to a compiler or selected SDK.
+mapfile -t packages < <(printf '%s\n' "${!requested[@]}" | LC_ALL=C sort)
+if (("${#packages[@]}" == 0)); then
+    echo "No external build dependencies requested." >&2
+    exit 2
 fi
-if rrpk_audio_package_selected librustyaxe-pulseaudio; then want_pulse=1; fi
-if rrpk_audio_package_selected librustyaxe-alsa; then want_alsa=1; fi
-if ((want_pulse)); then packages+=(libpulse-dev); fi
-if ((want_alsa)); then packages+=(libasound2-dev); fi
-
-# GPIO v2 is optional; Bookworm/MX 23 may only offer the older SDK.
-candidate=$(apt-cache policy libgpiod-dev | awk '/Candidate:/ {print $2; exit}')
-if [[ -n "$candidate" && "$candidate" != "(none)" ]] &&
-    dpkg --compare-versions "$candidate" ge 2.0; then
-    packages+=(libgpiod-dev)
-else
-    echo "GPIO v2 SDK unavailable; Debian build will omit GPIO support."
+printf '\nSelected external build dependencies (%d):\n' "${#packages[@]}"
+printf '  %s\n' "${packages[@]}"
+if ((show_only)); then
+    echo 'List-only mode: no APT or dpkg changes made.'
+    exit 0
 fi
-
 audit=$(dpkg --audit)
-if [[ -n "$audit" ]]; then
-    printf 'Warning: dpkg has unfinished package operations:\n%s\n' "$audit" >&2
-    echo "Repair the package manager before installing build dependencies (sudo dpkg --configure -a)." >&2
+if [[ -n $audit ]]; then
+    printf 'Unfinished dpkg transactions:\n%s\n' "$audit" >&2
+    echo "Repair dpkg before installing build dependencies." >&2
     exit 1
 fi
-
-if ! apt-get install -- "${packages[@]}"; then
-    echo "Dependency installation failed. Resolve the APT/dpkg errors above before building." >&2
-    echo "Inspect pending packages with: dpkg --audit" >&2
+if ! apt-get install -y --no-install-recommends -- "${packages[@]}"; then
+    echo 'Build dependency installation failed; no build was started.' >&2
     exit 1
 fi
-
-# APT can unpack packages without successfully configuring them. Check
-# every requested package, including SDKs without a reliable .pc file.
-missing_packages=()
-for package in "${packages[@]}"; do
-    status=$(dpkg-query -W -f='${Status}' "$package" 2>/dev/null || true)
-    if [[ "$status" != "install ok installed" ]]; then
-        missing_packages+=("$package")
+for name in "${packages[@]}"; do
+    installed=$(dpkg-query -W -f='${Status}' "$name" 2>/dev/null || true)
+    [[ $installed == 'install ok installed' ]] || {
+        echo "Missing/unconfigured build package: $name" >&2
+        exit 1
+    }
+done
+if [[ -n $(dpkg --audit) ]]; then
+    echo 'dpkg reports unfinished package operations.' >&2
+    exit 1
+fi
+for component in "${modules[@]}"; do
+    expr=${external_expr[$component]}
+    [[ -z $expr ]] && continue
+    if ! dpkg-checkbuilddeps -d "$expr" "src/$component/debian/control"; then
+        echo "Unmet external Build-Depends for $component. Check source metadata." >&2
+        exit 1
     fi
 done
-if ((${#missing_packages[@]})); then
-    printf 'Build dependencies not fully installed: %s\n' "${missing_packages[*]}" >&2
-    exit 1
-fi
-audit=$(dpkg --audit)
-if [[ -n "$audit" ]]; then
-    printf 'Unfinished dpkg operations:\n%s\n' "$audit" >&2
-    exit 1
-fi
-
-# Confirm the external SDKs really are available before a long build.
-pc=(glib-2.0 gio-2.0 openssl ncursesw libsrtp2 sqlite3 spatialite
-    libcurl flac ogg vorbis libudev gtk+-3.0 gstreamer-1.0
-    gstreamer-app-1.0 hamlib)
-if ((want_pulse)); then pc+=(libpulse); fi
-if ((want_alsa)); then pc+=(alsa); fi
-missing=()
-for module in "${pc[@]}"; do
-    if ! pkg-config --exists "$module"; then
-        missing+=("$module")
-    fi
-done
-if ((${#missing[@]})); then
-    printf 'Missing pkg-config modules after dependency installation: %s\n' "${missing[*]}" >&2
-    exit 1
-fi
-# Debian trixie ships wslay's headers and library but not libwslay.pc.
-# The build links -lwslay directly; test that same contract on every distro.
-if ! (
+# wslay sometimes lacks a .pc file (Debian trixie); check actual linkage
+# only when the selected modules require it, not as a universal prerequisite.
+if [[ -n ${requested[libwslay-dev]+x} ]]; then
     probe=$(mktemp -d)
     trap 'rm -rf -- "$probe"' EXIT
     printf '%s\n' '#include <wslay/wslay.h>' \
         'int main(void) { wslay_event_context_free((wslay_event_context_ptr)0); return 0; }' |
-        cc -x c - -o "$probe/wslay" -lwslay
-); then
-    echo "libwslay-dev header/link probe failed; inspect compiler diagnostics above." >&2
-    exit 1
+        cc -x c - -o "$probe/wslay" -lwslay || {
+            echo 'libwslay-dev header/link probe failed.' >&2
+            exit 1
+        }
 fi
-# Verify the actual source package requirements too. The internal SDKs
-# are produced by build-debs.sh in dependency order, so exclude only
-# those named packages. Let dpkg evaluate versions, alternatives and
-# build profiles rather than duplicating Debian's dependency parser.
-. .modules
-internal='^(librustyaxe-dev|librustyirc-dev|librustyscript-dev|librustyui-dev|librustyui-curses-dev|librustyui-gtk-dev|librrprotocol-dev|librustyrig-dev|rustyrig-dev|rustyrig-fwdsp)$'
-for component in ${BUILD}; do
-    control="src/$component/debian/control"
-    if [[ ! -r "$control" ]]; then
-        echo "Skipping metadata check for $component: source not fetched."
-        continue
-    fi
-    # Parse the source stanza with Dpkg's native control/dependency API.
-    deps=$(perl -MDpkg::Control -MDpkg::Deps -e '
-        my ($file, $internal) = @ARGV;
-        my $control = Dpkg::Control->new(type => Dpkg::Control::CTRL_INFO_SRC());
-        $control->load($file) or die "Cannot read $file";
-        my @fields = grep { defined && length } map { $control->{$_} }
-            qw(Build-Depends Build-Depends-Arch Build-Depends-Indep);
-        my $deps = deps_parse(join(", ", @fields));
-        defined $deps or die "Invalid dependencies in $file";
-        my @external = grep {
-            !($_->isa("Dpkg::Deps::Simple") && $_->{package} =~ /$internal/)
-        } $deps->get_deps();
-        print join(", ", map { $_->output() } @external);
-    ' "$control" "$internal")
-    build_profiles=''
-    case "$component" in
-        librustyaxe) build_profiles=$(rrpk_audio_build_profiles) ;;
-    esac
-    if [[ -n "$deps" ]] && ! DEB_BUILD_PROFILES="$build_profiles" dpkg-checkbuilddeps -d "$deps" "$control"; then
-        echo "External build dependencies still missing for $component." >&2
-        echo "Check the dependency versions and active Debian build profiles." >&2
-        exit 1
-    fi
-done
-rrpk_banner success "DEPENDENCY INSTALL COMPLETE" "Debian build dependencies are ready."
+rrpk_banner success 'DEPENDENCY INSTALL COMPLETE' 'Only selected external build dependencies were installed.'
