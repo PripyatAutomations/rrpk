@@ -56,14 +56,19 @@ if ((!RRPK_CFG_SERVER && !RRPK_CFG_CLIENT)); then
     exit 2
 fi
 sel=$(menu_checklist "2/4: Shared / add-on modules" \
-    "Only checked modules are built/installed. Core shared libraries and FWDSP remain required." \
+    "Select add-ons. FWDSP OFF is saved for v2.0 but cannot build on 1.x." \
+    FWDSP "DSP worker (REQUIRED for current client/server)" "$(flag FWDSP)" \
     PULSE "PulseAudio/PipeWire-Pulse backend" "$(flag PULSE)" \
     ALSA "ALSA backend" "$(flag ALSA)" \
     BRIDGE "rrbridge / SDR bridge workers" "$(flag BRIDGE)" \
     MODEMS "Receive-only modem workers" "$(flag MODEMS)" \
     MODEMS_GPL3 "GPLv3 modem extensions" "$(flag MODEMS_GPL3)" \
     CALLSIGN "Callsign lookup service" "$(flag CALLSIGN)") || exit 1
-menu_apply "$sel" PULSE ALSA BRIDGE MODEMS MODEMS_GPL3 CALLSIGN
+menu_apply "$sel" FWDSP PULSE ALSA BRIDGE MODEMS MODEMS_GPL3 CALLSIGN
+if ((!RRPK_CFG_FWDSP)); then
+    whiptail --title "FWDSP (v2.0 planning)" --yesno \
+       "FWDSP is required by today's client and server. You may SAVE it unchecked as a future v2.0 plan, but dependency installation and building will stop with an explanation. Save it unchecked anyway?" 12 72 || exit 1
+fi
 if ((RRPK_CFG_SERVER)); then
     sel=$(menu_checklist "3/4: Server modules" \
         "Server add-ons: unchecked modules do not need their development SDKs." \
@@ -82,5 +87,9 @@ if ((RRPK_CFG_CLIENT)); then
 fi
 rrpk_config_save
 echo "Build configuration saved: $(rrpk_config_path)"
-echo "Review with: ./toolkit.sh config-show"
-echo "Next: ./toolkit.sh fetch && ./toolkit.sh deps-list && sudo ./install-deps.sh && ./toolkit.sh build"
+echo "Review with: ./toolkit config-show"
+if ((RRPK_CFG_FWDSP)); then
+    echo "Next: ./toolkit fetch && ./toolkit deps-list && sudo ./install-deps.sh && ./toolkit build"
+else
+    echo "FWDSP is unchecked for v2.0 planning. To build today, rerun ./toolkit menuconfig and enable it."
+fi
