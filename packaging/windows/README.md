@@ -25,3 +25,9 @@ but failed creating `build/include/librustyaxe` as a Unix symlink. The
 `librustyaxe` standalone build now copies headers into that include tree for
 UCRT64. Subsequent CI runs must still diagnose any remaining compiler and
 Windows API portability issues; no Windows installer is claimed yet.
+
+The next native compile reached `acl.c` and `config.c`, where MinGW lacks
+POSIX `arpa/inet.h` and `fnmatch.h`. `librustyaxe` now uses Winsock's
+address-parsing headers and a Windows-only GLib wildcard matcher for the
+configuration callback patterns. This does not imply the remainder of the
+library or client is portable yet.
