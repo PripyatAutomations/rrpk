@@ -21,8 +21,9 @@ done
 # Build BSD string APIs from source using the native MinGW compiler.
 # Do not use MSYS2's /usr/lib/libbsd (which links to msys-2.0.dll).
 bash packaging/windows/build-libbsd.sh
-# Build in dependency order. The first failure is kept in its individual log.
-# This is intentionally strict: the port must fix each genuine compiler error.
+# Build in dependency order. Collect all independent portability compiler
+# failures in the per-module log so each Windows CI iteration is useful.
+# GNU make -k still exits nonzero when any object or target fails.
 for module in librustyaxe librrprotocol librustyrig rustyrig-client; do
     echo "== UCRT64 compiling $module =="
     if [[ $module == librustyaxe ]]; then
@@ -32,7 +33,7 @@ for module in librustyaxe librrprotocol librustyrig rustyrig-client; do
     else
         args=()
     fi
-    if ! (cd "src/$module" && make -j2 "${args[@]}") 2>&1 | tee "logs/windows/$module.log"; then
+    if ! (cd "src/$module" && make -k -j2 "${args[@]}") 2>&1 | tee "logs/windows/$module.log"; then
         echo "ERROR: $module did not compile for UCRT64; see logs/windows/$module.log" >&2
         exit 1
     fi
