@@ -129,7 +129,7 @@ rrpk_scope_parse() {
     # Headless server stays minimal; explicit keep/none/pulse/alsa wins.
     if (( ! audio_explicit )); then
         if [[ $RRPK_SCOPE == server && $RRPK_HEADLESS_AUDIO == 1 ]]; then
-            RRPK_AUDIO_BACKENDS=none
+            RRPK_AUDIO_BACKENDS=keep
         elif ((RRPK_CFG_PULSE && RRPK_CFG_ALSA)); then
             RRPK_AUDIO_BACKENDS=both
         elif ((RRPK_CFG_PULSE)); then
