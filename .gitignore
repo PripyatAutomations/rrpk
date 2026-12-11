@@ -31,3 +31,6 @@ rustyrig-branch-audit.tsv
 /src/
 __pycache__/
 *.py[cod]
+
+# Local menuconfig selections (never commit host-specific build choices).
+/.rrpk-build.conf
