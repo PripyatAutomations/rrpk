@@ -96,11 +96,13 @@ rrpk_config_modules() {
     ((RRPK_CFG_CLIENT)) && printf '%s\n' rustyrig-client
     ((RRPK_CFG_BRIDGE)) && printf '%s\n' rustyrig-rrbridge
     ((RRPK_CFG_MODEMS)) && printf '%s\n' rustyrig-modems
+    return 0
 }
 # Modules selected independently of the client/server scope.
 rrpk_config_optional_modules() {
     ((RRPK_CFG_MODEMS_GPL3)) && printf '%s\n' rustyrig-modems-gpl3
     [[ ${RRPK_WITH_TESTDATA:-0} == 1 ]] && printf '%s\n' rustyrig-testdata
+    return 0
 }
 # Build profiles are native Debian syntax, not a hand-written gcc flag set.
 rrpk_config_profiles() {
@@ -116,9 +118,11 @@ rrpk_config_profiles() {
             ((RRPK_CFG_ALSA)) || result+=(pkg.librustyaxe.no-alsa)
             ;;
         rustyrig-rrserver)
-            ((RRPK_CFG_SERVER_HAMLIB)) || result+=(pkg.rustyrig.no-hamlib)
+            if ((RRPK_CFG_SERVER_HAMLIB)); then result+=(pkg.rustyrig.hamlib)
+            else result+=(pkg.rustyrig.no-hamlib); fi
             ((RRPK_CFG_SERVER_GPSD)) || result+=(pkg.rustyrig.no-gpsd)
-            ((RRPK_CFG_SERVER_GPIO)) || result+=(pkg.rustyrig.no-gpio)
+            if ((RRPK_CFG_SERVER_GPIO)); then result+=(pkg.rustyrig.gpio)
+            else result+=(pkg.rustyrig.no-gpio); fi
             ((RRPK_CFG_SERVER_RTLSDR)) || result+=(pkg.rustyrig.no-rtlsdr)
             ;;
         rustyrig-client)
