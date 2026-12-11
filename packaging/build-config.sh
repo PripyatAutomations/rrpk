@@ -114,8 +114,8 @@ rrpk_config_profiles() {
             elif (( !RRPK_CFG_CLIENT_GTK )); then
                 result+=(pkg.librustyaxe.nogtk)
             fi
-            ((RRPK_CFG_PULSE)) || result+=(pkg.librustyaxe.no-pulse)
-            ((RRPK_CFG_ALSA)) || result+=(pkg.librustyaxe.no-alsa)
+            # Audio backend profiles are resolved by rrpk_audio_build_profiles,
+            # which also preserves installed backend packages on upgrade.
             ;;
         rustyrig-rrserver)
             if ((RRPK_CFG_SERVER_HAMLIB)); then result+=(pkg.rustyrig.hamlib)
