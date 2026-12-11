@@ -9,14 +9,22 @@ cd "$(dirname -- "${BASH_SOURCE[0]}")/.."
 rrpk_config_load
 
 setup_question() {
-    local prompt=$1 answer=''
-    printf '%s [y/N] ' "$prompt" >&2
+    local prompt=$1 default=${2:-no} answer=''
+    if [[ $default == yes ]]; then
+        printf '%s [Y/n] ' "$prompt" >&2
+    else
+        printf '%s [y/N] ' "$prompt" >&2
+    fi
     if [[ -t 0 && -r /dev/tty ]]; then
         read -r answer </dev/tty || return 1
     else
         read -r answer || return 1
     fi
-    case "$answer" in y|Y|yes|YES) return 0 ;; *) return 1 ;; esac
+    case "$answer" in
+        y|Y|yes|YES) return 0 ;;
+        '') [[ $default == yes ]] ;;
+        *) return 1 ;;
+    esac
 }
 setup_missing_sources() {
     local module
@@ -33,7 +41,7 @@ setup_sources() {
     [[ -n $missing ]] || return 0
     printf '\nMissing RustyRig source checkouts for this selection:\n' >&2
     printf '  %s\n' $missing >&2
-    if ! setup_question "Fetch missing sources now? Existing trees will not be updated."; then
+    if ! setup_question "Fetch missing sources now? Existing trees will not be updated." yes; then
         echo "Fetching skipped. You can still change menu settings offline." >&2
         return 1
     fi
@@ -53,6 +61,7 @@ setup_summary() {
     echo
     echo 'RustyRig build selection saved'
     echo '-------------------------------'
+    echo '  Core: librustyaxe, librrprotocol, librustyrig'
     ((RRPK_CFG_SERVER)) && echo '  Target: server'
     ((RRPK_CFG_CLIENT)) && echo '  Target: client'
     ((RRPK_CFG_FWDSP)) && echo '  Shared: FWDSP DSP worker'
