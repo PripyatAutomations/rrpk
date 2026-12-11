@@ -1,8 +1,13 @@
 # Shared package scope for all rrpk Debian helpers (source this file).
 # Select the build's binary-package families; supporting SDKs and fwdsp
 # remain shared dependencies in either mode.
+# The optional rrpk menu owns the target/module defaults, not config/ in the
+# retired firmware monorepo. Any command-line scope wins over the saved plan.
+. "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/packaging/build-config.sh"
 rrpk_scope_parse() {
-    local server=0 client=0
+    rrpk_config_load || return
+    local server=$RRPK_CFG_SERVER client=$RRPK_CFG_CLIENT
+    local target_explicit=0
     RRPK_BUILD_JOBS=''
     RRPK_BUILD_LOAD=''
     RRPK_REF_MODE=''
@@ -11,11 +16,6 @@ rrpk_scope_parse() {
     RRPK_AUDIO_BACKENDS=keep  # explicit keep remains a non-removing upgrade
     local audio_explicit=0
     RRPK_HEADLESS_AUDIO=0
-    if (($# == 0)); then
-        RRPK_SCOPE=all
-        RRPK_AUDIO_BACKENDS=both  # normal desktop installs must have host audio
-        return 0
-    fi
     while (($#)); do
         case "$1" in
             -b|--branch|-t|--tag|-c|--collection|--branch=*|--tag=*|--collection=*)
@@ -48,9 +48,13 @@ rrpk_scope_parse() {
                     return 2
                 fi
                 RRPK_REF_MODE=default ;;
-            --with-server) server=1 ;;
-            --with-client) client=1 ;;
-            --all) server=1; client=1 ;;
+            --with-server)
+                if (( !target_explicit )); then server=0; client=0; target_explicit=1; fi
+                server=1 ;;
+            --with-client)
+                if (( !target_explicit )); then server=0; client=0; target_explicit=1; fi
+                client=1 ;;
+            --all) server=1; client=1; target_explicit=1 ;;
             --with-testdata) RRPK_WITH_TESTDATA=1 ;;
             --headless-audio) RRPK_HEADLESS_AUDIO=1 ;;
             --audio-backends)
@@ -110,21 +114,40 @@ rrpk_scope_parse() {
         printf 'Invalid job count: %s (expected a positive integer)\n' "$RRPK_BUILD_JOBS" >&2
         return 2
     fi
+    if ((!server && !client)); then
+        echo "No selected server/client target; run ./toolkit.sh menuconfig." >&2
+        return 2
+    fi
+    RRPK_CFG_SERVER=$server
+    RRPK_CFG_CLIENT=$client
     if ((server && client)); then RRPK_SCOPE=all
     elif ((server)); then RRPK_SCOPE=server
-    elif ((client)); then RRPK_SCOPE=client
-    else RRPK_SCOPE=all
+    else RRPK_SCOPE=client
     fi
     # The former default 'keep' installed no backends on a fresh machine.
     # Desktop/all builds already request both SDKs in install-deps-deb.sh.
     # Headless server stays minimal; explicit keep/none/pulse/alsa wins.
     if (( ! audio_explicit )); then
         if [[ $RRPK_SCOPE == server && $RRPK_HEADLESS_AUDIO == 1 ]]; then
-            RRPK_AUDIO_BACKENDS=keep
-        else
+            RRPK_AUDIO_BACKENDS=none
+        elif ((RRPK_CFG_PULSE && RRPK_CFG_ALSA)); then
             RRPK_AUDIO_BACKENDS=both
+        elif ((RRPK_CFG_PULSE)); then
+            RRPK_AUDIO_BACKENDS=pulse
+        elif ((RRPK_CFG_ALSA)); then
+            RRPK_AUDIO_BACKENDS=alsa
+        else
+            RRPK_AUDIO_BACKENDS=none
         fi
     fi
+    # Update the transient build profile to match explicit CLI audio changes.
+    # Preserve already installed backend ABI packages via rrpk_audio_package_selected.
+    case "$RRPK_AUDIO_BACKENDS" in
+        pulse) RRPK_CFG_PULSE=1; RRPK_CFG_ALSA=0 ;;
+        alsa) RRPK_CFG_PULSE=0; RRPK_CFG_ALSA=1 ;;
+        both) RRPK_CFG_PULSE=1; RRPK_CFG_ALSA=1 ;;
+        none) RRPK_CFG_PULSE=0; RRPK_CFG_ALSA=0 ;;
+    esac
     if ((RRPK_HEADLESS_AUDIO)) && [[ $RRPK_SCOPE != server ]]; then
         echo "--headless-audio requires --with-server (not client/all)" >&2
         return 2
@@ -175,6 +198,15 @@ rrpk_audio_build_profiles() {
     rrpk_audio_package_selected librustyaxe-pulseaudio || profiles+=(pkg.librustyaxe.no-pulse)
     rrpk_audio_package_selected librustyaxe-alsa || profiles+=(pkg.librustyaxe.no-alsa)
     printf '%s' "${profiles[*]}"
+}
+rrpk_module_build_profiles() {
+    local module=$1 base='' extra=''
+    case "$module" in
+        librustyaxe) base=$(rrpk_audio_build_profiles) ;;
+        rustyrig-rrserver) base=$(rrpk_scope_profile) ;;
+    esac
+    extra=$(rrpk_config_profiles "$module")
+    printf '%s\n' "${base:+$base}${base:+${extra:+ }}$extra"
 }
 
 # GNU Make propagates MAKEFLAGS to recursive builds, including the make
