@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# No network, APT, interactive terminal, or checkout required.
+set -euo pipefail
+cd "$(dirname -- "$0")/.."
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+export RRPK_CONFIG_FILE="$tmp/build.conf"
+. .modules
+. .package-scope.sh
+rrpk_config_defaults
+RRPK_CFG_SERVER=0
+RRPK_CFG_CLIENT=1
+RRPK_CFG_CLIENT_GTK=0
+RRPK_CFG_CLIENT_RTLSDR=0
+RRPK_CFG_PULSE=0
+RRPK_CFG_ALSA=0
+RRPK_CFG_BRIDGE=0
+RRPK_CFG_MODEMS=0
+RRPK_CFG_MODEMS_GPL3=0
+RRPK_CFG_CALLSIGN=0
+rrpk_config_save
+# The config is data; it must not execute arbitrary shell content.
+grep -qx 'RRPK_CFG_CLIENT_GTK=0' "$RRPK_CONFIG_FILE"
+rrpk_config_load
+[[ $RRPK_CFG_CLIENT_GTK == 0 && $RRPK_CFG_SERVER == 0 ]]
+rrpk_scope_parse
+[[ $RRPK_SCOPE == client && $RRPK_AUDIO_BACKENDS == none ]]
+mapfile -t sources < <(rrpk_selected_sources)
+[[ " ${sources[*]} " == *' rustyrig-client '* ]]
+[[ " ${sources[*]} " != *' rustyrig-rrserver '* ]]
+[[ " ${sources[*]} " != *' rustyrig-rrbridge '* ]]
+[[ " ${sources[*]} " != *' rustyrig-modems '* ]]
+[[ " ${sources[*]} " != *' rustyrig-modems-gpl3 '* ]]
+[[ " $(rrpk_module_build_profiles rustyrig-client) " == *' pkg.rustyrig.no-gtk '* ]]
+[[ " $(rrpk_module_build_profiles rustyrig-client) " == *' pkg.rustyrig.no-rtlsdr '* ]]
+# Command-line build scopes win over a saved target selection.
+rrpk_scope_parse --with-server
+[[ $RRPK_SCOPE == server ]]
+[[ " $(rrpk_selected_build_modules) " == *' rustyrig-rrserver '* ]]
+[[ " $(rrpk_module_build_profiles librustyaxe) " == *' pkg.librustyaxe.noui '* ]]
+rrpk_scope_parse --with-server --with-client
+[[ $RRPK_SCOPE == all ]]
+# The user cannot accidentally create an empty or imaginary firmware build.
+rrpk_config_load
+RRPK_CFG_ESP32=1
+if rrpk_config_save >/dev/null 2>&1; then
+    echo 'ESP32 without a toolchain was accepted' >&2; exit 1
+fi
+RRPK_CFG_ESP32=0
+RRPK_CFG_CLIENT=0
+if rrpk_config_validate >/dev/null 2>&1; then
+    echo 'Empty target selection was accepted' >&2; exit 1
+fi
+printf 'RRPK_CFG_CLIENT=1\nINVALID_COMMAND=$(touch %s)\n' "$tmp/owned" > "$RRPK_CONFIG_FILE"
+if rrpk_config_load >/dev/null 2>&1; then
+    echo 'Unrecognized config key was accepted' >&2; exit 1
+fi
+test ! -e "$tmp/owned"
+for file in .modules .package-scope.sh packaging/build-config.sh packaging/menuconfig.sh \
+    packaging/install-deps-deb.sh packaging/build-debs.sh toolkit.sh; do
+    bash -n "$file"
+done
+echo 'PASS: rrpk saved build features, scope precedence, source plans, profiles and syntax'
