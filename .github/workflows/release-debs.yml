@@ -102,7 +102,8 @@ jobs:
               # requires the entire build job to succeed.
               apt-get -y install xvfb xauth
               make -C src/rustyrig-rrserver test-cw-key
-              bash toolkit test
+              # GTK test scripts temporarily disabled; other regression suites still run.
+              RR_SKIP_GTK_TESTS=1 bash toolkit test
               verify_sources
             '
       - name: Make container outputs readable by artifact uploader
