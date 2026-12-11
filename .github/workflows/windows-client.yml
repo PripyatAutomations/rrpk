@@ -33,6 +33,7 @@ jobs:
       - name: Install client SDK prerequisites
         run: |
           git clone --depth 1 https://github.com/PripyatAutomations/rustyrig-client.git src/rustyrig-client
+          echo "Building rustyrig-client commit $(git -C src/rustyrig-client rev-parse --short HEAD)"
           bash src/rustyrig-client/rrclient/win32/install-deps.sh
       - name: Compile actual client and shared dependencies
         run: bash packaging/windows/build-client.sh
