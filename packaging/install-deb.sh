@@ -10,12 +10,13 @@ fresh_debs() {
     local line mod sha name arch f
     [[ -s deb/.rrpk-install-state && -s deb/.rrpk-good.sha256 ]] || return 1
     grep -Fxq "scope=$RRPK_SCOPE" deb/.rrpk-install-state || return 1
+    grep -Fxq "config=$(rrpk_config_signature)" deb/.rrpk-install-state || return 1
     grep -Fxq "rrpk=$(git rev-parse HEAD 2>/dev/null)" deb/.rrpk-install-state || return 1
     rrpk_last_good_read_manifest deb deb/.rrpk-good.sha256 || return 1
     local count=0
     while IFS= read -r line; do
         case "$line" in
-            scope=*|rrpk=*) ;;
+            scope=*|config=*|rrpk=*) ;;
             module=*)
                 mod=${line#module=}
                 sha=${mod#* }
@@ -60,7 +61,7 @@ if [[ -z $RRPK_REF_MODE ]] && fresh_debs; then
                 apt=(sudo apt-get)
             fi
             # Simulate first, and reject any removal (even same-family).
-            if ! simulation=$(LC_ALL=C "${apt[@]}" --assume-no --simulate install -- "${packages[@]}"); then
+            if ! simulation=$(LC_ALL=C "${apt[@]}" --assume-no --no-install-recommends --simulate install -- "${packages[@]}"); then
                 echo "APT cannot resolve the cached packages; no installation attempted." >&2
                 exit 1
             fi
@@ -70,7 +71,7 @@ if [[ -z $RRPK_REF_MODE ]] && fresh_debs; then
                 echo "Review the conflict; ./toolkit.sh uninstall --all then ./toolkit.sh install --all may help." >&2
                 exit 1
             fi
-            "${apt[@]}" install -y --no-remove -- "${packages[@]}"
+            "${apt[@]}" install -y --no-remove --no-install-recommends -- "${packages[@]}"
             exit $?
             ;;
     esac
