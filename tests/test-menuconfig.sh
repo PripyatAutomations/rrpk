@@ -25,6 +25,10 @@ rrpk_config_load
 [[ $RRPK_CFG_CLIENT_GTK == 0 && $RRPK_CFG_SERVER == 0 ]]
 rrpk_scope_parse
 [[ $RRPK_SCOPE == client && $RRPK_AUDIO_BACKENDS == none ]]
+fingerprint=$(rrpk_config_signature)
+RRPK_CFG_CLIENT_GTK=1
+[[ $(rrpk_config_signature) != "$fingerprint" ]]
+RRPK_CFG_CLIENT_GTK=0
 mapfile -t sources < <(rrpk_selected_sources)
 [[ " ${sources[*]} " == *' rustyrig-client '* ]]
 [[ " ${sources[*]} " != *' rustyrig-rrserver '* ]]
