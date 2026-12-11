@@ -87,6 +87,21 @@ rrpk_config_save() {
     chmod 0600 "$tmp"
     mv -f -- "$tmp" "$path"
 }
+# Cache/install freshness includes the selected feature set, not just the
+# source commit. Switching off an optional binary must never offer stale
+# built packages from a previous (broader) menu selection.
+rrpk_config_signature() {
+    local key var
+    {
+        for key in $(rrpk_config_keys); do
+            var="RRPK_CFG_$key"
+            printf '%s=%s\n' "$key" "${!var}"
+        done
+        printf 'scope=%s\nbackends=%s\nheadless=%s\ntestdata=%s\n' \
+            "${RRPK_SCOPE:-}" "${RRPK_AUDIO_BACKENDS:-}" \
+            "${RRPK_HEADLESS_AUDIO:-0}" "${RRPK_WITH_TESTDATA:-0}"
+    } | sha256sum | cut -d' ' -f1
+}
 # One authoritative source package plan. Never fetch or compile a source
 # exclusively because it exists in .modules or was built in a past run.
 rrpk_config_modules() {
