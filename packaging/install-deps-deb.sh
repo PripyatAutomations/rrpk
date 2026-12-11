@@ -16,6 +16,16 @@ for arg in "$@"; do
     esac
 done
 rrpk_scope_parse "${args[@]}" || { rc=$?; [[ $rc == 10 ]] && exit 0; exit "$rc"; }
+# dpkg-dev/libdpkg-perl is needed to parse real Debian relationships.
+# Minimal CI containers do not ship it. Bootstrap that one package before
+# evaluating other dependencies; do not reinstall the old common SDK list.
+if ! perl -MDpkg::Control -MDpkg::Deps -MDpkg::Arch -e 1 >/dev/null 2>&1; then
+    if ((show_only)); then
+        echo "Install dpkg-dev to preview Debian Build-Depends: sudo apt install dpkg-dev" >&2
+        exit 2
+    fi
+    apt-get install -y --no-install-recommends -- dpkg-dev
+fi
 # The full source build may optionally include production GPL3 extensions.
 mapfile -t modules < <(rrpk_selected_build_modules)
 while IFS= read -r addon; do
@@ -25,7 +35,7 @@ done < <(rrpk_optional_deb_build_modules)
 # Internal SDKs are built by rrpk and are not fetched from APT. Never
 # install obsolete distro versions of them as a build dependency.
 internal='^(librustyaxe-dev|librustyirc-dev|librustyscript-dev|librustyui-dev|librustyui-curses-dev|librustyui-gtk-dev|librrprotocol-dev|librustyrig-dev|rustyrig-dev|rustyrig-fwdsp)$'
-declare -A requested=()
+declare -A requested=([build-essential]=1 [dpkg-dev]=1 [git]=1 [fakeroot]=1)
 declare -A external_expr=()
 for component in "${modules[@]}"; do
     control="src/$component/debian/control"
