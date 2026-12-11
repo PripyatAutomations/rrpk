@@ -88,12 +88,33 @@ modify `src/rustyrig-fw/config`, application runtime JSON, or upstream
 package metadata. Inspect current choices with `./toolkit config-show`.
 
 ```sh
-./toolkit menuconfig
-./toolkit fetch                      # selected source checkouts only
-./toolkit deps-list                  # inspect external build SDKs
-sudo ./install-deps.sh                  # install selected Build-Depends
+./toolkit menuconfig                 # prompts for missing sources and SDKs
+./toolkit build -j4                  # build once setup is complete
+```
+
+The menu is now a guided setup flow: before the checklists, it checks for
+missing source checkouts and offers to fetch them (without updating any
+existing clone). After you select features, it checks again for newly
+enabled repositories, saves your configuration, and restores the terminal
+**before** any shell command, package preview or sudo prompt.
+
+On Debian-family systems, rrpk resolves the selected source packages'
+Build-Depends and simulates APT to show **only packages that would be
+installed or upgraded** (including transitive dependencies). No package
+operation happens without explicit confirmation. If you decline sudo,
+the menu exits gracefully and prints the exact next step:
+
+```sh
+sudo ./install-deps.sh               # only if dependencies are needed
 ./toolkit build -j4
 ```
+
+Use `./toolkit deps-list` to preview all requested SDKs without modifying
+APT. For a machine-readable list of missing packages, run
+`bash packaging/install-deps-deb.sh --list-missing`. If `dpkg-dev` is
+missing, the setup flow offers to install that small parser prerequisite
+first. Noninteractive build commands never trigger the menu or sudo
+prompts.
 
 When `.rrpk-build.conf` is absent, rrpk retains its historical all-target
 defaults (without GPIO v2), so existing CI jobs and scripts need no menu
