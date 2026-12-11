@@ -66,6 +66,7 @@ jobs:
         run: |
           bash tests/test-last-good.sh
           bash tests/deb-repair.sh
+          bash tests/test-optional-removals.sh
           bash tests/callsign-overlap.sh
       - if: ${{ !cancelled() }}
         name: Build scheduler and terminal reporting
