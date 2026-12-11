@@ -24,7 +24,7 @@ if ! perl -MDpkg::Control -MDpkg::Deps -MDpkg::Arch -e 1 >/dev/null 2>&1; then
         echo "Install dpkg-dev to preview Debian Build-Depends: sudo apt install dpkg-dev" >&2
         exit 2
     fi
-    apt-get install -y --no-install-recommends -- dpkg-dev
+    apt-get install -y --no-remove --no-install-recommends -- dpkg-dev
 fi
 # The full source build may optionally include production GPL3 extensions.
 mapfile -t modules < <(rrpk_selected_build_modules)
@@ -109,7 +109,7 @@ if [[ -n $audit ]]; then
     echo "Repair dpkg before installing build dependencies." >&2
     exit 1
 fi
-if ! apt-get install -y --no-install-recommends -- "${packages[@]}"; then
+if ! apt-get install -y --no-remove --no-install-recommends -- "${packages[@]}"; then
     echo 'Build dependency installation failed; no build was started.' >&2
     exit 1
 fi
