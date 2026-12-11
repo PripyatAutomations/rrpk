@@ -18,6 +18,9 @@ for module in librustyaxe librrprotocol librustyrig rustyrig-client; do
         git clone --depth 1 "https://github.com/PripyatAutomations/$module.git" "src/$module"
     fi
 done
+# Build BSD string APIs from source using the native MinGW compiler.
+# Do not use MSYS2's /usr/lib/libbsd (which links to msys-2.0.dll).
+bash packaging/windows/build-libbsd.sh
 # Build in dependency order. The first failure is kept in its individual log.
 # This is intentionally strict: the port must fix each genuine compiler error.
 for module in librustyaxe librrprotocol librustyrig rustyrig-client; do
