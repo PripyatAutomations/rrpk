@@ -6,21 +6,28 @@ cd "$(dirname -- "$0")/.."
 . .modules
 . .package-scope.sh
 . packaging/report.sh
-rrpk_report_begin 'DEPENDENCY INSTALL'
 show_only=0
+list_missing=0
 args=()
 for arg in "$@"; do
     case "$arg" in
         --list|--dry-run) show_only=1 ;;
+        --list-missing) show_only=1; list_missing=1 ;;
         *) args+=("$arg") ;;
     esac
 done
+if ((!list_missing)); then rrpk_report_begin 'DEPENDENCY INSTALL'; fi
 rrpk_scope_parse "${args[@]}" || { rc=$?; [[ $rc == 10 ]] && exit 0; exit "$rc"; }
 rrpk_config_require_buildable || exit $?
 # dpkg-dev/libdpkg-perl is needed to parse real Debian relationships.
 # Minimal CI containers do not ship it. Bootstrap that one package before
 # evaluating other dependencies; do not reinstall the old common SDK list.
 if ! perl -MDpkg::Control -MDpkg::Deps -MDpkg::Arch -e 1 >/dev/null 2>&1; then
+    if ((list_missing)); then
+        echo "dpkg-dev is needed to calculate the remaining Debian build dependencies." >&2
+        printf '%s\n' dpkg-dev
+        exit 3
+    fi
     if ((show_only)); then
         echo "Install dpkg-dev to preview Debian Build-Depends: sudo apt install dpkg-dev" >&2
         exit 2
@@ -89,7 +96,9 @@ for component in "${modules[@]}"; do
     for name in "${names[@]}"; do
         requested[$name]=1
     done
-    printf '  %-23s %s\n' "$component" "${profiles:-default}"
+    if ((!list_missing)); then
+        printf '  %-23s %s\n' "$component" "${profiles:-default}"
+    fi
 done
 # APT never gets the entire legacy superset. It also should not install
 # recommended packages unrelated to a compiler or selected SDK.
@@ -97,6 +106,20 @@ mapfile -t packages < <(printf '%s\n' "${!requested[@]}" | LC_ALL=C sort)
 if (("${#packages[@]}" == 0)); then
     echo "No external build dependencies requested." >&2
     exit 2
+fi
+if ((list_missing)); then
+    if ! command -v apt-get >/dev/null 2>&1; then
+        echo "APT is required for the Debian dependency preview." >&2
+        exit 2
+    fi
+    if ! simulation=$(LC_ALL=C apt-get --assume-no --no-remove --no-install-recommends --simulate install -- "${packages[@]}"); then
+        echo "APT could not resolve the selected build dependencies. Review your package sources; no changes were made." >&2
+        exit 2
+    fi
+    # Print exactly the packages APT would install or upgrade, including
+    # transitive dependencies, with no terminal UI/logging noise.
+    printf '%s\n' "$simulation" | awk '$1 == "Inst" {print $2}' | LC_ALL=C sort -u
+    exit 0
 fi
 printf '\nSelected external build dependencies (%d):\n' "${#packages[@]}"
 printf '  %s\n' "${packages[@]}"
