@@ -10,7 +10,7 @@ export GIT_TERMINAL_PROMPT=0
 git config --global user.name 'rrpk channel fixture'
 git config --global user.email 'fixture@example.invalid'
 git config --global url."file://$tmp/remotes/".insteadOf https://github.com/PripyatAutomations/
-mkdir -p "$tmp/remotes" "$tmp/seed/tools" "$tmp/seed/collections"
+mkdir -p "$tmp/remotes" "$tmp/seed/scripts" "$tmp/seed/collections"
 cp "$root/scripts/"{select-published,source-refs,ci-prepare-collection}.sh "$tmp/seed/scripts/"
 printf 'SOURCES="lib app"\nTESTDATA_BUILD="fixture"\n' > "$tmp/seed/.modules"
 for module in lib app fixture; do
