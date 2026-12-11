@@ -90,7 +90,7 @@ def main():
         assert not (root / "src" / "rustyrig-client").exists()
         assert not log.exists()
 
-        fetched = run(root, env, "--before", "y\n")
+        fetched = run(root, env, "--before", "\n")  # Enter accepts safe missing-only fetch
         assert fetched.returncode == 0, fetched.stderr
         assert (root / "src" / "rustyrig-client" / ".git").is_dir()
         assert log.read_text().count("fetch invoked") == 1
