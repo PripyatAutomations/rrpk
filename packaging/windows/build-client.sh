@@ -53,6 +53,16 @@ for module in librustyaxe librrprotocol librustyrig rustyrig-client; do
     if [[ $module != rustyrig-client ]]; then
         (cd "src/$module" && make "${args[@]}" install) 2>&1 | tee -a "logs/windows/$module.log"
     fi
+    if [[ $module == librustyaxe ]]; then
+        # Exercise the actual Windows CreateProcess/UCRT fd-3 mapping used
+        # by fwdsp before compiling the rest of the audio stack.
+        gcc -std=gnu11 -Wall -Wextra -Werror \
+            src/librustyaxe/tests/subproc.win32.c \
+            -o logs/windows/test-subproc-win64.exe \
+            $(pkg-config --cflags --libs glib-2.0 librustyaxe)
+        timeout 20s logs/windows/test-subproc-win64.exe \
+            2>&1 | tee -a logs/windows/librustyaxe.log
+    fi
 done
 # The actual application, not a placeholder PE sample, must exist.
 exe=src/rustyrig-client/bin/rrclient.exe
@@ -61,4 +71,11 @@ objdump -f "$exe" | grep -q 'pei-x86-64' || { echo 'ERROR: rrclient.exe is not x
 if objdump -p "$exe" | grep -qi 'DLL Name: msys-2.0.dll'; then
     echo 'ERROR: rrclient.exe imports the MSYS POSIX runtime' >&2; exit 1
 fi
+worker=src/librustyrig/fwdsp.exe
+[[ -f $worker ]] || { echo "ERROR: native GStreamer fwdsp.exe not built" >&2; exit 1; }
+objdump -f "$worker" | grep -q 'pei-x86-64' || { echo 'ERROR: fwdsp.exe is not x64 PE' >&2; exit 1; }
+if objdump -p "$worker" | grep -qi 'DLL Name: msys-2.0.dll'; then
+    echo 'ERROR: fwdsp.exe imports the MSYS POSIX runtime' >&2; exit 1
+fi
 echo "Native UCRT64 client executable verified: $exe"
+echo "Native UCRT64 audio worker verified: $worker"
