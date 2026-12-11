@@ -43,6 +43,7 @@ jobs:
       - name: Package scope, manager dispatch and optional repositories
         run: |
           bash tests/test-package-scope.sh
+          bash tests/test-menuconfig.sh
           bash tests/test-package-manager-dispatch.sh
           bash tests/test_audio_backend_scope.sh
           bash tests/optional-repos.sh
