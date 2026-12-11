@@ -34,18 +34,22 @@ import re
 # Regenerating it with MSYS2 Autoconf currently produces a malformed
 # AC_CHECK_HEADERS expansion (syntax error at as_ac_Header).
 # The upstream release archive already includes a working configure.
-source = pathlib.Path("configure.ac").read_text()
 generated = pathlib.Path("configure")
-switches = re.findall(r"^\s*(abi_[a-z_]+)=unknown\s*$", source, re.M)
-if not switches or "abi_strl" not in switches:
-    raise SystemExit("Could not locate upstream libbsd ABI defaults")
 script = generated.read_text()
 anchor = "    is_windows=yes\n"
 if script.count(anchor) != 1:
     raise SystemExit("Unexpected release-generated MinGW branch in configure")
-assignments = "\n".join("    " + name + "=yes" if name == "abi_strl"
-                        else "    " + name + "=no" for name in switches)
-script = script.replace(anchor, anchor + "    api_time_macros=no\n" + assignments + "\n", 1)
+# ABI names are expanded by upstream M4 macros into the *generated* script.
+# Parsing only configure.ac misses arc4random and other selectors.
+switches = sorted(set(re.findall(r"\babi_[a-z][a-z0-9_]*\b", script)))
+apis = sorted(set(re.findall(r"\bapi_[a-z][a-z0-9_]*\b", script)))
+if "abi_arc4random" not in switches or "abi_strl" not in switches:
+    raise SystemExit("Expected libbsd ABI selectors are missing")
+assignments = "\n".join(
+    "    " + name + ("=yes" if name == "abi_strl" else "=no")
+    for name in switches + apis
+)
+script = script.replace(anchor, anchor + assignments + "\n", 1)
 generated.write_text(script)
 PY
     bash -n ./configure
