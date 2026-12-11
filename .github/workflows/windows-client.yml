@@ -8,6 +8,9 @@ on:
       - 'packaging/windows/**'
 permissions:
   contents: read
+concurrency:
+  group: windows-client-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   native-client:
     name: Native MSYS2 UCRT64 portability
