@@ -30,8 +30,9 @@ rrpk_optional_source_modules() {
     return 0
 }
 rrpk_selected_sources() {
-    rrpk_selected_build_modules
-    rrpk_optional_source_modules
+    # Retain the historical space-delimited contract: several consumers use
+    # read -a on the first line, while others split on whitespace.
+    { rrpk_selected_build_modules; rrpk_optional_source_modules; } | paste -sd' ' -
     return 0
 }
 
