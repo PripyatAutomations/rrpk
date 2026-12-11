@@ -9,8 +9,9 @@ export GIT_AUTHOR_NAME=rrpk GIT_AUTHOR_EMAIL=rrpk@example.invalid
 export GIT_COMMITTER_NAME=$GIT_AUTHOR_NAME GIT_COMMITTER_EMAIL=$GIT_AUTHOR_EMAIL
 export GIT_TERMINAL_PROMPT=0
 export GIT_ALLOW_PROTOCOL=file
-mkdir -p "$tmp/work/src" "$tmp/work/tools" "$tmp/work/collections"
+mkdir -p "$tmp/work/src" "$tmp/work/tools" "$tmp/work/collections" "$tmp/work/packaging"
 cp "$root/.package-scope.sh" "$tmp/work/"
+cp "$root/packaging/build-config.sh" "$tmp/work/packaging/"
 cp "$root/tools/source-refs.sh" "$root/tools/collections.sh" "$tmp/work/tools/"
 cat > "$tmp/work/.modules" <<'EOF'
 BUILD="librustyaxe rustyrig-fw librrprotocol"
