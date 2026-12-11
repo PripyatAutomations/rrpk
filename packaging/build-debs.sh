@@ -470,7 +470,7 @@ rrpk_install_module() {
     # application whose dependency range has not yet been rebuilt. A
     # client-only build must never remove the server, or vice versa.
     # Check the exact transaction before any package is installed.
-    simulation=$(LC_ALL=C rrpk_as_root apt-get --assume-no --simulate install -- "${packages[@]}") || {
+    simulation=$(LC_ALL=C rrpk_as_root apt-get --assume-no --no-install-recommends --simulate install -- "${packages[@]}") || {
         echo "APT could not resolve the proposed $source installation; nothing installed for this component." >&2
         exit 1
     }
@@ -499,7 +499,7 @@ rrpk_install_module() {
     fi
     # Also enforce no removals inside APT itself, in case the available
     # package set changes between the simulated and actual transaction.
-    if ! rrpk_as_root apt-get install -y --no-remove -- "${packages[@]}"; then
+    if ! rrpk_as_root apt-get install -y --no-remove --no-install-recommends -- "${packages[@]}"; then
         echo "Installation of $source returned an APT/dpkg error; inspect the package names above." >&2
         echo "Built packages remain in deb/. Check dpkg --audit before retrying." >&2
         exit 1
