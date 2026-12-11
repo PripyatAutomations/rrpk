@@ -18,6 +18,19 @@ for module in librustyaxe librrprotocol librustyrig rustyrig-client; do
         git clone --depth 1 "https://github.com/PripyatAutomations/$module.git" "src/$module"
     fi
 done
+# Record exactly which moving upstream revisions were used by this run.
+# These files are retained in the workflow artifact when the port fails.
+: > logs/windows/source-revisions.txt
+for module in librustyaxe librrprotocol librustyrig rustyrig-client; do
+    printf '%s %s\n' "$module" "$(git -C "src/$module" rev-parse HEAD)" \
+        | tee -a logs/windows/source-revisions.txt
+done
+printf 'MSYSTEM=%s\nCC=%s\nTARGET=%s\n' "$MSYSTEM" "$CC" "$(gcc -dumpmachine)" \
+    > logs/windows/toolchain.txt
+if [[ "$(gcc -dumpmachine)" != x86_64-w64-mingw32 ]]; then
+    echo 'ERROR: compiler is not the native 64-bit MinGW toolchain' >&2
+    exit 2
+fi
 # Build BSD string APIs from source using the native MinGW compiler.
 # Do not use MSYS2's /usr/lib/libbsd (which links to msys-2.0.dll).
 bash packaging/windows/build-libbsd.sh
