@@ -1,0 +1,51 @@
+name: Windows client UCRT64 (experimental)
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - '.github/workflows/windows-client.yml'
+      - 'packaging/windows/**'
+permissions:
+  contents: read
+jobs:
+  native-client:
+    name: Native MSYS2 UCRT64 portability
+    runs-on: windows-2022
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            git make base-devel mingw-w64-ucrt-x86_64-toolchain
+            mingw-w64-ucrt-x86_64-pkgconf
+      - name: Install client SDK prerequisites
+        run: |
+          git clone --depth 1 https://github.com/PripyatAutomations/rustyrig-client.git src/rustyrig-client
+          bash src/rustyrig-client/rrclient/win32/install-deps.sh
+      - name: Compile actual client and shared dependencies
+        run: bash packaging/windows/build-client.sh
+      - name: Validate PE imports and stage existing NSIS assets
+        run: |
+          test -f src/rustyrig-client/bin/rrclient.exe
+          test -f src/rustyrig-client/bin/rrclient-gtk.dll
+          cd src/rustyrig-client
+          bash tools/win64-stage.sh build/win64-stage
+          make win64-installer WIN64_STAGE=build/win64-stage WIN64_INSTALLER=build/rustyrig-win64-unsigned.exe
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-ucrt64-portability
+          path: |
+            logs/windows/
+            src/rustyrig-client/build/rustyrig-win64-unsigned.exe
+          if-no-files-found: warn
+          retention-days: 7
