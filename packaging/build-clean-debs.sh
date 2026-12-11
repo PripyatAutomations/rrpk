@@ -10,6 +10,7 @@ cd "$(dirname "$0")/.."
 . packaging/report.sh
 rrpk_report_begin 'CLEAN DEBIAN BUILD'
 rrpk_scope_parse "$@" || { rc=$?; [[ $rc == 10 ]] && exit 0; exit "$rc"; }
+rrpk_config_require_buildable || exit $?
 # A normal clean build archives the current checkouts; explicit selection
 # resolves the requested collection before archiving any source.
 if [[ -n $RRPK_REF_MODE ]]; then
