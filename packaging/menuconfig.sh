@@ -43,6 +43,12 @@ if ! command -v whiptail >/dev/null 2>&1; then
         exit 2
     }
 fi
+# Fetch the currently selected source repos before showing module choices.
+# Only missing checkouts are cloned; existing working trees are untouched.
+# Test harnesses can disable network/package setup independently of the UI.
+if [[ ${RRPK_MENUCONFIG_SKIP_SETUP:-0} != 1 ]]; then
+    bash packaging/menuconfig-setup.sh --before
+fi
 # Whiptail paints to stdout and writes selections to stderr by default.
 # NEVER call whiptail inside $(...): that captures the screen instead of
 # displaying it, and an interrupted curses session can leave a blue terminal.
@@ -152,10 +158,13 @@ if ((RRPK_CFG_CLIENT)); then
     menu_apply "$(< "$menu_choices")" CLIENT_GTK CLIENT_RTLSDR
 fi
 rrpk_config_save
+# Restore the terminal BEFORE writing instructions or asking for sudo. Keep
+# APT output outside ncurses and never leave a blue screen on interruption.
+menu_cleanup
 echo "Build configuration saved: $(rrpk_config_path)"
-echo "Review with: ./toolkit config-show"
-if ((RRPK_CFG_FWDSP)); then
-    echo "Next: ./toolkit fetch && ./toolkit deps-list && sudo ./install-deps.sh && ./toolkit build"
+echo "Review selections with: ./toolkit config-show"
+if [[ ${RRPK_MENUCONFIG_SKIP_SETUP:-0} == 1 ]]; then
+    echo "Next: ./toolkit deps-list && sudo ./install-deps.sh && ./toolkit build"
 else
-    echo "FWDSP is unchecked for v2.0 planning. To build today, rerun ./toolkit menuconfig and enable it."
+    bash packaging/menuconfig-setup.sh --after
 fi
