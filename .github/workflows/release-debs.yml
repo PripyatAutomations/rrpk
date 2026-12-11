@@ -79,7 +79,8 @@ jobs:
               rm -f /etc/apt/apt.conf.d/99rrpk-ci
               export RRPK_SOURCES_UPDATED=1
               export RRPK_BUILD_REVISION="$((GITHUB_RUN_ID * 100 + GITHUB_RUN_ATTEMPT))"
-              RRPK_CI_EPHEMERAL=1 bash scripts/ci-debian-install-env.sh
+              export RRPK_CI_EPHEMERAL=1
+              bash scripts/ci-debian-install-env.sh
               bash toolkit build --all -j4
               . .modules
               . scripts/source-refs.sh
