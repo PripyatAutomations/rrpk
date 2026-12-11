@@ -5,6 +5,22 @@ cd "$(dirname -- "$0")/.."
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 export RRPK_CONFIG_FILE="$tmp/build.conf"
+# An unconfigured local build must fail before selecting a package manager.
+if env -u CI -u RRPK_CI_EPHEMERAL -u RRPK_ALLOW_UNCONFIGURED \\
+    RRPK_CONFIG_FILE="$RRPK_CONFIG_FILE" RRPK_PACKAGE_FAMILY=invalid \\
+    bash ./toolkit build >"$tmp/unconfigured.log" 2>&1; then
+    echo 'Unconfigured toolkit build was accepted' >&2; exit 1
+fi
+grep -Fq './toolkit menuconfig' "$tmp/unconfigured.log"
+if grep -Fq 'Unknown RRPK_PACKAGE_FAMILY' "$tmp/unconfigured.log"; then
+    echo 'Toolkit reached the build dispatcher before requiring menuconfig' >&2; exit 1
+fi
+# The disposable CI container must bypass only the interactive prompt.
+if RRPK_CI_EPHEMERAL=1 RRPK_CONFIG_FILE="$RRPK_CONFIG_FILE" \\
+    RRPK_PACKAGE_FAMILY=invalid bash ./toolkit build >"$tmp/ci.log" 2>&1; then
+    echo 'Invalid CI package family was accepted' >&2; exit 1
+fi
+grep -Fq 'Unknown RRPK_PACKAGE_FAMILY' "$tmp/ci.log"
 . .modules
 . .package-scope.sh
 rrpk_config_defaults
