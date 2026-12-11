@@ -44,6 +44,8 @@ jobs:
           for script in packaging/*.sh scripts/*.sh tests/*.sh toolkit .package-scope.sh .last-good.sh; do
             bash -n "$script"
           done
+      - name: Verify interactive menu visibility and Ctrl+C terminal cleanup
+        run: python3 tests/test-menuconfig-tty.py
       - name: Package scope, manager dispatch and optional repositories
         run: |
           bash tests/test-package-scope.sh
