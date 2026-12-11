@@ -79,3 +79,13 @@ if objdump -p "$worker" | grep -qi 'DLL Name: msys-2.0.dll'; then
 fi
 echo "Native UCRT64 client executable verified: $exe"
 echo "Native UCRT64 audio worker verified: $worker"
+# Prove the packaged GStreamer runtime actually registers the elements
+# required by native microphone, speaker and Opus transport pipelines.
+# gst-inspect does not require a sound device on the CI runner.
+for element in autoaudiosrc autoaudiosink appsrc appsink opusenc opusdec; do
+    if ! gst-inspect-1.0 "$element" >/dev/null 2>&1; then
+        echo "ERROR: native GStreamer element $element is unavailable in UCRT64" >&2
+        exit 1
+    fi
+done
+echo "PASS: native Windows audio source/sink and Opus GStreamer elements registered"
