@@ -1,0 +1,130 @@
+#!/usr/bin/env bash
+# rrpk build feature plan. Settings are data, not executable shell code.
+# This file may be sourced by build, update, clean, and dependency helpers.
+rrpk_config_defaults() {
+    RRPK_CFG_SERVER=1
+    RRPK_CFG_CLIENT=1
+    RRPK_CFG_ESP32=0
+    RRPK_CFG_PULSE=1
+    RRPK_CFG_ALSA=1
+    RRPK_CFG_BRIDGE=1
+    RRPK_CFG_MODEMS=1
+    RRPK_CFG_MODEMS_GPL3=1
+    RRPK_CFG_CALLSIGN=1
+    RRPK_CFG_SERVER_HAMLIB=1
+    RRPK_CFG_SERVER_GPSD=1
+    RRPK_CFG_SERVER_GPIO=0
+    RRPK_CFG_SERVER_RTLSDR=1
+    RRPK_CFG_CLIENT_GTK=1
+    RRPK_CFG_CLIENT_RTLSDR=1
+}
+rrpk_config_keys() {
+    printf '%s\n' SERVER CLIENT ESP32 PULSE ALSA BRIDGE MODEMS MODEMS_GPL3 CALLSIGN \
+        SERVER_HAMLIB SERVER_GPSD SERVER_GPIO SERVER_RTLSDR CLIENT_GTK CLIENT_RTLSDR
+}
+rrpk_config_path() {
+    if [[ -n ${RRPK_CONFIG_FILE:-} ]]; then
+        printf '%s\n' "$RRPK_CONFIG_FILE"
+    else
+        local root
+        root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+        printf '%s/.rrpk-build.conf\n' "$root"
+    fi
+}
+rrpk_config_load() {
+    local file key value line
+    rrpk_config_defaults
+    file=$(rrpk_config_path) || return 1
+    [[ -e $file ]] || return 0
+    [[ -f $file && -r $file ]] || { echo "Unreadable build configuration: $file" >&2; return 1; }
+    while IFS= read -r line || [[ -n $line ]]; do
+        line=${line%$'\r'}
+        [[ -z $line || $line == \#* ]] && continue
+        [[ $line == *=* ]] || { echo "Malformed build setting in $file: $line" >&2; return 2; }
+        key=${line%%=*}
+        value=${line#*=}
+        case "$key" in
+            RRPK_CFG_SERVER|RRPK_CFG_CLIENT|RRPK_CFG_ESP32|RRPK_CFG_PULSE|RRPK_CFG_ALSA|\
+            RRPK_CFG_BRIDGE|RRPK_CFG_MODEMS|RRPK_CFG_MODEMS_GPL3|RRPK_CFG_CALLSIGN|\
+            RRPK_CFG_SERVER_HAMLIB|RRPK_CFG_SERVER_GPSD|RRPK_CFG_SERVER_GPIO|\
+            RRPK_CFG_SERVER_RTLSDR|RRPK_CFG_CLIENT_GTK|RRPK_CFG_CLIENT_RTLSDR) ;;
+            *) echo "Unknown build setting $key in $file" >&2; return 2 ;;
+        esac
+        [[ $value == 0 || $value == 1 ]] || { echo "Invalid $key=$value (must be 0 or 1)" >&2; return 2; }
+        printf -v "$key" '%s' "$value"
+    done < "$file"
+    rrpk_config_validate
+}
+rrpk_config_validate() {
+    if ((RRPK_CFG_ESP32)); then
+        echo "ESP32 node firmware is not yet buildable: rustyrig-esp32 has no firmware/Makefile or packaged toolchain." >&2
+        echo "Deselect ESP32 in ./toolkit.sh menuconfig; this setting cannot silently succeed." >&2
+        return 2
+    fi
+    if ((!RRPK_CFG_SERVER && !RRPK_CFG_CLIENT)); then
+        echo "Select at least one build target (server or client)." >&2
+        return 2
+    fi
+    if ((RRPK_CFG_CLIENT && !RRPK_CFG_CLIENT_GTK)); then
+        : # TUI-only builds are supported via the no-gtk Debian profile.
+    fi
+    return 0
+}
+rrpk_config_save() {
+    rrpk_config_validate || return
+    local path dir tmp key
+    path=$(rrpk_config_path) || return
+    dir=$(dirname -- "$path")
+    mkdir -p -- "$dir"
+    tmp=$(mktemp "$dir/.rrpk-conf.XXXXXXXX") || return
+    {
+        echo '# rrpk menuconfig build selection; edit values as 0/1 or run ./toolkit.sh menuconfig'
+        for key in $(rrpk_config_keys); do
+            local name="RRPK_CFG_$key"
+            printf '%s=%s\n' "$name" "${!name}"
+        done
+    } > "$tmp"
+    chmod 0600 "$tmp"
+    mv -f -- "$tmp" "$path"
+}
+# One authoritative source package plan. Never fetch or compile a source
+# exclusively because it exists in .modules or was built in a past run.
+rrpk_config_modules() {
+    printf '%s\n' librustyaxe librrprotocol librustyrig
+    ((RRPK_CFG_CALLSIGN)) && printf '%s\n' callsign-lookup
+    ((RRPK_CFG_SERVER)) && printf '%s\n' rustyrig-rrserver
+    ((RRPK_CFG_CLIENT)) && printf '%s\n' rustyrig-client
+    ((RRPK_CFG_BRIDGE)) && printf '%s\n' rustyrig-rrbridge
+    ((RRPK_CFG_MODEMS)) && printf '%s\n' rustyrig-modems
+}
+# Modules selected independently of the client/server scope.
+rrpk_config_optional_modules() {
+    ((RRPK_CFG_MODEMS_GPL3)) && printf '%s\n' rustyrig-modems-gpl3
+    [[ ${RRPK_WITH_TESTDATA:-0} == 1 ]] && printf '%s\n' rustyrig-testdata
+}
+# Build profiles are native Debian syntax, not a hand-written gcc flag set.
+rrpk_config_profiles() {
+    local module=$1 result=()
+    case "$module" in
+        librustyaxe)
+            if (( !RRPK_CFG_CLIENT )); then
+                result+=(pkg.librustyaxe.noui)
+            elif (( !RRPK_CFG_CLIENT_GTK )); then
+                result+=(pkg.librustyaxe.nogtk)
+            fi
+            ((RRPK_CFG_PULSE)) || result+=(pkg.librustyaxe.no-pulse)
+            ((RRPK_CFG_ALSA)) || result+=(pkg.librustyaxe.no-alsa)
+            ;;
+        rustyrig-rrserver)
+            ((RRPK_CFG_SERVER_HAMLIB)) || result+=(pkg.rustyrig.no-hamlib)
+            ((RRPK_CFG_SERVER_GPSD)) || result+=(pkg.rustyrig.no-gpsd)
+            ((RRPK_CFG_SERVER_GPIO)) || result+=(pkg.rustyrig.no-gpio)
+            ((RRPK_CFG_SERVER_RTLSDR)) || result+=(pkg.rustyrig.no-rtlsdr)
+            ;;
+        rustyrig-client)
+            ((RRPK_CFG_CLIENT_GTK)) || result+=(pkg.rustyrig.no-gtk)
+            ((RRPK_CFG_CLIENT_RTLSDR)) || result+=(pkg.rustyrig.no-rtlsdr)
+            ;;
+    esac
+    printf '%s\n' "${result[*]}"
+}
