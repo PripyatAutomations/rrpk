@@ -3,7 +3,7 @@
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 . .modules
-. tools/source-refs.sh
+. scripts/source-refs.sh
 remote=https://github.com/PripyatAutomations/rrpk.git
 requested=${1:-}
 [[ $# == 1 ]] || { echo "Usage: select-published.sh daily|release|YYYYMMDD.NN-daily|release-vX.Y.Z" >&2; exit 2; }

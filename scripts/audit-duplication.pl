@@ -1,7 +1,7 @@
 #!/usr/bin/env perl
 # SPDX-License-Identifier: GPL-2.0-only
 # Audit tracked source in the independent rrpk checkouts, without building
-# or modifying them. Invoke: perl tools/audit-duplication.pl
+# or modifying them. Invoke: perl scripts/audit-duplication.pl
 use strict;
 use warnings;
 use Digest::SHA qw(sha256_hex);

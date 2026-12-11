@@ -4,7 +4,7 @@ shopt -s nullglob
 cd "$(dirname "$0")/.."
 . .modules
 . .package-scope.sh
-. tools/source-refs.sh
+. scripts/source-refs.sh
 . packaging/report.sh
 rrpk_report_begin 'SOURCE UPDATE'
 rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$status"; }

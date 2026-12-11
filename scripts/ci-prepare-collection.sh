@@ -3,7 +3,7 @@
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 . .modules
-. tools/source-refs.sh
+. scripts/source-refs.sh
 collection=${COLLECTION:-}
 tag=${TAG:-}
 commit=${RRPK_COMMIT:-}

@@ -3,7 +3,7 @@
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 . .modules
-. tools/source-refs.sh
+. scripts/source-refs.sh
 action=${1:-help}; shift || :
 dry=false
 build=true
@@ -12,8 +12,8 @@ scope_seen=false
 usage() {
     cat <<'EOF'
 Usage:
-  ./toolkit.sh daily [--dry-run] [--no-build]
-  ./toolkit.sh release [--patch|--minor|--major] [--dry-run] [--no-build]
+  ./toolkit daily [--dry-run] [--no-build]
+  ./toolkit release [--patch|--minor|--major] [--dry-run] [--no-build]
 
 Daily: publish clean checked-out source commits as YYYYMMDD.NN-daily
 branches and a shipped, pinned collection. Release: fast-forward every
@@ -166,7 +166,7 @@ else
         git -C "$dir" submodule update --init --recursive
     done
     # Bump performs its own complete preflight and publishes source releases.
-    bash tools/bump-version.sh "$bump"
+    bash scripts/bump-version.sh "$bump"
     for module in "${modules[@]}"; do
         [[ $module != "$TESTDATA_BUILD" ]] || continue
         heads[$module]=$(git -C "src/$module" rev-parse HEAD)
@@ -186,4 +186,4 @@ if $build; then
     gh workflow run release-debs.yml --repo PripyatAutomations/rrpk --ref master \
         -f collection="$name" -f release_tag="$publish_tag" -f rrpk_commit="$(git rev-parse HEAD)"
 fi
-echo "Published $name. Build it with ./toolkit.sh -c $name -j8"
+echo "Published $name. Build it with ./toolkit -c $name -j8"

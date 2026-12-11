@@ -6,7 +6,7 @@ cd "$ROOT"
 
 usage() {
    cat <<'HELP'
-Usage: ./toolkit.sh bump [--patch|--minor|--major] [--dry-run] [--no-release]
+Usage: ./toolkit bump [--patch|--minor|--major] [--dry-run] [--no-release]
 
 Bump version/packaging metadata in core and optional first-party src/ repositories, then:
   * commit ONLY version files, never unrelated working-tree changes;
@@ -23,7 +23,7 @@ Bump version/packaging metadata in core and optional first-party src/ repositori
   --no-release  Push version commits but skip creating GitHub releases
 
 Requires authenticated gh for releases: gh auth login
-Run ./toolkit.sh push separately to commit unrelated source edits.
+Run ./toolkit push separately to commit unrelated source edits.
 Partially completed multi-repository releases are NOT rolled back.
 HELP
 }
@@ -71,7 +71,7 @@ if $release; then
    }
 fi
 
-# Only files that per-repository tools/bump-version.sh can update.
+# Only files that per-repository scripts/bump-version.sh can update.
 version_paths() {
    local dir=$1 spec
    printf '%s\n' .version debian/changelog

@@ -32,7 +32,7 @@ for arg in "$@"; do
     esac
 done
 if [[ $RRPK_WITH_TESTDATA == 1 ]]; then
-    ./tools/fetch-all.sh --with-testdata || exit 1
+    ./scripts/fetch-all.sh --with-testdata || exit 1
 fi
 read -r -a modules <<< "$(rrpk_selected_sources)"
 if (( ${#modules[@]} == 0 )); then

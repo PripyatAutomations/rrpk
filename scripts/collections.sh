@@ -4,17 +4,17 @@ shopt -s nullglob
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 . .modules
 . .package-scope.sh
-. tools/source-refs.sh
+. scripts/source-refs.sh
 
 usage() {
     cat <<'EOF'
-Usage: ./toolkit.sh collection list|status
-       ./toolkit.sh collection show NAME
-       ./toolkit.sh collection save NAME
-       ./toolkit.sh collection set NAME REPO branch|tag|commit REF
-       ./toolkit.sh collection set NAME REPO default
-       ./toolkit.sh collection use NAME [--with-testdata]
-       ./toolkit.sh collection delete NAME
+Usage: ./toolkit collection list|status
+       ./toolkit collection show NAME
+       ./toolkit collection save NAME
+       ./toolkit collection set NAME REPO branch|tag|commit REF
+       ./toolkit collection set NAME REPO default
+       ./toolkit collection use NAME [--with-testdata]
+       ./toolkit collection delete NAME
 
 Collections store per-repository refs; unspecified repos use their remote
 default. save pins the current checked-out commits. set creates or edits
@@ -65,7 +65,7 @@ case "$action" in
     use)
         [[ $# -ge 1 ]] && rrpk_collection_name_ok "$name" || { usage >&2; exit 2; }
         shift
-        exec bash tools/fetch-all.sh --collection "$name" "$@" ;;
+        exec bash scripts/fetch-all.sh --collection "$name" "$@" ;;
     save)
         [[ $# == 1 ]] && rrpk_collection_name_ok "$name" || { usage >&2; exit 2; }
         [[ ! -e .rrpk-collections/$name.refs && ! -e collections/$name.refs ]] ||

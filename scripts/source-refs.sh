@@ -29,11 +29,11 @@ rrpk_collection_file() {
     # Resolve aliases at the shared lookup layer for every command.
     case "$selected" in
         daily|release)
-            selected=$(bash tools/select-published.sh "$selected") || return ;;
+            selected=$(bash scripts/select-published.sh "$selected") || return ;;
         *)
             if [[ ! -f ".rrpk-collections/$selected.refs" && ! -f "collections/$selected.refs" ]] &&
                [[ $selected =~ ^[0-9]{8}\.[0-9]{2}-daily$ || $selected =~ ^release-v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-                selected=$(bash tools/select-published.sh "$selected") || return
+                selected=$(bash scripts/select-published.sh "$selected") || return
             fi ;;
     esac
     if [[ -f ".rrpk-collections/$selected.refs" ]]; then

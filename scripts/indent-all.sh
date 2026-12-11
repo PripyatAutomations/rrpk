@@ -5,7 +5,7 @@ set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$root"
 usage() {
-   printf 'Usage: ./toolkit.sh indent [--self-test | --check] [--file src/repo/path/to/file.c]\n'
+   printf 'Usage: ./toolkit indent [--self-test | --check] [--file src/repo/path/to/file.c]\n'
 }
 target_file=''
 mode=--write
@@ -28,7 +28,7 @@ format_root="$root/src/rustyrig-fw"
 if [[ ! -f "$format_root/.clang-format" ||
       ! -f "$format_root/tools/indent.sh" ]]; then
    printf 'Missing rustyrig-fw formatter configuration: %s\n' "$format_root" >&2
-   printf 'Run ./toolkit.sh fetch (or update) first.\n' >&2
+   printf 'Run ./toolkit fetch (or update) first.\n' >&2
    exit 1
 fi
 for command in git clang-format cc; do
