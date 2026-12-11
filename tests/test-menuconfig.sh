@@ -36,7 +36,7 @@ mapfile -t sources < <(rrpk_selected_sources)
 # Command-line build scopes win over a saved target selection.
 rrpk_scope_parse --with-server
 [[ $RRPK_SCOPE == server ]]
-[[ " $(rrpk_selected_build_modules) " == *' rustyrig-rrserver '* ]]
+rrpk_selected_build_modules | grep -qx rustyrig-rrserver
 [[ " $(rrpk_module_build_profiles librustyaxe) " == *' pkg.librustyaxe.noui '* ]]
 rrpk_scope_parse --with-server --with-client
 [[ $RRPK_SCOPE == all ]]
