@@ -20,7 +20,7 @@ jobs:
       run:
         shell: msys2 {0}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - uses: msys2/setup-msys2@v2
@@ -36,6 +36,11 @@ jobs:
           bash src/rustyrig-client/rrclient/win32/install-deps.sh
       - name: Compile actual client and shared dependencies
         run: bash packaging/windows/build-client.sh
+      - name: Install NSIS from Windows package manager
+        shell: pwsh
+        run: |
+          choco install nsis --yes --no-progress
+          Add-Content -Path $env:GITHUB_PATH -Value 'C:\\Program Files (x86)\\NSIS'
       - name: Validate PE imports and stage existing NSIS assets
         run: |
           test -f src/rustyrig-client/bin/rrclient.exe
@@ -43,7 +48,7 @@ jobs:
           cd src/rustyrig-client
           bash tools/win64-stage.sh build/win64-stage
           make win64-installer WIN64_STAGE=build/win64-stage WIN64_INSTALLER=build/rustyrig-win64-unsigned.exe
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: windows-ucrt64-portability
