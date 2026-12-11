@@ -8,6 +8,7 @@ cd "$(dirname "$0")/.."
 . .last-good.sh
 . ./packaging/rebuild-state.sh
 . packaging/report.sh
+. packaging/optional-removals.sh
 rrpk_report_begin 'DEBIAN BUILD'
 rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$status"; }
 rrpk_config_require_buildable || exit $?
@@ -475,6 +476,43 @@ rrpk_install_module() {
         echo "APT could not resolve the proposed $source installation; nothing installed for this component." >&2
         exit 1
     }
+    local -a optional_removals=() apt_remove_args=()
+    local approved_simulation
+    if grep -Eq '^(Remv |Purg )' <<< "$simulation"; then
+        # A menuconfig-off optional module may still be installed at the
+        # previous version. Reject any other APT removals unconditionally.
+        if ! rrpk_optional_removal_plan "$source" "$simulation" optional_removals; then
+            echo "APT proposes removing packages during $source installation:" >&2
+            grep -E '^(Remv |Purg )' <<< "$simulation" >&2
+            echo "No packages were removed. Review the list above." >&2
+            exit 1
+        fi
+        if ! rrpk_optional_removal_confirm "$source" "${optional_removals[@]}"; then
+            echo "Optional-package removal declined. No packages removed." >&2
+            exit 1
+        fi
+        # Make every intended removal explicit in APT's install transaction,
+        # rather than allowing arbitrary implicit dependency removals.
+        for name in "${optional_removals[@]}"; do
+            apt_remove_args+=("${name}-")
+        done
+        approved_simulation=$(LC_ALL=C rrpk_as_root apt-get --assume-no --no-install-recommends \
+            --simulate install -- "${packages[@]}" "${apt_remove_args[@]}") || {
+            echo "APT could not simulate the approved optional removal transaction." >&2
+            exit 1
+        }
+        local -a actual_removals=()
+        if ! rrpk_optional_removal_plan "$source" "$approved_simulation" actual_removals; then
+            echo "APT's approved removal transaction includes unexpected packages. Stopping." >&2
+            exit 1
+        fi
+        if [[ $(printf '%s\n' "${actual_removals[@]}" | LC_ALL=C sort -u) != \
+              $(printf '%s\n' "${optional_removals[@]}" | LC_ALL=C sort -u) ]]; then
+            echo "APT's removal plan changed after approval. Stopping." >&2
+            exit 1
+        fi
+        simulation=$approved_simulation
+    fi
     protected_regex=''
     case "$RRPK_SCOPE" in
         client) protected_regex='^Remv rustyrig-server([[:space:]]|$|-)' ;;
@@ -482,14 +520,8 @@ rrpk_install_module() {
     esac
     # Never silently accept APT's proposed removal of RustyRig libraries
     # or applications. A scoped SDK upgrade may be temporarily inconsistent.
-    if grep -Eq '^(Remv |Purg )' <<< "$simulation"; then
-        echo "APT proposes removing packages during $source installation:" >&2
-        grep -E '^(Remv |Purg )' <<< "$simulation" >&2
-        echo "No packages were removed. Review the list above." >&2
-        echo "For a complete RustyRig replacement, run:" >&2
-        echo "  ./toolkit uninstall --all" >&2
-        echo "  ./toolkit install --all" >&2
-        echo "Uninstall keeps configuration/user data; install checks the local build." >&2
+    if grep -Eq '^(Remv |Purg )' <<< "$simulation" && (("${#apt_remove_args[@]}" == 0)); then
+        echo "Unexpected package removals proposed. Stopping before any transaction." >&2
         exit 1
     fi
     if [[ -n "$protected_regex" ]] &&
@@ -500,7 +532,14 @@ rrpk_install_module() {
     fi
     # Also enforce no removals inside APT itself, in case the available
     # package set changes between the simulated and actual transaction.
-    if ! rrpk_as_root apt-get install -y --no-remove --no-install-recommends -- "${packages[@]}"; then
+    # Keep --no-remove for ordinary upgrades; only an explicitly approved,
+    # revalidated optional-package transition permits removal.
+    if (("${#apt_remove_args[@]}")); then
+        rrpk_as_root apt-get install -y --no-install-recommends -- "${packages[@]}" "${apt_remove_args[@]}" || {
+            echo "Approved optional-package transition failed; inspect dpkg --audit." >&2
+            exit 1
+        }
+    elif ! rrpk_as_root apt-get install -y --no-remove --no-install-recommends -- "${packages[@]}"; then
         echo "Installation of $source returned an APT/dpkg error; inspect the package names above." >&2
         echo "Built packages remain in deb/. Check dpkg --audit before retrying." >&2
         exit 1
