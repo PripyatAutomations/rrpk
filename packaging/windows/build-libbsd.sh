@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Investigate a genuinely native (UCRT64) libbsd, not the MSYS POSIX package.
+# Run in the experimental Windows CI before building librustyaxe.
+set -euo pipefail
+[[ ${MSYSTEM:-} == UCRT64 ]] || { echo 'libbsd: UCRT64 required' >&2; exit 2; }
+export PATH="/ucrt64/bin:$PATH"
+export PKG_CONFIG_LIBDIR='/ucrt64/lib/pkgconfig:/ucrt64/share/pkgconfig'
+version=0.12.2
+archive="libbsd-$version.tar.xz"
+src="src/windows-deps/libbsd-$version"
+mkdir -p src/windows-deps logs/windows
+if [[ ! -f src/windows-deps/$archive ]]; then
+    curl -fL --retry 2 --output "src/windows-deps/$archive" \
+        "https://libbsd.freedesktop.org/releases/$archive"
+fi
+if [[ ! -d $src ]]; then
+    tar -C src/windows-deps -xf "src/windows-deps/$archive"
+fi
+echo "Trying native UCRT64 libbsd $version (not /usr/lib/libbsd)."
+# Static-only avoids introducing a new DLL in the client installer.
+# Upstream may not support MinGW: retain the configure/build log as evidence.
+(
+    cd "$src"
+    ./configure --host=x86_64-w64-mingw32 --prefix=/ucrt64 \
+        --disable-shared --enable-static
+    make -j2
+    make install
+) > logs/windows/libbsd.log 2>&1 || {
+    echo 'Native libbsd source build failed; see logs/windows/libbsd.log.' >&2
+    tail -n 65 logs/windows/libbsd.log >&2
+    exit 1
+}
+[[ -f /ucrt64/include/bsd/string.h && -f /ucrt64/lib/libbsd.a ]] || {
+    echo 'Native libbsd build produced no headers/static library in /ucrt64.' >&2
+    exit 1
+}
+if grep -qi 'msys-2.0.dll' logs/windows/libbsd.log; then
+    echo 'Native libbsd build unexpectedly references the MSYS runtime.' >&2
+    exit 1
+fi
+echo 'Native UCRT64 libbsd headers and static library built.'
