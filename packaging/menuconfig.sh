@@ -10,9 +10,38 @@ if [[ ! -t 0 || ! -t 2 ]]; then
     exit 2
 fi
 if ! command -v whiptail >/dev/null 2>&1; then
-    echo "Install the optional 'whiptail' package (sudo apt install whiptail) to use this menu." >&2
-    echo "The build itself does not depend on whiptail." >&2
-    exit 2
+    echo "The menu uses whiptail (libnewt). It is optional for noninteractive builds." >&2
+    install=()
+    if command -v apt-get >/dev/null 2>&1; then
+        install=(apt-get install -y --no-install-recommends whiptail)
+    elif command -v dnf >/dev/null 2>&1; then
+        install=(dnf install -y newt)
+    elif command -v pacman >/dev/null 2>&1; then
+        install=(pacman -S --needed libnewt)
+    fi
+    if (("${#install[@]}" == 0)); then
+        echo "Install your distribution's whiptail/libnewt package, then rerun ./toolkit menuconfig." >&2
+        exit 2
+    fi
+    printf 'Install it now using %s? [y/N] ' "${install[*]}" >&2
+    read -r answer || exit 2
+    case "$answer" in
+        y|Y|yes|YES)
+            if ((EUID == 0)); then
+                "${install[@]}" || exit $?
+            else
+                command -v sudo >/dev/null 2>&1 || {
+                    echo 'sudo is unavailable; install whiptail using your system package manager.' >&2
+                    exit 2
+                }
+                sudo -- "${install[@]}" || exit $?
+            fi ;;
+        *) echo 'No changes made. Install whiptail manually, then rerun ./toolkit menuconfig.' >&2; exit 2 ;;
+    esac
+    command -v whiptail >/dev/null 2>&1 || {
+        echo 'whiptail was not installed successfully.' >&2
+        exit 2
+    }
 fi
 # whiptail sends its drawing to stderr and the selected tags to stdout.
 # --separate-output gives one opaque tag per line, avoiding eval or quotes.
