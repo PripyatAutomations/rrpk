@@ -40,9 +40,9 @@ bash packaging/windows/build-libbsd.sh
 for module in librustyaxe librrprotocol librustyrig rustyrig-client; do
     echo "== UCRT64 compiling $module =="
     if [[ $module == librustyaxe ]]; then
-        args=(WITH_UI=false WITH_ALSA=false WITH_PULSE=false)
+        args=(WITH_UI=true WITH_CURSES=false WITH_GTK=true WITH_ALSA=false WITH_PULSE=false)
     elif [[ $module == rustyrig-client ]]; then
-        args=(USE_GTK=false USE_GSTREAMER=false USE_ASAN=false)
+        args=(USE_GTK=true USE_GSTREAMER=false USE_ASAN=false)
     else
         args=()
     fi
