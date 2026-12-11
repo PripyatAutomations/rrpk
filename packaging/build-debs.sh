@@ -10,6 +10,7 @@ cd "$(dirname "$0")/.."
 . packaging/report.sh
 rrpk_report_begin 'DEBIAN BUILD'
 rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$status"; }
+rrpk_config_require_buildable || exit $?
 # Stop before touching dpkg or build manifests if rrpk upgrades itself.
 if [[ ${RRPK_SOURCES_UPDATED:-0} != 1 ]]; then
     ./tools/update-all.sh "$@"
