@@ -115,7 +115,7 @@ rrpk_scope_parse() {
         return 2
     fi
     if ((!server && !client)); then
-        echo "No selected server/client target; run ./toolkit.sh menuconfig." >&2
+        echo "No selected server/client target; run ./toolkit menuconfig." >&2
         return 2
     fi
     RRPK_CFG_SERVER=$server
