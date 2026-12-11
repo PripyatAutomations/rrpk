@@ -69,7 +69,7 @@ if [[ -z $RRPK_REF_MODE ]] && fresh_debs; then
             if grep -Eq '^(Remv |Purg )' <<< "$simulation"; then
                 echo "APT proposes removing packages; no installation attempted:" >&2
                 grep -E '^(Remv |Purg )' <<< "$simulation" >&2
-                echo "Review the conflict; ./toolkit.sh uninstall --all then ./toolkit.sh install --all may help." >&2
+                echo "Review the conflict; ./toolkit uninstall --all then ./toolkit install --all may help." >&2
                 exit 1
             fi
             "${apt[@]}" install -y --no-remove --no-install-recommends -- "${packages[@]}"

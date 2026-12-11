@@ -10,7 +10,7 @@ rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$stat
 # Capture the previous fully installed package set BEFORE cleanup removes
 # deb/*.deb. A regression or failed build must not replace last-good/.
 RRPK_REPORT_STAGE="updating sources"
-./tools/update-all.sh "$@"
+./scripts/update-all.sh "$@"
 export RRPK_SOURCES_UPDATED=1
 rrpk_last_good_backup "$PWD"
 

@@ -5,21 +5,25 @@ on:
     paths:
       - '**.sh'
       - 'packaging/**'
-      - 'tools/**'
+      - 'scripts/**'
       - 'tests/**'
       - '.modules'
       - '.last-good.sh'
       - '.package-scope.sh'
+      - 'toolkit'
+      - 'toolkit.sh'
       - '.github/workflows/clean-build-scripts.yml'
   pull_request:
     paths:
       - '**.sh'
       - 'packaging/**'
-      - 'tools/**'
+      - 'scripts/**'
       - 'tests/**'
       - '.modules'
       - '.last-good.sh'
       - '.package-scope.sh'
+      - 'toolkit'
+      - 'toolkit.sh'
       - '.github/workflows/clean-build-scripts.yml'
   workflow_dispatch:
 permissions:
@@ -37,7 +41,7 @@ jobs:
           persist-credentials: false
       - name: Validate shell syntax
         run: |
-          for script in packaging/*.sh tools/*.sh tests/*.sh toolkit.sh .package-scope.sh .last-good.sh; do
+          for script in packaging/*.sh scripts/*.sh tests/*.sh toolkit .package-scope.sh .last-good.sh; do
             bash -n "$script"
           done
       - name: Package scope, manager dispatch and optional repositories

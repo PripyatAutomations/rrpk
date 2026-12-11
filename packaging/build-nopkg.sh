@@ -13,7 +13,7 @@ rrpk_config_require_buildable || exit $?
 jobs="${RRPK_BUILD_JOBS:-4}"
 [[ $jobs =~ ^[1-9][0-9]*$ ]] || { echo "Invalid job count: $jobs" >&2; exit 2; }
 
-./tools/update-all.sh "$@"
+./scripts/update-all.sh "$@"
 rrpk_build_authenticate
 build_started=$SECONDS
 rrpk_apply_load_limit

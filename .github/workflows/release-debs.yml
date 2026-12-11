@@ -6,10 +6,10 @@ on:
     branches: [master]
     paths:
       - '.github/workflows/release-debs.yml'
-      - 'tools/ci-prepare-collection.sh'
-      - 'tools/ci-debian-install-env.sh'
-      - 'tools/select-published.sh'
-      - 'tools/source-refs.sh'
+      - 'scripts/ci-prepare-collection.sh'
+      - 'scripts/ci-debian-install-env.sh'
+      - 'scripts/select-published.sh'
+      - 'scripts/source-refs.sh'
       - 'tests/test-published-channels.sh'
       - 'packaging/**'
       - '.modules'
@@ -55,7 +55,7 @@ jobs:
           COLLECTION: ${{ inputs.collection }}
           TAG: ${{ inputs.release_tag }}
           RRPK_COMMIT: ${{ inputs.rrpk_commit }}
-        run: bash tools/ci-prepare-collection.sh
+        run: bash scripts/ci-prepare-collection.sh
       - name: Build and package Debian 13 amd64 in isolated container
         env:
           COLLECTION: ${{ steps.snapshot.outputs.collection }}
@@ -71,7 +71,7 @@ jobs:
               printf "#!/bin/sh\nexit 101\n" > /usr/sbin/policy-rc.d
               chmod 755 /usr/sbin/policy-rc.d
               git config --global --add safe.directory /work
-              bash toolkit.sh switch -c "$COLLECTION"
+              bash toolkit switch -c "$COLLECTION"
               apt-get -y update
               apt-get -y install apt-utils
               printf "APT::Get::Assume-Yes \"true\";\n" > /etc/apt/apt.conf.d/99rrpk-ci
@@ -79,10 +79,10 @@ jobs:
               rm -f /etc/apt/apt.conf.d/99rrpk-ci
               export RRPK_SOURCES_UPDATED=1
               export RRPK_BUILD_REVISION="$((GITHUB_RUN_ID * 100 + GITHUB_RUN_ATTEMPT))"
-              RRPK_CI_EPHEMERAL=1 bash tools/ci-debian-install-env.sh
-              bash toolkit.sh build --all -j4
+              RRPK_CI_EPHEMERAL=1 bash scripts/ci-debian-install-env.sh
+              bash toolkit build --all -j4
               . .modules
-              . tools/source-refs.sh
+              . scripts/source-refs.sh
               declare -A kinds=() values=()
               rrpk_collection_load "collections/$COLLECTION.refs"
               verify_sources() {
@@ -93,14 +93,14 @@ jobs:
               }
               verify_sources
               cp "collections/$COLLECTION.refs" deb/.rrpk-sources.refs
-              bash toolkit.sh bundle "$TAG"
+              bash toolkit bundle "$TAG"
               echo "::notice::Debian build, installation and bundle complete; starting regression gate"
               # Preserve a build-tested candidate for diagnosis even if
               # the later full regression gate fails. Publishing still
               # requires the entire build job to succeed.
               apt-get -y install xvfb xauth
               make -C src/rustyrig-rrserver test-cw-key
-              bash toolkit.sh test
+              bash toolkit test
               verify_sources
             '
       - name: Make container outputs readable by artifact uploader

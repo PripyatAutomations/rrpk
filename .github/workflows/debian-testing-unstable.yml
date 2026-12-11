@@ -35,11 +35,11 @@ jobs:
       - name: Trust ephemeral checkout ownership
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: Fetch sources
-        run: ./tools/update-all.sh --all -j2
+        run: ./scripts/update-all.sh --all -j2
       - name: Install dependencies
         run: ./install-deps.sh --all -j2
       - name: Prepare disposable server installation
-        run: RRPK_CI_EPHEMERAL=1 bash tools/ci-debian-install-env.sh
+        run: RRPK_CI_EPHEMERAL=1 bash scripts/ci-debian-install-env.sh
       - name: Build source packages
         run: ./packaging/build-debs.sh --all -j2
       - name: Verify artifacts

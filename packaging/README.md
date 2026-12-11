@@ -34,7 +34,7 @@ Build helpers live here too:
 
 The scripts change into rrpk's root before resolving `src/`, `deb/`,
 `.modules`, `.package-scope.sh` and other shared inputs. The user-facing repository root does not duplicate build scripts. Use
-`./toolkit.sh` for maintainer operations, or invoke the explicit script
+`./toolkit` for maintainer operations, or invoke the explicit script
 from `packaging/` when working on the packager.
 
 **Compilation defaults to `-j4`.** Use `-jN`, `-j N` or
@@ -56,19 +56,19 @@ bash tests/test-package-manager-dispatch.sh
 bash tests/deb-repair.sh
 ```
 
-Run `./toolkit.sh --help` from rrpk root for the maintainer command list.
+Run `./toolkit --help` from rrpk root for the maintainer command list.
 
-The per-distro build entry point for maintainers is `./toolkit.sh build`;
+The per-distro build entry point for maintainers is `./toolkit build`;
 there are no top-level `build-*` script aliases.
 
 Other packaging maintenance belongs in this directory too:
 `restore-last-good.sh` and `uninstall-nopkg.sh`; the one-off r31 fix remains
 in `hotfix/repair-callsign-overlap.sh`.
-Invoke them through `./toolkit.sh restore|repair-callsign|source-uninstall`.
+Invoke them through `./toolkit restore|repair-callsign|source-uninstall`.
 Old root-level package-specific wrappers are intentionally absent.
 
-Source-management and maintenance utilities are in `tools/` and can be
-invoked through `./toolkit.sh fetch|update|test|bump|push|countlines`.
+Source-management and maintenance utilities are in `scripts/` and can be
+invoked through `./toolkit fetch|update|test|bump|push|countlines`.
 
 Detailed packaging references: [scopes](../doc/PACKAGE-SCOPES.md),
 [clean builds](../doc/CLEAN-BUILDS.md), [rollback](../doc/LAST-GOOD.md).

@@ -13,7 +13,7 @@ rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$stat
 rrpk_config_require_buildable || exit $?
 # Stop before touching dpkg or build manifests if rrpk upgrades itself.
 if [[ ${RRPK_SOURCES_UPDATED:-0} != 1 ]]; then
-    ./tools/update-all.sh "$@"
+    ./scripts/update-all.sh "$@"
 fi
 rrpk_build_authenticate
 build_started=$SECONDS
@@ -406,7 +406,7 @@ rrpk_install_module() {
                     if [[ -z $client_min || $installed_worker != "install ok installed $old_worker" ]] ||
                        ! dpkg --compare-versions "$old_worker" ge "$client_min"; then
                         echo "Installed server pins FWDSP=$old_worker but client requires ${client_min:-an unknown minimum}." >&2
-                        echo "Use ./toolkit.sh build --all for a coordinated server and FWDSP upgrade." >&2
+                        echo "Use ./toolkit build --all for a coordinated server and FWDSP upgrade." >&2
                         exit 1
                     fi
                     hold_fwdsp=1
@@ -487,8 +487,8 @@ rrpk_install_module() {
         grep -E '^(Remv |Purg )' <<< "$simulation" >&2
         echo "No packages were removed. Review the list above." >&2
         echo "For a complete RustyRig replacement, run:" >&2
-        echo "  ./toolkit.sh uninstall --all" >&2
-        echo "  ./toolkit.sh install --all" >&2
+        echo "  ./toolkit uninstall --all" >&2
+        echo "  ./toolkit install --all" >&2
         echo "Uninstall keeps configuration/user data; install checks the local build." >&2
         exit 1
     fi
@@ -714,7 +714,7 @@ else
     rm -f "$snapshot" deb/.rrpk-install-state
 fi
 printf '%s\n' "$finalize_message"
-echo "For regression recovery, inspect last-good/ or run ./toolkit.sh restore."
+echo "For regression recovery, inspect last-good/ or run ./toolkit restore."
 rrpk_banner success "DEBIAN BUILD COMPLETE" \
     "Packages built: $new_count" \
     "Packages reused: $reused_count" \

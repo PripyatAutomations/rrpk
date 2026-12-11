@@ -41,7 +41,7 @@ declare -A external_expr=()
 for component in "${modules[@]}"; do
     control="src/$component/debian/control"
     [[ -r $control ]] || {
-        echo "Missing $control. Run ./toolkit.sh fetch with the same scope first." >&2
+        echo "Missing $control. Run ./toolkit fetch with the same scope first." >&2
         exit 2
     }
     profiles=$(rrpk_module_build_profiles "$component")
