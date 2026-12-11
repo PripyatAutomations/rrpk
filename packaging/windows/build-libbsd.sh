@@ -23,6 +23,27 @@ echo "Trying native UCRT64 libbsd $version (not /usr/lib/libbsd)."
 # Upstream may not support MinGW: retain the configure/build log as evidence.
 (
     cd "$src"
+    # Upstream recognizes mingw but leaves all ABI switches "unknown",
+    # making LIBBSD_SELECT_API/ABI abort even for the portable strl* API.
+    # Build a minimal, explicit native Windows ABI instead of borrowing
+    # the GNU/Linux API set (which assumes POSIX calls unavailable on Win32).
+    python3 - <<'PY'
+import pathlib
+import re
+p = pathlib.Path("configure.ac")
+source = p.read_text()
+anchor = "  [mingw*], [\n    is_windows=yes\n"
+if source.count(anchor) != 1:
+    raise SystemExit("Unexpected upstream libbsd MinGW ABI block")
+switches = re.findall(r"^\s*(abi_[a-z_]+)=unknown\s*$", source, re.M)
+if not switches or "abi_strl" not in switches:
+    raise SystemExit("Could not locate libbsd ABI defaults")
+assignments = "\n".join("    " + name + "=yes" if name == "abi_strl"
+                        else "    " + name + "=no" for name in switches)
+source = source.replace(anchor, anchor + "    api_time_macros=no\n" + assignments + "\n", 1)
+p.write_text(source)
+PY
+    autoreconf -fi
     ./configure --host=x86_64-w64-mingw32 --prefix=/ucrt64 \
         --disable-shared --enable-static
     make -j2
