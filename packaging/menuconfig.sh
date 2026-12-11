@@ -83,4 +83,4 @@ fi
 rrpk_config_save
 echo "Build configuration saved: $(rrpk_config_path)"
 echo "Review with: ./toolkit.sh config-show"
-echo "Next: ./install-deps.sh && ./toolkit.sh build"
+echo "Next: ./toolkit.sh fetch && ./toolkit.sh deps-list && sudo ./install-deps.sh && ./toolkit.sh build"
