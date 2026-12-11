@@ -7,6 +7,7 @@ rrpk_config_defaults() {
     RRPK_CFG_ESP32=0
     RRPK_CFG_PULSE=1
     RRPK_CFG_ALSA=1
+    RRPK_CFG_FWDSP=1
     RRPK_CFG_BRIDGE=1
     RRPK_CFG_MODEMS=1
     RRPK_CFG_MODEMS_GPL3=1
@@ -19,7 +20,7 @@ rrpk_config_defaults() {
     RRPK_CFG_CLIENT_RTLSDR=1
 }
 rrpk_config_keys() {
-    printf '%s\n' SERVER CLIENT ESP32 PULSE ALSA BRIDGE MODEMS MODEMS_GPL3 CALLSIGN \
+    printf '%s\n' SERVER CLIENT ESP32 PULSE ALSA FWDSP BRIDGE MODEMS MODEMS_GPL3 CALLSIGN \
         SERVER_HAMLIB SERVER_GPSD SERVER_GPIO SERVER_RTLSDR CLIENT_GTK CLIENT_RTLSDR
 }
 rrpk_config_path() {
@@ -45,7 +46,7 @@ rrpk_config_load() {
         value=${line#*=}
         case "$key" in
             RRPK_CFG_SERVER|RRPK_CFG_CLIENT|RRPK_CFG_ESP32|RRPK_CFG_PULSE|RRPK_CFG_ALSA|\
-            RRPK_CFG_BRIDGE|RRPK_CFG_MODEMS|RRPK_CFG_MODEMS_GPL3|RRPK_CFG_CALLSIGN|\
+            RRPK_CFG_FWDSP|RRPK_CFG_BRIDGE|RRPK_CFG_MODEMS|RRPK_CFG_MODEMS_GPL3|RRPK_CFG_CALLSIGN|\
             RRPK_CFG_SERVER_HAMLIB|RRPK_CFG_SERVER_GPSD|RRPK_CFG_SERVER_GPIO|\
             RRPK_CFG_SERVER_RTLSDR|RRPK_CFG_CLIENT_GTK|RRPK_CFG_CLIENT_RTLSDR) ;;
             *) echo "Unknown build setting $key in $file" >&2; return 2 ;;
@@ -58,15 +59,24 @@ rrpk_config_load() {
 rrpk_config_validate() {
     if ((RRPK_CFG_ESP32)); then
         echo "ESP32 node firmware is not yet buildable: rustyrig-esp32 has no firmware/Makefile or packaged toolchain." >&2
-        echo "Deselect ESP32 in ./toolkit.sh menuconfig; this setting cannot silently succeed." >&2
+        echo "Deselect ESP32 in ./toolkit menuconfig; this setting cannot silently succeed." >&2
         return 2
     fi
     if ((!RRPK_CFG_SERVER && !RRPK_CFG_CLIENT)); then
         echo "Select at least one build target (server or client)." >&2
         return 2
     fi
-    if ((RRPK_CFG_CLIENT && !RRPK_CFG_CLIENT_GTK)); then
-        : # TUI-only builds are supported via the no-gtk Debian profile.
+    return 0
+}
+# FWDSP is exposed now so the v2.0 build plan has a durable toggle, but
+# the current client and server still use it unconditionally. Keep saving
+# the intent separate from claiming we can produce a functional package.
+rrpk_config_require_buildable() {
+    if ((!RRPK_CFG_FWDSP)); then
+        echo "FWDSP is disabled in the saved build configuration." >&2
+        echo "RustyRig 1.x client/server packages still require rustyrig-fwdsp; building without it is not implemented." >&2
+        echo "Run ./toolkit menuconfig and enable FWDSP for now (v2.0 will make this optional)." >&2
+        return 2
     fi
     return 0
 }
@@ -78,7 +88,7 @@ rrpk_config_save() {
     mkdir -p -- "$dir"
     tmp=$(mktemp "$dir/.rrpk-conf.XXXXXXXX") || return
     {
-        echo '# rrpk menuconfig build selection; edit values as 0/1 or run ./toolkit.sh menuconfig'
+        echo '# rrpk menuconfig build selection; edit values as 0/1 or run ./toolkit menuconfig'
         for key in $(rrpk_config_keys); do
             local name="RRPK_CFG_$key"
             printf '%s=%s\n' "$name" "${!name}"
