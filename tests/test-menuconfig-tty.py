@@ -97,7 +97,8 @@ def main():
         mocked.write_text(MOCK)
         mocked.chmod(0o755)
         env = dict(os.environ, PATH=f"{work}:{os.environ['PATH']}",
-                   RRPK_CONFIG_FILE=str(work / "test.conf"), TERM="xterm")
+                   RRPK_CONFIG_FILE=str(work / "test.conf"), TERM="xterm",
+                   RRPK_MENUCONFIG_SKIP_SETUP="1")
         status, rendered = launch(env)
         assert status == 0, (status, rendered.decode(errors="replace"))
         assert rendered.count(b"RRPK_SCREEN_DRAWN_ON_TTY") == 4, rendered
