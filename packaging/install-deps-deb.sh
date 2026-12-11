@@ -16,6 +16,7 @@ for arg in "$@"; do
     esac
 done
 rrpk_scope_parse "${args[@]}" || { rc=$?; [[ $rc == 10 ]] && exit 0; exit "$rc"; }
+rrpk_config_require_buildable || exit $?
 # dpkg-dev/libdpkg-perl is needed to parse real Debian relationships.
 # Minimal CI containers do not ship it. Bootstrap that one package before
 # evaluating other dependencies; do not reinstall the old common SDK list.
