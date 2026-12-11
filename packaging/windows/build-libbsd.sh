@@ -30,20 +30,25 @@ echo "Trying native UCRT64 libbsd $version (not /usr/lib/libbsd)."
     python3 - <<'PY'
 import pathlib
 import re
-p = pathlib.Path("configure.ac")
-source = p.read_text()
-anchor = "  [mingw*], [\n    is_windows=yes\n"
-if source.count(anchor) != 1:
-    raise SystemExit("Unexpected upstream libbsd MinGW ABI block")
+# Patch the *shipped*, release-generated configure script directly.
+# Regenerating it with MSYS2 Autoconf currently produces a malformed
+# AC_CHECK_HEADERS expansion (syntax error at as_ac_Header).
+# The upstream release archive already includes a working configure.
+source = pathlib.Path("configure.ac").read_text()
+generated = pathlib.Path("configure")
 switches = re.findall(r"^\s*(abi_[a-z_]+)=unknown\s*$", source, re.M)
 if not switches or "abi_strl" not in switches:
-    raise SystemExit("Could not locate libbsd ABI defaults")
+    raise SystemExit("Could not locate upstream libbsd ABI defaults")
+script = generated.read_text()
+anchor = "    is_windows=yes\n"
+if script.count(anchor) != 1:
+    raise SystemExit("Unexpected release-generated MinGW branch in configure")
 assignments = "\n".join("    " + name + "=yes" if name == "abi_strl"
                         else "    " + name + "=no" for name in switches)
-source = source.replace(anchor, anchor + "    api_time_macros=no\n" + assignments + "\n", 1)
-p.write_text(source)
+script = script.replace(anchor, anchor + "    api_time_macros=no\n" + assignments + "\n", 1)
+generated.write_text(script)
 PY
-    autoreconf -fi
+    bash -n ./configure
     ./configure --host=x86_64-w64-mingw32 --prefix=/ucrt64 \
         --disable-shared --enable-static
     make -j2
