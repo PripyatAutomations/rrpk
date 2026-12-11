@@ -9,6 +9,8 @@ usage() {
    cat <<'EOF'
 RustyRig rrpk maintainer toolkit
 
+  ./toolkit.sh menuconfig                    Select build targets/modules (whiptail)
+  ./toolkit.sh config-show                   Print saved build plan
   ./toolkit.sh build [--with-server|--with-client|--all] [-j4]
   ./toolkit.sh -b semantic-actions -j8        Shortcut for build
   ./toolkit.sh build -t TAG [-jN]            Select a common tag (strict)
@@ -30,6 +32,7 @@ RustyRig rrpk maintainer toolkit
   ./toolkit.sh cleanup [same options]         Clean packages and source objects
   ./toolkit.sh distclean [same options]       Same, force a full rebuild next time
   ./toolkit.sh chroot                         Create/update clean Debian chroot
+  ./toolkit.sh deps-list [scope options]     Preview only required Debian build SDKs
   ./toolkit.sh test-deps                      Install optional test dependencies
   ./toolkit.sh dev-deps                       Install developer tooling
   ./toolkit.sh fetch [same options]           Fetch source checkouts
@@ -75,6 +78,16 @@ case "$action" in
    reinstall) rrpk_package_dispatch reinstall "$@" ;;
    install) rrpk_package_dispatch install "$@" ;;
    help|-h|--help) usage ;;
+   menuconfig) exec bash "$root/packaging/menuconfig.sh" "$@" ;;
+   config-show)
+      . "$root/packaging/build-config.sh"
+      rrpk_config_load
+      printf 'Config: %s\n' "$(rrpk_config_path)"
+      for key in $(rrpk_config_keys); do
+         var="RRPK_CFG_$key"
+         printf '  %-24s %s\n' "$key" "${!var}"
+      done ;;
+   deps-list) exec bash "$root/packaging/install-deps-deb.sh" --list "$@" ;;
    build)
       family=$(rrpk_package_family)
       case "$family" in
