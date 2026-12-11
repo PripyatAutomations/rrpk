@@ -8,22 +8,34 @@ OPTIONAL_BUILD="rustyrig-modems-gpl3"
 TESTDATA_BUILD="rustyrig-testdata"
 SOURCES="$BUILD $OPTIONAL_BUILD"
 
-rrpk_optional_source_modules() {
-    printf '%s\n' ${OPTIONAL_BUILD:-}
-    if [[ ${RRPK_WITH_TESTDATA:-0} == 1 ]]; then
-        printf '%s\n' ${TESTDATA_BUILD:-}
-    fi
-}
-
-rrpk_selected_sources() {
-    if [[ ${RRPK_WITH_TESTDATA:-0} == 1 ]]; then
-        printf '%s %s\n' "${SOURCES:-$BUILD}" "$TESTDATA_BUILD"
+# A menuconfig plan can narrow the source set without deleting source refs.
+# Unconfigured checkouts retain the traditional all-target default.
+rrpk_selected_build_modules() {
+    if declare -F rrpk_config_modules >/dev/null; then
+        rrpk_config_modules
     else
-        printf '%s\n' "${SOURCES:-$BUILD}"
+        printf '%s\n' ${BUILD}
     fi
+    return 0
+}
+rrpk_optional_source_modules() {
+    if declare -F rrpk_config_optional_modules >/dev/null; then
+        rrpk_config_optional_modules
+    else
+        printf '%s\n' ${OPTIONAL_BUILD:-}
+        if [[ ${RRPK_WITH_TESTDATA:-0} == 1 ]]; then
+            printf '%s\n' ${TESTDATA_BUILD:-}
+        fi
+    fi
+    return 0
+}
+rrpk_selected_sources() {
+    rrpk_selected_build_modules
+    rrpk_optional_source_modules
+    return 0
 }
 
-# Add-on source packages become buildable only once their packaging exists.
+# Optional addon sources must have real packaging before building.
 rrpk_optional_deb_build_modules() {
     local root=${1:-src} module
     while IFS= read -r module; do
@@ -34,4 +46,5 @@ rrpk_optional_deb_build_modules() {
             printf '%s\n' "$module"
         fi
     done < <(rrpk_optional_source_modules)
+    return 0
 }
