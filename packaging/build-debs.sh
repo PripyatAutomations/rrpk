@@ -693,6 +693,7 @@ rrpk_package_summary "${summary_paths[@]}"
 snapshot=$(mktemp "deb/.rrpk-install-state.tmp.XXXXXXXX")
 {
     printf 'scope=%s\n' "$RRPK_SCOPE"
+    printf 'config=%s\n' "$(rrpk_config_signature)"
     printf 'rrpk=%s\n' "$(git rev-parse HEAD 2>/dev/null || echo unknown)"
     for x in "${selected_modules[@]}"; do
         printf 'module=%s %s\n' "$x" "$(git -C "src/$x" rev-parse HEAD)"
