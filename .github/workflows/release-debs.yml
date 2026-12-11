@@ -12,6 +12,7 @@ on:
       - 'scripts/source-refs.sh'
       - 'tests/test-published-channels.sh'
       - 'packaging/**'
+      - '!packaging/windows/**'
       - '.modules'
       - '.package-scope.sh'
   workflow_dispatch:
