@@ -70,7 +70,7 @@ rrpk_toolkit_require_menuconfig() {
    if [[ -f $conf && -r $conf ]]; then
       return 0
    fi
-   if [[ ${CI:-} == true || ${RRPK_ALLOW_UNCONFIGURED:-0} == 1 ]]; then
+   if [[ ${CI:-} == true || ${RRPK_CI_EPHEMERAL:-0} == 1 || ${RRPK_ALLOW_UNCONFIGURED:-0} == 1 ]]; then
       return 0
    fi
    echo 'RustyRig build configuration has not been saved yet.' >&2
