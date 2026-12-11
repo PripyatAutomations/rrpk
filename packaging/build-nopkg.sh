@@ -18,11 +18,8 @@ build_started=$SECONDS
 rrpk_apply_load_limit
 rrpk_note step CONFIG "Make load limit: ${RRPK_BUILD_LOAD:-inherited/default}"
 
-for x in ${BUILD}; do
-    if [[ ($x == rustyrig-client && $RRPK_SCOPE == server) ||
-          ($x == rustyrig-rrserver && $RRPK_SCOPE == client) ]]; then
-        continue
-    fi
+mapfile -t source_modules < <(rrpk_selected_build_modules)
+for x in "${source_modules[@]}"; do
     dir=src/$x
     source=$(sed -n 's/^Source:[[:space:]]*//p' "$dir/debian/control")
 
@@ -30,9 +27,22 @@ for x in ${BUILD}; do
     echo "=== Building $source ($dir) ==="
     rrpk_rebuild_prepare "$x" "source.$RRPK_SCOPE"
     extras=()
-    if [[ $x == rustyrig-modems ]]; then
-        extras=("WITH_SSTV=${WITH_SSTV:-no}")
-    fi
+    case "$x" in
+        librustyaxe)
+            if ((!RRPK_CFG_CLIENT)); then extras+=(WITH_UI=false); fi
+            if ((!RRPK_CFG_CLIENT_GTK || !RRPK_CFG_CLIENT)); then extras+=(WITH_GTK=false); fi
+            if ((!RRPK_CFG_PULSE)); then extras+=(WITH_PULSE=false); fi
+            if ((!RRPK_CFG_ALSA)); then extras+=(WITH_ALSA=false); fi ;;
+        rustyrig-rrserver)
+            if ((!RRPK_CFG_SERVER_HAMLIB)); then extras+=(WITH_HAMLIB=no); else extras+=(WITH_HAMLIB=yes); fi
+            if ((!RRPK_CFG_SERVER_GPSD)); then extras+=(USE_GPSD=false); fi
+            if ((!RRPK_CFG_SERVER_GPIO)); then extras+=(USE_GPIO=false); fi
+            if ((!RRPK_CFG_SERVER_RTLSDR)); then extras+=(USE_RTLSDR=false); fi ;;
+        rustyrig-client)
+            if ((!RRPK_CFG_CLIENT_GTK)); then extras+=(USE_GTK=false); fi
+            if ((!RRPK_CFG_CLIENT_RTLSDR)); then extras+=(USE_RTLSDR=false); fi ;;
+        rustyrig-modems) extras+=("WITH_SSTV=${WITH_SSTV:-no}") ;;
+    esac
     make -C "$dir" -j"$jobs" world "${extras[@]}"
 
     echo "******************************"
