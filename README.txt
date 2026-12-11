@@ -8,11 +8,17 @@ The rrpk-specific packaging and maintainer instructions below remain in
 this repository as source references.
 
 For users: run these commands from the rrpk directory.
+The first interactive build offers a feature menu; reopen it at any time with:
+
+  ./toolkit menuconfig                   Choose client/server and optional plugins
+  ./toolkit config-show                  Show saved selection
+  ./toolkit deps-list                    Preview build-only dependencies
+
 
   ./install-deps.sh                    Install required build dependencies
-  ./reinstall.sh --all                 Build and install all packages
-  ./reinstall.sh --with-server -j4     Server plus required dependencies
-  ./reinstall.sh --with-client -j4     GTK/TUI client plus dependencies
+  ./toolkit reinstall --all                 Build and install all packages
+  ./toolkit reinstall --with-server -j4     Server plus required dependencies
+  ./toolkit reinstall --with-client -j4     GTK/TUI client plus dependencies
   ./uninstall.sh --with-client         Remove client applications, keep shared SDKs
 
 The frontends detect your distribution from /etc/os-release. Debian/Devuan
@@ -22,11 +28,11 @@ package reinstall/removal on those platforms is not yet implemented.
 
 For maintainers:
 
-  ./toolkit.sh --help
-  ./toolkit.sh build --with-server -j4
-  ./toolkit.sh clean-build --all -j4
-  ./toolkit.sh cleanup --with-client
-  ./toolkit.sh update --all
+  ./toolkit --help
+  ./toolkit build --with-server -j4
+  ./toolkit clean-build --all -j4
+  ./toolkit cleanup --with-client
+  ./toolkit update --all
 
 All build-*, package-manager and packaging-maintenance implementations live
 in packaging/, not the repository root. Compilation defaults to -j4; pass
@@ -56,11 +62,11 @@ Working with source branches, tags and collections
 rrpk itself stays on master. The toolkit selects the source repositories
 under src/ so that coordinated development branches can be built together.
 
-  ./toolkit.sh -c dev -j8                 Rolling development (main)
-  ./toolkit.sh -c experiments -j8         Experimental branches
-  ./toolkit.sh -t TAG -j8                 Build a common release tag
-  ./toolkit.sh -c semantic-actions -j8    Build the shipped collection
-  ./toolkit.sh switch --default-refs      Return to normal branches
+  ./toolkit -c dev -j8                 Rolling development (main)
+  ./toolkit -c experiments -j8         Experimental branches
+  ./toolkit -t TAG -j8                 Build a common release tag
+  ./toolkit -c semantic-actions -j8    Build the shipped collection
+  ./toolkit switch --default-refs      Return to normal branches
 
 With -b, repositories that have the requested branch use it; the others
 use their remote default branch, with a diagnostic. At least one repository
@@ -69,30 +75,30 @@ have that tag. Use a collection for repositories with different refs.
 
 Creating your own collection (for example, testing):
 
-  ./toolkit.sh collection set testing librustyaxe branch semantic-actions
-  ./toolkit.sh collection set testing rustyrig-client branch semantic-actions
-  ./toolkit.sh collection set testing librrprotocol default
+  ./toolkit collection set testing librustyaxe branch semantic-actions
+  ./toolkit collection set testing rustyrig-client branch semantic-actions
+  ./toolkit collection set testing librrprotocol default
 
 Repositories not explicitly listed use their remote default branch.
 The first set command creates the collection; further commands edit it.
 A collection can mix branch names, tags, full commit IDs and defaults:
 
-  ./toolkit.sh collection set testing REPO tag TAG
-  ./toolkit.sh collection set testing REPO commit FULL_SHA
-  ./toolkit.sh collection set testing REPO default
+  ./toolkit collection set testing REPO tag TAG
+  ./toolkit collection set testing REPO commit FULL_SHA
+  ./toolkit collection set testing REPO default
 
 Replace REPO, TAG and FULL_SHA with actual repository names and refs.
 Branches follow their upstream; tags and commit IDs select detached,
 pinned checkouts. Explicit collection refs must exist.
 
-  ./toolkit.sh collection use testing     Switch without building
-  ./toolkit.sh -c testing -j8             Switch, build and install
-  ./toolkit.sh -c testing --with-client -j8
-  ./toolkit.sh collection status          Show actual checked-out refs
-  ./toolkit.sh collection list            List available collections
-  ./toolkit.sh collection show testing    Show collection definitions
-  ./toolkit.sh collection save known-good Save current exact source commits
-  ./toolkit.sh collection delete testing Delete the local collection
+  ./toolkit collection use testing     Switch without building
+  ./toolkit -c testing -j8             Switch, build and install
+  ./toolkit -c testing --with-client -j8
+  ./toolkit collection status          Show actual checked-out refs
+  ./toolkit collection list            List available collections
+  ./toolkit collection show testing    Show collection definitions
+  ./toolkit collection save known-good Save current exact source commits
+  ./toolkit collection delete testing Delete the local collection
 
 Collections are stored in .rrpk-collections/ (local, ignored by Git) or
 collections/ (shared, tracked presets). Each .refs file contains lines of
@@ -114,7 +120,7 @@ operation fails; fix the error and rerun it.
 
 Returning to the normal build:
 
-  ./toolkit.sh --default-refs -j8
+  ./toolkit --default-refs -j8
 
 Daily snapshots, releases and downloadable Debian packages
 ---------------------------------------------------------
@@ -122,20 +128,20 @@ Daily snapshots, releases and downloadable Debian packages
 The shipped dev collection follows main; experiments follows the
 experimental branch in each source repository. rrpk remains on master.
 
-  ./toolkit.sh -c dev -j8
-  ./toolkit.sh -c experiments -j8
-  ./toolkit.sh daily --dry-run
-  ./toolkit.sh daily
-  ./toolkit.sh -c 20261208.01-daily -j8   Example dated snapshot
-  ./toolkit.sh release --patch --dry-run
-  ./toolkit.sh release --patch
-  ./toolkit.sh bundle my-local-build
+  ./toolkit -c dev -j8
+  ./toolkit -c experiments -j8
+  ./toolkit daily --dry-run
+  ./toolkit daily
+  ./toolkit -c 20261208.01-daily -j8   Example dated snapshot
+  ./toolkit release --patch --dry-run
+  ./toolkit release --patch
+  ./toolkit bundle my-local-build
 
 
 or
 
-./toolkit.sh daily
-./toolkit.sh release --patch
+./toolkit daily
+./toolkit release --patch
 
 Daily publishes clean current source commits under a date/sequence
 branch and writes a shipped collection with exact commit IDs. Release
@@ -164,4 +170,5 @@ See doc/source-collections.md and doc/release-workflow.md for details.
 See packaging/README.md and the doc/ documentation files.
 
 Utility scripts (source fetch/update/test, release management and diagnostics)
-are located in tools/. Use ./toolkit.sh help to find them.
+are located in scripts/. Use ./toolkit help to find them.
+The old ./toolkit.sh command remains a symlink for existing scripts.

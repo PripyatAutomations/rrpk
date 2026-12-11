@@ -16,7 +16,7 @@ Both `--with-server --with-client` also mean `--all`. Unknown options fail.
 ./reinstall.sh --with-server
 sudo ./install-deps.sh --with-client
 ./packaging/cleanup.sh --with-client
-./toolkit.sh update --with-server
+./toolkit update --with-server
 ./uninstall.sh --with-client
 bash tests/test-package-scope.sh
 ```
@@ -27,8 +27,8 @@ bash tests/test-package-scope.sh
 * `reinstall.sh` cleans and rebuilds. `packaging/build-debs.sh` already installs the new `.deb` files, so reinstall **does not uninstall** the other side or remove shared libraries.
 * Scoped `packaging/cleanup.sh` preserves `deb/` binaries from the opposite side (though source build objects are shared and must be cleaned before rebuilding).
 * `uninstall.sh` removes only explicitly selected application packages. It never uses `apt remove librustyaxe1`: that can remove unrelated products. Shared dependencies can be managed with APT separately.
-* `tools/update-all.sh` updates every source directory, because client and server use the same shared source trees.
-* Dependency installation derives external `Build-Depends` from **only the selected source packages**, respecting Debian build profiles. Internal SDKs are built in dependency order rather than fetched from APT; use `./toolkit.sh deps-list` to preview requests without installing anything.
+* `scripts/update-all.sh` updates every source directory, because client and server use the same shared source trees.
+* Dependency installation derives external `Build-Depends` from **only the selected source packages**, respecting Debian build profiles. Internal SDKs are built in dependency order rather than fetched from APT; use `./toolkit deps-list` to preview requests without installing anything.
 
 The build script uses the Debian profile `pkg.rustyrig.server-only` for `--with-server` and `pkg.rustyrig.client-only` for `--with-client`. These profiles are scoped to `rustyrig-fw`; the other source packages still build as dependencies in the order defined by `.modules`.
 
@@ -36,7 +36,7 @@ The build script uses the Debian profile `pkg.rustyrig.server-only` for `--with-
 
 The optional **production** source is
 [rustyrig-modems-gpl3](https://github.com/PripyatAutomations/rustyrig-modems-gpl3).
-`./toolkit.sh fetch`, `./toolkit.sh update` and `./packaging/build-debs.sh` fetch,
+`./toolkit fetch`, `./toolkit update` and `./packaging/build-debs.sh` fetch,
 build and install its separately licensed workers by default because users
 can select those modems without ever installing test recordings.
 
@@ -46,12 +46,12 @@ is deliberately excluded from normal source downloads, builds and package
 installs. To opt into the recording fixtures, add `--with-testdata`:
 
 ```sh
-./toolkit.sh fetch --with-testdata
-./toolkit.sh update --with-testdata
+./toolkit fetch --with-testdata
+./toolkit update --with-testdata
 ./packaging/build-debs.sh --all --with-testdata
 ./reinstall.sh --with-client --with-testdata
 ./packaging/build-nopkg.sh --with-testdata
-./toolkit.sh test --with-testdata
+./toolkit test --with-testdata
 ```
 
 With no flag, ordinary decoder unit tests remain self-contained.
@@ -68,14 +68,14 @@ given `--with-testdata`. Scoped cleanup also leaves testdata alone
 without the flag.
 
 ```sh
-./toolkit.sh fetch
-./toolkit.sh update
+./toolkit fetch
+./toolkit update
 bash tests/optional-repos.sh
 ```
 
 ## Menu-based build selection
 
-Run `./toolkit.sh menuconfig` from rrpk's root. It uses `whiptail`
+Run `./toolkit menuconfig` from rrpk's root. It uses `whiptail`
 (the lightweight **libnewt** checklist frontend also used by Debian's
 debconf dialog UI). Install `whiptail` only if you want the interactive
 menu; automated and noninteractive builds **do not** require it.
@@ -85,14 +85,14 @@ standalone optional modules**, **server plugins**, and **client plugins**.
 Server and client pages are hidden unless their target is checked. Checklists
 only save a local `.rrpk-build.conf` file, ignored by Git; they do not
 modify `src/rustyrig-fw/config`, application runtime JSON, or upstream
-package metadata. Inspect current choices with `./toolkit.sh config-show`.
+package metadata. Inspect current choices with `./toolkit config-show`.
 
 ```sh
-./toolkit.sh menuconfig
-./toolkit.sh fetch                      # selected source checkouts only
-./toolkit.sh deps-list                  # inspect external build SDKs
+./toolkit menuconfig
+./toolkit fetch                      # selected source checkouts only
+./toolkit deps-list                  # inspect external build SDKs
 sudo ./install-deps.sh                  # install selected Build-Depends
-./toolkit.sh build -j4
+./toolkit build -j4
 ```
 
 When `.rrpk-build.conf` is absent, rrpk retains its historical all-target
@@ -130,3 +130,20 @@ bash tests/test-menuconfig.sh
 bash tests/test-package-scope.sh
 bash tests/test_audio_backend_scope.sh
 ```
+
+## FWDSP and SDR bridge selection
+
+`rrbridge` is an ordinary optional source/module selection; disabling it
+omits its source package and the SDR transport SDKs it needs. It is not
+required for basic chat or rig control.
+
+`FWDSP` is **present in the same shared-module checklist** and its ON/OFF
+choice is saved for the v2.0 roadmap. Current client/server builds cannot
+run without the FWDSP worker, so an OFF selection produces an actionable
+pre-build error and never creates an unusable `.deb`. Re-enable it using
+`./toolkit menuconfig` until the v2.0 audio executor no longer depends on it.
+
+The canonical maintainer entry point is `./toolkit`; `./toolkit.sh`
+is a compatibility symlink. rrpk's helper implementations moved from
+`tools/` to `scripts/`. Upstream source repositories' own `tools/`
+directories are unaffected.

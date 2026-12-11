@@ -5,15 +5,15 @@ repositories under src/, not in rrpk.
 
 ## Quick start
 
-- `./toolkit.sh -b semantic-actions -j8`: build using the named branch
+- `./toolkit -b semantic-actions -j8`: build using the named branch
   wherever it exists. Repositories without the branch use their remote
   default, with an explicit diagnostic. If no selected repo has the
   requested branch, the operation fails.
-- `./toolkit.sh -t v1.2.3 -j8`: build a common tag. Tags must exist in
+- `./toolkit -t v1.2.3 -j8`: build a common tag. Tags must exist in
   every selected repository. Different version numbers belong in a collection.
-- `./toolkit.sh -c semantic-actions -j8`: build the shipped coordinated
+- `./toolkit -c semantic-actions -j8`: build the shipped coordinated
   collection. Its explicit branches must exist.
-- `./toolkit.sh switch --default-refs`: switch all selected sources
+- `./toolkit switch --default-refs`: switch all selected sources
   to their remote default branches without building.
 
 The same reference options work with build, clean-build, source-build,
@@ -33,14 +33,14 @@ remote default; testdata still requires --with-testdata.
 For example:
 
 ```sh
-./toolkit.sh collection set lab librustyaxe branch semantic-actions
-./toolkit.sh collection set lab rustyrig-fw branch semantic-actions
-./toolkit.sh collection set lab librrprotocol tag YOUR_TAG
-./toolkit.sh collection use lab
-./toolkit.sh -c lab -j8
-./toolkit.sh collection save known-good
-./toolkit.sh collection show known-good
-./toolkit.sh collection status
+./toolkit collection set lab librustyaxe branch semantic-actions
+./toolkit collection set lab rustyrig-fw branch semantic-actions
+./toolkit collection set lab librrprotocol tag YOUR_TAG
+./toolkit collection use lab
+./toolkit -c lab -j8
+./toolkit collection save known-good
+./toolkit collection show known-good
+./toolkit collection status
 ```
 
 Set creates or edits a local collection. If a shipped collection exists

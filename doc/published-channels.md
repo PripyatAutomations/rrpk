@@ -17,11 +17,11 @@ to the tag, not pushed to master. UTC dates and two-digit sequence numbers
 are used; daily selection rolls back to the newest earlier successful day if
 today has none.
 
-    ./toolkit.sh -c daily -j8
-    ./toolkit.sh -c release -j8
-    ./toolkit.sh -c release-v1.2.3 -j8
-    ./toolkit.sh switch -c daily
-    ./toolkit.sh collection show release
+    ./toolkit -c daily -j8
+    ./toolkit -c release -j8
+    ./toolkit -c release-v1.2.3 -j8
+    ./toolkit switch -c daily
+    ./toolkit collection show release
 
 Release selection lists rrpk vX.Y.Z tags in version order; interactive users
 choose a release, noninteractive users get the highest version. Explicit

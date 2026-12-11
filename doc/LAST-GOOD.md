@@ -19,7 +19,7 @@ rollback snapshot at `last-good/`, ignored by Git. It contains validated
 To roll back **manually**, run:
 
 ```sh
-./toolkit.sh restore
+./toolkit restore
 ```
 
 The helper verifies checksums, selects only packages currently installed,

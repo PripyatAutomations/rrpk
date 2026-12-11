@@ -1,7 +1,7 @@
 # Incremental Debian builds
 
 Normal installation and `./reinstall.sh` reuse unchanged, already installed RustyRig
-packages instead of cleaning and recompiling all SDKs. `./toolkit.sh build`
+packages instead of cleaning and recompiling all SDKs. `./toolkit build`
 uses the same behavior.
 
 The build proceeds in dependency order (librustyaxe, librrprotocol,
@@ -29,17 +29,17 @@ library invalidate downstream packages.
 To deliberately rebuild from scratch:
 
 ```sh
-./toolkit.sh distclean --all
-./toolkit.sh build --all
+./toolkit distclean --all
+./toolkit build --all
 ```
 
-`./toolkit.sh cleanup` remains an alias for the same cleaning behavior.
+`./toolkit cleanup` remains an alias for the same cleaning behavior.
 Neither cleanup action touches the separately validated `last-good/` rollback
 snapshot.
 
 ## Restart after updating rrpk
 
-Before updating source checkouts, `tools/update-all.sh` fast-forwards the
+Before updating source checkouts, `scripts/update-all.sh` fast-forwards the
 `rrpk` repository itself. If its HEAD changed, it **exits without building
 or installing**, explaining that the user must rerun the same command.
 This prevents the running installer from using stale, already-sourced shell

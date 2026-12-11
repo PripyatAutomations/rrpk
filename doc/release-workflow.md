@@ -1,13 +1,13 @@
 # Coordinated releases
 
-Use `./toolkit.sh -c dev -j8` for main, and `-c experiments` for
+Use `./toolkit -c dev -j8` for main, and `-c experiments` for
 experimental branches. The six source repositories have explicit branch
 entries; test fixtures remain opt-in. rrpk itself stays on master.
 
 ## Daily
 
-`./toolkit.sh daily --dry-run` previews the current clean source commits.
-`./toolkit.sh daily` creates date/sequence branches such as
+`./toolkit daily --dry-run` previews the current clean source commits.
+`./toolkit daily` creates date/sequence branches such as
 `20261208.01-daily` in the checked-out repositories and commits a
 collection of exact SHAs to rrpk master. If testdata is absent, its
 remote main commit is pinned without creating a branch. Published
@@ -17,7 +17,7 @@ for snapshots. They must be clean, including submodules.
 
 ## Release
 
-Review and commit changes first. `./toolkit.sh release --patch --dry-run`
+Review and commit changes first. `./toolkit release --patch --dry-run`
 checks all source histories and next versions; `--minor` and `--major`
 also work. The real command fast-forwards each versioned source main to
 the checked-out commit, then invokes the existing coordinated bump script
@@ -59,7 +59,7 @@ gh workflow run release-debs.yml --repo PripyatAutomations/rrpk --ref master \
 Existing release tags/assets are not overwritten. Build failures can be
 retried from the same pinned collection before a release exists.
 
-For local archives, `./toolkit.sh bundle my-build` checks the complete
+For local archives, `./toolkit bundle my-build` checks the complete
 successful build marker under deb/ and creates dist/rustyrig-*.tar.gz
 plus its checksum. It never archives arbitrary stale .debs. The CI bundle
 also includes SOURCE-REFS, validated against the pinned collection.

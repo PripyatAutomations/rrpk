@@ -11,7 +11,7 @@
 - rrpk: fail-fast compiler scheduling; cancel remaining process groups and
   retain per-component compilation logs on failure.
 
-Audit: run `python3 tools/audit-headers.py | tee logs/header-audit.log`
+Audit: run `python3 scripts/audit-headers.py | tee logs/header-audit.log`
 after fetching all checkouts (create logs/ first). The audit flags relative
 quoted includes whose target is not tracked inside the same source repository.
 Generated headers and external dependencies may require separate review.
