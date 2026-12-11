@@ -43,13 +43,50 @@ if ! command -v whiptail >/dev/null 2>&1; then
         exit 2
     }
 fi
-# whiptail sends its drawing to stderr and the selected tags to stdout.
-# --separate-output gives one opaque tag per line, avoiding eval or quotes.
+# Whiptail paints to stdout and writes selections to stderr by default.
+# NEVER call whiptail inside $(...): that captures the screen instead of
+# displaying it, and an interrupted curses session can leave a blue terminal.
+# Keep the screen on /dev/tty and send only the selection data to fd 3.
+menu_choices=$(mktemp "${TMPDIR:-/tmp}/rrpk-menuconfig.XXXXXXXX") || exit 1
+menu_tty_state=$(stty -g </dev/tty 2>/dev/null || true)
+menu_cleanup() {
+    local rc=$?
+    trap - EXIT INT TERM HUP
+    rm -f -- "$menu_choices"
+    if [[ -n $menu_tty_state ]]; then
+        stty "$menu_tty_state" </dev/tty 2>/dev/null || stty sane </dev/tty 2>/dev/null || :
+    fi
+    if [[ -t 2 ]]; then
+        tput sgr0 >/dev/tty 2>/dev/null || :
+        tput rmcup >/dev/tty 2>/dev/null || :
+        tput cnorm >/dev/tty 2>/dev/null || :
+    fi
+    return "$rc"
+}
+trap menu_cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
+
+menu_rows=0 menu_cols=0
+read -r menu_rows menu_cols < <(stty size </dev/tty 2>/dev/null || echo "0 0")
+if ((menu_rows < 15 || menu_cols < 56)); then
+    printf 'Menu needs at least a 56-column, 15-row terminal (currently %sx%s). Resize your terminal and retry.\n' \
+        "$menu_cols" "$menu_rows" >&2
+    exit 2
+fi
+menu_height=$((menu_rows > 24 ? 21 : menu_rows - 3))
+menu_width=$((menu_cols > 84 ? 78 : menu_cols - 4))
+menu_list_height=$((menu_height - 8))
+
 menu_checklist() {
     local title=$1 prompt=$2
     shift 2
+    : > "$menu_choices"
     whiptail --backtitle "RustyRig rrpk build configuration" --title "$title" \
-        --separate-output --output-fd 1 --checklist "$prompt" 21 78 12 "$@"
+        --separate-output --output-fd 3 \
+        --checklist "$prompt" "$menu_height" "$menu_width" "$menu_list_height" "$@" \
+        > /dev/tty 3>"$menu_choices"
 }
 menu_apply() {
     local selected=$1
@@ -69,12 +106,12 @@ menu_apply() {
     done <<< "$selected"
 }
 flag() { local key="RRPK_CFG_$1"; if ((${!key})); then printf ON; else printf OFF; fi; }
-sel=$(menu_checklist "1/4: What to build" \
+menu_checklist "1/4: What to build" \
     "Select the targets. Space toggles; Tab moves to Next/Cancel." \
     SERVER "Native RustyRig server" "$(flag SERVER)" \
     CLIENT "GTK/TUI RustyRig client" "$(flag CLIENT)" \
-    ESP32 "ESP32 node firmware (NOT YET BUILDABLE)" "$(flag ESP32)") || exit 1
-menu_apply "$sel" SERVER CLIENT ESP32
+    ESP32 "ESP32 node firmware (NOT YET BUILDABLE)" "$(flag ESP32)" || exit $?
+menu_apply "$(< "$menu_choices")" SERVER CLIENT ESP32
 if ((RRPK_CFG_ESP32)); then
     whiptail --title "ESP32 unavailable" --msgbox \
       "rustyrig-esp32 has no firmware build system yet. The target is shown for planning, but cannot currently be selected." 11 70
@@ -84,7 +121,7 @@ if ((!RRPK_CFG_SERVER && !RRPK_CFG_CLIENT)); then
     whiptail --title "No build targets" --msgbox "Choose server or client." 8 48
     exit 2
 fi
-sel=$(menu_checklist "2/4: Shared / add-on modules" \
+menu_checklist "2/4: Shared / add-on modules" \
     "Select add-ons. FWDSP OFF is saved for v2.0 but cannot build on 1.x." \
     FWDSP "DSP worker (REQUIRED for current client/server)" "$(flag FWDSP)" \
     PULSE "PulseAudio/PipeWire-Pulse backend" "$(flag PULSE)" \
@@ -92,27 +129,27 @@ sel=$(menu_checklist "2/4: Shared / add-on modules" \
     BRIDGE "rrbridge / SDR bridge workers" "$(flag BRIDGE)" \
     MODEMS "Receive-only modem workers" "$(flag MODEMS)" \
     MODEMS_GPL3 "GPLv3 modem extensions" "$(flag MODEMS_GPL3)" \
-    CALLSIGN "Callsign lookup service" "$(flag CALLSIGN)") || exit 1
-menu_apply "$sel" FWDSP PULSE ALSA BRIDGE MODEMS MODEMS_GPL3 CALLSIGN
+    CALLSIGN "Callsign lookup service" "$(flag CALLSIGN)" || exit $?
+menu_apply "$(< "$menu_choices")" FWDSP PULSE ALSA BRIDGE MODEMS MODEMS_GPL3 CALLSIGN
 if ((!RRPK_CFG_FWDSP)); then
     whiptail --title "FWDSP (v2.0 planning)" --yesno \
        "FWDSP is required by today's client and server. You may SAVE it unchecked as a future v2.0 plan, but dependency installation and building will stop with an explanation. Save it unchecked anyway?" 12 72 || exit 1
 fi
 if ((RRPK_CFG_SERVER)); then
-    sel=$(menu_checklist "3/4: Server modules" \
+    menu_checklist "3/4: Server modules" \
         "Server add-ons: unchecked modules do not need their development SDKs." \
         SERVER_HAMLIB "Hamlib CAT rig backend" "$(flag SERVER_HAMLIB)" \
         SERVER_GPSD "GPSD provider" "$(flag SERVER_GPSD)" \
         SERVER_GPIO "GPIO v2 provider (requires libgpiod >= 2)" "$(flag SERVER_GPIO)" \
-        SERVER_RTLSDR "RTL-SDR receiver support" "$(flag SERVER_RTLSDR)") || exit 1
-    menu_apply "$sel" SERVER_HAMLIB SERVER_GPSD SERVER_GPIO SERVER_RTLSDR
+        SERVER_RTLSDR "RTL-SDR receiver support" "$(flag SERVER_RTLSDR)" || exit $?
+    menu_apply "$(< "$menu_choices")" SERVER_HAMLIB SERVER_GPSD SERVER_GPIO SERVER_RTLSDR
 fi
 if ((RRPK_CFG_CLIENT)); then
-    sel=$(menu_checklist "4/4: Client modules" \
+    menu_checklist "4/4: Client modules" \
         "TUI is part of the core client. GTK and local RTL-SDR are optional." \
         CLIENT_GTK "GTK desktop frontend and gmatrix" "$(flag CLIENT_GTK)" \
-        CLIENT_RTLSDR "RTL-SDR receiver support" "$(flag CLIENT_RTLSDR)") || exit 1
-    menu_apply "$sel" CLIENT_GTK CLIENT_RTLSDR
+        CLIENT_RTLSDR "RTL-SDR receiver support" "$(flag CLIENT_RTLSDR)" || exit $?
+    menu_apply "$(< "$menu_choices")" CLIENT_GTK CLIENT_RTLSDR
 fi
 rrpk_config_save
 echo "Build configuration saved: $(rrpk_config_path)"
