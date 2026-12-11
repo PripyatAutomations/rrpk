@@ -4,7 +4,7 @@ set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 . .last-good.sh
 name=${1:-}
-[[ $# == 1 && $name =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || { echo "Usage: toolkit.sh bundle NAME" >&2; exit 2; }
+[[ $# == 1 && $name =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || { echo "Usage: toolkit bundle NAME" >&2; exit 2; }
 rrpk_last_good_read_manifest "$PWD/deb" "$PWD/deb/.rrpk-good.sha256" || {
     echo "No verified complete build in deb/" >&2; exit 1;
 }
