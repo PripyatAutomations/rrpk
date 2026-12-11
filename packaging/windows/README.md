@@ -17,3 +17,11 @@ The **native** Windows build is driven here, not by a Server Core container yet.
 5. Add Server Core Docker for repeatable builds. Use a Windows desktop/VM for GUI, audio and device testing; compilation in Server Core cannot validate those features.
 
 The first CI workflow is deliberately a strict **portability detector**, not a release pipeline.
+
+## First UCRT64 regression
+
+The initial Windows run reached native compilation after installing MSYS2 SDKs,
+but failed creating `build/include/librustyaxe` as a Unix symlink. The
+`librustyaxe` standalone build now copies headers into that include tree for
+UCRT64. Subsequent CI runs must still diagnose any remaining compiler and
+Windows API portability issues; no Windows installer is claimed yet.
