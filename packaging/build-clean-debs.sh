@@ -49,15 +49,17 @@ client_profile="${CLIENT_PROFILE:-rrclient}"
 for selected in "$server_profile" "$client_profile"; do
     [[ $selected =~ ^[a-zA-Z0-9_-]+$ ]] || { echo "Invalid JSON profile name: $selected" >&2; exit 2; }
 done
-profile=$(rrpk_scope_profile)
 debopts="-j$jobs"
-profile_opts=()
-if [[ -n $profile ]]; then profile_opts=(--profiles "$profile"); fi
-modules=( ${BUILD} )
+mapfile -t modules < <(rrpk_selected_build_modules)
 while IFS= read -r m; do
     [[ -z $m ]] || modules+=("$m")
 done < <(rrpk_optional_deb_build_modules)
 for m in "${modules[@]}"; do
+    # Each source has a distinct profile: the shared library can omit GTK
+    # for a headless server, while the server itself can omit GPSD/Hamlib.
+    module_profiles=$(rrpk_module_build_profiles "$m")
+    profile_opts=()
+    if [[ -n $module_profiles ]]; then profile_opts=(--profiles "$module_profiles"); fi
     source_dir="$PWD/src/$m"
     [[ -f $source_dir/debian/control && -f $source_dir/debian/changelog ]] ||
         { echo "Missing packaged checkout: $source_dir (run update-all.sh)" >&2; exit 1; }
