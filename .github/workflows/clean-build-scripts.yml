@@ -46,6 +46,8 @@ jobs:
           done
       - name: Verify interactive menu visibility and Ctrl+C terminal cleanup
         run: python3 tests/test-menuconfig-tty.py
+      - name: Verify guided fetch and build dependency setup without network or sudo
+        run: python3 tests/test-menuconfig-setup.py
       - name: Package scope, manager dispatch and optional repositories
         run: |
           bash tests/test-package-scope.sh
