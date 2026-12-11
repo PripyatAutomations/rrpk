@@ -64,25 +64,19 @@ User installation commands are ./install-deps.sh, ./reinstall.sh and
 Use -l to disable GNU Make load throttling, or -lN to set a limit.
 EOF
 }
-# Offer setup when an interactive user starts a build or install with no
-# saved selection. Noninteractive CI keeps the historical default scope.
-rrpk_toolkit_offer_menu() {
-   local conf=${RRPK_CONFIG_FILE:-$root/.rrpk-build.conf} answer
-   [[ -t 0 && -t 2 && ! -e $conf ]] || return 0
-   printf '%s\n' 'No saved build selection was found.' \
-      'Defaults include server, client, FWDSP, bridge, modem workers and GTK.' >&2
-   printf 'Configure the build now? [Y/n] ' >&2
-   read -r answer || return 0
-   case "$answer" in
-      ''|y|Y|yes|YES)
-         bash "$root/packaging/menuconfig.sh" || {
-            echo 'Setup was cancelled. Run ./toolkit menuconfig when ready.' >&2
-            return 1
-         } ;;
-      n|N|no|NO)
-         echo 'Using defaults; run ./toolkit menuconfig to change them.' >&2 ;;
-      *) echo 'Please answer yes or no, or run ./toolkit menuconfig.' >&2; return 2 ;;
-   esac
+# Building requires an explicit saved selection. CI uses historical defaults.
+rrpk_toolkit_require_menuconfig() {
+   local conf=${RRPK_CONFIG_FILE:-$root/.rrpk-build.conf}
+   if [[ -f $conf && -r $conf ]]; then
+      return 0
+   fi
+   if [[ ${CI:-} == true || ${RRPK_ALLOW_UNCONFIGURED:-0} == 1 ]]; then
+      return 0
+   fi
+   echo 'RustyRig build configuration has not been saved yet.' >&2
+   echo 'Before building, run: ./toolkit menuconfig' >&2
+   echo 'Then retry your build command.' >&2
+   return 2
 }
 if [[ ${0##*/} == reinstall.sh ]]; then
    action=reinstall
@@ -95,8 +89,8 @@ case "$action" in
 esac
 fi
 case "$action" in
-   build|reinstall|install|clean-build|source-build|deps-list)
-      rrpk_toolkit_offer_menu || exit $? ;;
+   build|reinstall|install|clean-build|source-build)
+      rrpk_toolkit_require_menuconfig || exit $? ;;
 esac
 case "$action" in
    reinstall) rrpk_package_dispatch reinstall "$@" ;;
