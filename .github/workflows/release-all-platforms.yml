@@ -130,3 +130,96 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           [[ "$PIN" == success && "$RPM" == success && "$WIN" == success && "$MAC" == success ]]
           [[ "$DEB" == success || "$DEB_PUBLISHED" == success ]]
+
+  publish-platform-assets:
+    # Never attach a partial or failed build to an immutable release.
+    if: >-
+      ${{ always() && needs.pinned-sources.result == 'success' &&
+          needs.fedora-rpm.result == 'success' &&
+          needs.windows-x64.result == 'success' &&
+          needs.macos.result == 'success' &&
+          (needs.debian.result == 'success' || needs.debian-published.result == 'success') }}
+    needs: [pinned-sources, debian, debian-published, fedora-rpm, windows-x64, macos]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.pinned-sources.outputs.rrpk_commit }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: rustyrig-fedora45-x86_64-rpms
+          path: staging/rpm
+      - uses: actions/download-artifact@v8
+        with:
+          name: rustyrig-win64-unsigned
+          path: staging/windows
+      - uses: actions/download-artifact@v8
+        with:
+          name: rustyrig-macos-homebrew-unsigned
+          path: staging/macos
+      - if: github.event_name == 'workflow_dispatch'
+        uses: actions/download-artifact@v8
+        with:
+          name: rustyrig-${{ needs.pinned-sources.outputs.release_tag }}-trixie-amd64.tar.gz
+          path: staging/debian
+      - if: github.event_name == 'workflow_dispatch'
+        uses: actions/download-artifact@v8
+        with:
+          name: rustyrig-${{ needs.pinned-sources.outputs.release_tag }}-trixie-amd64.tar.gz.sha256
+          path: staging/debian
+      - name: Verify and prepare raw release assets
+        env:
+          TAG: ${{ needs.pinned-sources.outputs.release_tag }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          (cd staging/rpm && sha256sum -c SHA256SUMS)
+          cp staging/rpm/*.rpm release/
+          cp staging/rpm/SHA256SUMS release/fedora45-SHA256SUMS
+          win_installer=$(find staging/windows -type f -name 'rustyrig-client-win64-unsigned.exe' -print -quit)
+          [[ -n "$win_installer" && -s "$win_installer" ]]
+          cp "$win_installer" release/
+          for archive in staging/macos/*.tar.gz; do
+            [[ -s "$archive" ]] || exit 1
+            cp "$archive" release/
+          done
+          for formula in staging/macos/*.rb; do
+            archive=$(sed -nE 's|^[[:space:]]*url "file://.*/([^/"]+\.tar\.gz)"|\1|p' "$formula" | head -n1)
+            [[ -n "$archive" && -s "release/$archive" ]] || {
+              echo "No matching Homebrew tarball for $formula" >&2; exit 1;
+            }
+            sed -E "s|url \"file://[^\"]+\"|url \"https://github.com/$REPO/releases/download/$TAG/$archive\"|" "$formula" > "release/$(basename "$formula")"
+            grep -Fq "releases/download/$TAG/$archive" "release/$(basename "$formula")"
+          done
+          if [[ -d staging/debian ]]; then
+            (cd staging/debian && sha256sum -c ./*.sha256)
+            cp staging/debian/*.tar.gz staging/debian/*.sha256 release/
+          fi
+          (cd release && sha256sum -- * > SHA256SUMS)
+      - name: Upload checked artifacts without overwriting existing assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.pinned-sources.outputs.release_tag }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" --repo "$REPO" >/dev/null
+          existing=$(gh release view "$TAG" --repo "$REPO" --json assets --jq '.assets[].name')
+          for file in release/*; do
+            name=${file##*/}
+            if grep -Fxq "$name" <<<"$existing"; then
+              mkdir -p downloaded
+              gh release download "$TAG" --repo "$REPO" --pattern "$name" --dir downloaded
+              if cmp -s "$file" "downloaded/$name"; then
+                echo "Already uploaded and identical: $name"
+                continue
+              fi
+              echo "Refusing to overwrite different release asset: $name" >&2
+              exit 1
+            fi
+            gh release upload "$TAG" "$file" --repo "$REPO" --verify-tag
+          done
