@@ -49,9 +49,13 @@ jobs:
         run: |
           test -f src/rustyrig-client/bin/rrclient.exe
           test -f src/rustyrig-client/bin/rrclient-gtk.dll
+          test -f src/rustyrig-rrbridge/bin/rrbridge.exe
+          test -f src/rustyrig-rrbridge/bin/rrbridge-kiwi.dll
           test -f /ucrt64/lib/rustyrig/modules/audio/librustyaxe-wasapi.dll
           cd src/rustyrig-client
           bash tools/win64-stage.sh build/win64-stage
+          test -f build/win64-stage/bin/rrbridge.exe
+          test -f build/win64-stage/bin/rrbridge-kiwi.dll
           # Fail packaging if the light/dark Windows themes cannot be found.
           test -s build/win64-stage/share/themes/Windows10/gtk-3.0/gtk.css
           test -s build/win64-stage/share/themes/Windows10-Dark/gtk-3.0/gtk.css
