@@ -1,0 +1,85 @@
+name: Release all platforms (DEB, RPM, Win64, macOS)
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Existing immutable rrpk release tag (vX.Y.Z or YYYYMMDD.NN-daily)'
+        required: true
+        type: string
+  release:
+    types: [published]
+permissions:
+  contents: read
+concurrency:
+  group: rustyrig-release-${{ github.event.release.tag_name || inputs.release_tag }}
+  cancel-in-progress: false
+
+jobs:
+  pinned-sources:
+    runs-on: ubuntu-24.04
+    outputs:
+      release_tag: ${{ steps.pin.outputs.release_tag }}
+      collection: ${{ steps.pin.outputs.collection }}
+      rrpk_commit: ${{ steps.pin.outputs.rrpk_commit }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.release_tag }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate immutable release source collection
+        id: pin
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          if [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            collection="release-$TAG"
+          elif [[ "$TAG" =~ ^[0-9]{8}\.[0-9]{2}-daily$ ]]; then
+            collection="$TAG"
+          else
+            echo "Release requires a pinned semantic or daily tag: $TAG" >&2
+            exit 2
+          fi
+          [[ -f "collections/$collection.refs" ]] || {
+            echo "Release source manifest missing: collections/$collection.refs" >&2
+            exit 2
+          }
+          sha=$(git rev-parse HEAD)
+          [[ "$(git rev-parse "$TAG^{commit}")" == "$sha" ]] || exit 1
+          echo "release_tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "collection=$collection" >> "$GITHUB_OUTPUT"
+          echo "rrpk_commit=$sha" >> "$GITHUB_OUTPUT"
+          echo "Pinned release $TAG to rrpk $sha, collection $collection"
+
+  debian:
+    needs: pinned-sources
+    uses: ./.github/workflows/release-debs.yml
+    with:
+      collection: ${{ needs.pinned-sources.outputs.collection }}
+      release_tag: ${{ needs.pinned-sources.outputs.release_tag }}
+      rrpk_commit: ${{ needs.pinned-sources.outputs.rrpk_commit }}
+      publish_release: false
+
+  fedora-rpm:
+    needs: pinned-sources
+    uses: ./.github/workflows/release-rpms.yml
+    with:
+      collection: ${{ needs.pinned-sources.outputs.collection }}
+      release_tag: ${{ needs.pinned-sources.outputs.release_tag }}
+      rrpk_commit: ${{ needs.pinned-sources.outputs.rrpk_commit }}
+
+  windows-x64:
+    needs: pinned-sources
+    uses: ./.github/workflows/windows-client.yml
+    with:
+      collection: ${{ needs.pinned-sources.outputs.collection }}
+      rrpk_commit: ${{ needs.pinned-sources.outputs.rrpk_commit }}
+
+  macos:
+    needs: pinned-sources
+    uses: ./.github/workflows/macos-release.yml
+    with:
+      collection: ${{ needs.pinned-sources.outputs.collection }}
+      release_tag: ${{ needs.pinned-sources.outputs.release_tag }}
+      rrpk_commit: ${{ needs.pinned-sources.outputs.rrpk_commit }}
