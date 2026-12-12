@@ -13,7 +13,7 @@ export CC=gcc
 for tool in git make gcc pkg-config objdump; do
     command -v "$tool" >/dev/null || { echo "Missing UCRT64 build tool: $tool" >&2; exit 2; }
 done
-for module in librustyaxe librrprotocol librustyrig rustyrig-client; do
+for module in librustyaxe librrprotocol librustyrig rustyrig-client rustyrig-rrbridge; do
     if [[ ! -d src/$module/.git ]]; then
         git clone --depth 1 "https://github.com/PripyatAutomations/$module.git" "src/$module"
     fi
@@ -21,7 +21,7 @@ done
 # Record exactly which moving upstream revisions were used by this run.
 # These files are retained in the workflow artifact when the port fails.
 : > logs/windows/source-revisions.txt
-for module in librustyaxe librrprotocol librustyrig rustyrig-client; do
+for module in librustyaxe librrprotocol librustyrig rustyrig-client rustyrig-rrbridge; do
     printf '%s %s\n' "$module" "$(git -C "src/$module" rev-parse HEAD)" \
         | tee -a logs/windows/source-revisions.txt
 done
@@ -64,6 +64,17 @@ for module in librustyaxe librrprotocol librustyrig rustyrig-client; do
             2>&1 | tee -a logs/windows/librustyaxe.log
     fi
 done
+# Build native network-only rrbridge in the same UCRT64 runtime.
+# No USB driver, rrsdr, or RTL-SDR runtime dependencies are installed.
+echo "== UCRT64 compiling rustyrig-rrbridge (network transports) =="
+if ! (cd src/rustyrig-rrbridge && make -k -j2 USE_RTLSDR=false) 2>&1 | tee logs/windows/rustyrig-rrbridge.log; then
+    echo "ERROR: rrbridge portability failed; see logs/windows/rustyrig-rrbridge.log" >&2
+    exit 1
+fi
+test -f src/rustyrig-rrbridge/bin/rrbridge.exe
+objdump -f src/rustyrig-rrbridge/bin/rrbridge.exe | grep -q 'pei-x86-64'
+# The bridge is built and packaged independently of enabling client-side
+# local SDRs: local bridge IPC needs an explicit native Windows supervisor.
 # The actual application, not a placeholder PE sample, must exist.
 exe=src/rustyrig-client/bin/rrclient.exe
 [[ -f $exe ]] || { echo "ERROR: no native rrclient.exe was produced" >&2; exit 1; }
