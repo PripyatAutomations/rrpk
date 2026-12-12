@@ -26,7 +26,7 @@ jobs:
       - name: Install native build requirements
         run: |
           brew install make coreutils pkgconf glib openssl@3 wslay argon2 \
-            sqlite gstreamer gst-plugins-base gst-plugins-good opus flac libusb
+            sqlite ncurses gstreamer gst-plugins-base gst-plugins-good opus flac libusb
           if [[ "${{ matrix.target }}" == client ]]; then
             brew install gtk+3
           fi
