@@ -170,7 +170,7 @@ jobs:
         with:
           name: rustyrig-${{ needs.pinned-sources.outputs.release_tag }}-trixie-amd64.tar.gz.sha256
           path: staging/debian
-      - name: Verify and prepare raw release assets
+      - name: Verify and prepare per-platform release bundles
         env:
           TAG: ${{ needs.pinned-sources.outputs.release_tag }}
           REPO: ${{ github.repository }}
@@ -178,8 +178,12 @@ jobs:
           set -euo pipefail
           mkdir -p release
           (cd staging/rpm && sha256sum -c SHA256SUMS)
-          cp staging/rpm/*.rpm release/
-          cp staging/rpm/SHA256SUMS release/fedora45-SHA256SUMS
+          # Publish one Fedora package bundle, retaining every individual RPM
+          # and the verified per-package checksum manifest inside the archive.
+          rpm_bundle="rustyrig-$TAG-fedora45-x86_64-rpms.tar.gz"
+          (cd staging/rpm && tar -czf "../../release/$rpm_bundle" -- *.rpm SHA256SUMS)
+          tar -tzf "release/$rpm_bundle" | grep -Eq '\\.rpm$'
+          tar -tzf "release/$rpm_bundle" | grep -Fxq SHA256SUMS
           # Artifacts API wraps the transfer internally; GitHub Releases
           # must publish the raw NSIS executable as one direct download.
           mapfile -t win_installers < <(find staging/windows -type f -name 'rustyrig-client-win64-unsigned.exe')
@@ -189,19 +193,26 @@ jobs:
           }
           cp "${win_installers[0]}" release/rustyrig-client-win64-unsigned.exe
           file release/rustyrig-client-win64-unsigned.exe
-          # Don't wrap raw EXEs/RPMs in another ZIP or tar for publication.
-          for archive in staging/macos/*.tar.gz; do
+          # Bundle the macOS client/server archives and matching Homebrew
+          # formulae together; never create a tarball containing another ZIP.
+          shopt -s nullglob
+          mac_archives=(staging/macos/*.tar.gz)
+          mac_formulas=(staging/macos/*.rb)
+          (( ${#mac_archives[@]} > 0 && ${#mac_formulas[@]} > 0 )) || {
+            echo "Missing macOS archives or formulae" >&2; exit 1;
+          }
+          for archive in "${mac_archives[@]}"; do
             [[ -s "$archive" ]] || exit 1
-            cp "$archive" release/
           done
-          for formula in staging/macos/*.rb; do
-            archive=$(sed -nE 's|^[[:space:]]*url "file://.*/([^/"]+\.tar\.gz)"|\1|p' "$formula" | head -n1)
-            [[ -n "$archive" && -s "release/$archive" ]] || {
+          for formula in "${mac_formulas[@]}"; do
+            archive=$(sed -nE 's|^[[:space:]]*url "file://.*/([^/"]+\\.tar\\.gz)"|\\1|p' "$formula" | head -n1)
+            [[ -n "$archive" && -s "staging/macos/$archive" ]] || {
               echo "No matching Homebrew tarball for $formula" >&2; exit 1;
             }
-            sed -E "s|url \"file://[^\"]+\"|url \"https://github.com/$REPO/releases/download/$TAG/$archive\"|" "$formula" > "release/$(basename "$formula")"
-            grep -Fq "releases/download/$TAG/$archive" "release/$(basename "$formula")"
           done
+          mac_bundle="rustyrig-$TAG-macos-homebrew.tar.gz"
+          (cd staging/macos && tar -czf "../../release/$mac_bundle" -- *.tar.gz *.rb)
+          [[ -s "release/$mac_bundle" ]]
           if [[ -d staging/debian ]]; then
             (cd staging/debian && sha256sum -c ./*.sha256)
             cp staging/debian/*.tar.gz staging/debian/*.sha256 release/
