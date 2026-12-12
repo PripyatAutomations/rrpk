@@ -72,6 +72,13 @@ RRPK_CFG_SERVER_UDEV=0
 [[ " $(rrpk_module_build_profiles rustyrig-rrserver) " == *' pkg.rustyrig.no-udev '* ]]
 RRPK_CFG_SERVER_UDEV=1
 [[ " $(rrpk_module_build_profiles rustyrig-rrserver) " != *' pkg.rustyrig.no-udev '* ]]
+RRPK_CFG_HTTP_CURL=0
+[[ " $(rrpk_module_build_profiles librustyaxe) " == *' pkg.librustyaxe.no-http-curl '* ]]
+rrpk_config_save
+rrpk_config_load
+[[ $RRPK_CFG_HTTP_CURL == 0 ]]
+RRPK_CFG_HTTP_CURL=1
+[[ " $(rrpk_module_build_profiles librustyaxe) " != *' pkg.librustyaxe.no-http-curl '* ]]
 RRPK_CFG_SERVER_HTTP=0
 [[ " $(rrpk_module_build_profiles rustyrig-rrserver) " == *' pkg.rustyrig.no-http-helpers '* ]]
 rrpk_config_save
