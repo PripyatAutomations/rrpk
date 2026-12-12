@@ -57,6 +57,12 @@ jobs:
           bash tools/win64-stage.sh build/win64-stage
           test -f build/win64-stage/bin/rrbridge.exe
           test -f build/win64-stage/bin/rrbridge-kiwi.dll
+          for modem in cw rtty hell mfsk navtex thor time wefax; do
+            exe="build/win64-stage/bin/modems/rrmodem-$modem.exe"
+            test -s "$exe" || { echo "Missing staged decoder $exe" >&2; exit 1; }
+            objdump -p "$exe" | grep -Eq "Subsystem[[:space:]]+00000002[[:space:]]+\\(Windows GUI\\)"
+          done
+          echo "PASS: 8 native Win64 RX modem workers bundled without console windows"
           # These are required even with native WASAPI: codec and DSP workers
           # must remain bundled with the GTK-only Windows client.
           test -s build/win64-stage/bin/fwdsp.exe
