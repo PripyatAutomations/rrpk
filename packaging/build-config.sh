@@ -33,6 +33,12 @@ rrpk_config_defaults() {
         RRPK_CFG_SERVER_GPIO=0
         RRPK_CFG_SERVER_RTLSDR=0
         RRPK_CFG_CLIENT_RTLSDR=0
+        # Add-on worker repositories are not part of the native Darwin
+        # build chain yet; never silently claim to have built them.
+        RRPK_CFG_BRIDGE=0
+        RRPK_CFG_MODEMS=0
+        RRPK_CFG_MODEMS_GPL3=0
+        RRPK_CFG_CALLSIGN=0
     fi
 }
 rrpk_config_keys() {
