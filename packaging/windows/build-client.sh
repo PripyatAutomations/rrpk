@@ -13,7 +13,7 @@ export CC=gcc
 for tool in git make gcc pkg-config objdump; do
     command -v "$tool" >/dev/null || { echo "Missing UCRT64 build tool: $tool" >&2; exit 2; }
 done
-for module in librustyaxe librrprotocol librustyrig rustyrig-client rustyrig-rrbridge; do
+for module in librustyaxe librrprotocol librustyrig rustyrig-client rustyrig-rrbridge rustyrig-modems; do
     if [[ ! -d src/$module/.git ]]; then
         git clone --depth 1 "https://github.com/PripyatAutomations/$module.git" "src/$module"
     fi
@@ -73,6 +73,21 @@ if ! (cd src/rustyrig-rrbridge && make -k -j2 USE_RTLSDR=false) 2>&1 | tee logs/
 fi
 test -f src/rustyrig-rrbridge/bin/rrbridge.exe
 objdump -f src/rustyrig-rrbridge/bin/rrbridge.exe | grep -q 'pei-x86-64'
+# Native RX-only modem decoders. GPL3/external proprietary-source workers
+# are deliberately excluded; Windows worker IPC uses UCRT fd0-5 mapping.
+echo "== UCRT64 compiling rustyrig-modems (native RX workers) =="
+if ! (cd src/rustyrig-modems && make win64) 2>&1 | tee logs/windows/rustyrig-modems.log; then
+    echo "ERROR: Windows modem workers failed to compile" >&2
+    exit 1
+fi
+for modem in cw rtty hell mfsk navtex thor time wefax; do
+    worker="src/rustyrig-modems/rrmodem-$modem.exe"
+    test -s "$worker"
+    objdump -f "$worker" | grep -q 'pei-x86-64'
+    if objdump -p "$worker" | grep -qi 'DLL Name: msys-2.0.dll'; then
+        echo "ERROR: $worker imports MSYS POSIX runtime" >&2; exit 1
+    fi
+done
 # The bridge is built and packaged independently of enabling client-side
 # local SDRs: local bridge IPC needs an explicit native Windows supervisor.
 # The actual application, not a placeholder PE sample, must exist.
