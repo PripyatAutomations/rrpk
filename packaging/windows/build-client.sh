@@ -80,7 +80,7 @@ if ! (cd src/rustyrig-modems && make win64) 2>&1 | tee logs/windows/rustyrig-mod
     echo "ERROR: Windows modem workers failed to compile" >&2
     exit 1
 fi
-for modem in cw rtty hell mfsk navtex thor time wefax; do
+for modem in cw rtty hell mfsk navtex thor time wefax ft8 ft4; do
     worker="src/rustyrig-modems/rrmodem-$modem.exe"
     test -s "$worker"
     objdump -f "$worker" | grep -q 'pei-x86-64'
