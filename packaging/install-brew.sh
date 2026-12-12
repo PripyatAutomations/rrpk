@@ -16,8 +16,23 @@ while (($#)); do
   shift
 done
 command -v brew >/dev/null || { echo 'Homebrew not installed.' >&2; exit 2; }
-bash "$root/scripts/macos/formula-local.sh" "$mode"
 work=${RRPK_MACOS_WORK:-"$root/build/macos"}
+source_dir=${RRPK_MACOS_SOURCE_DIR:-"$work/src"}
+needs_build=0
+for target in client server; do
+  [[ "$mode" == both || "$mode" == "$target" ]] || continue
+  case "$target" in client) exe=rrclient; source_repo=rustyrig-client ;;
+    server) exe=rrserver; source_repo=rustyrig-rrserver ;; esac
+  [[ -x "$source_dir/$source_repo/bin/$exe" ]] || needs_build=1
+done
+if ((needs_build)); then
+  if [[ "$mode" == both ]]; then
+    bash "$root/scripts/macos/toolkit-build.sh" --all
+  else
+    bash "$root/scripts/macos/toolkit-build.sh" "--with-$mode"
+  fi
+fi
+bash "$root/scripts/macos/formula-local.sh" "$mode"
 for target in client server; do
   if [[ "$mode" != both && "$mode" != "$target" ]]; then continue; fi
   formula="$work/homebrew/rustyrig-$target.rb"
