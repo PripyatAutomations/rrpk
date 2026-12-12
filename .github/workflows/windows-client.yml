@@ -52,13 +52,16 @@ jobs:
           bash tools/win64-stage.sh build/win64-stage
           echo "Win64 staging manifest:"
           wc -l build/win64-stage/manifest.txt
-          make win64-installer WIN64_STAGE=build/win64-stage WIN64_INSTALLER=build/rustyrig-win64-unsigned.exe
+          nsis_exe="$(cygpath -u 'C:\\Program Files (x86)\\NSIS\\makensis.exe')"
+          test -f "$nsis_exe" || { echo "Missing Chocolatey NSIS executable: $nsis_exe" >&2; exit 1; }
+          make win64-installer MAKENSIS="$nsis_exe" WIN64_STAGE=build/win64-stage WIN64_INSTALLER=build/rustyrig-client-win64-unsigned.exe
+          test -s build/rustyrig-client-win64-unsigned.exe
       - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: windows-ucrt64-portability
           path: |
             logs/windows/
-            src/rustyrig-client/build/rustyrig-win64-unsigned.exe
+            src/rustyrig-client/build/rustyrig-client-win64-unsigned.exe
           if-no-files-found: warn
           retention-days: 7
