@@ -12,7 +12,7 @@ Publishing an rrpk release also starts this workflow. It verifies the pinned
 independent build jobs from the same rrpk commit and source SHAs:
 
 - Debian 13 (trixie) amd64 .deb bundle
-- Fedora 43 x86_64 split .rpm packages
+- Fedora 45 x86_64 split .rpm packages
 - Windows UCRT64 native client and NSIS installer (unsigned)
 - macOS native client/server and local Homebrew formulas (unsigned)
 
