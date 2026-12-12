@@ -46,11 +46,12 @@ def make_workspace(root):
     (root / "scripts").mkdir()
     (root / "bin").mkdir()
     (root / "src").mkdir()
-    for file in (".modules", ".package-scope.sh", "install-deps.sh"):
+    for file in (".modules", ".package-scope.sh", "toolkit"):
         shutil.copy2(ROOT / file, root / file)
     for file in ("build-config.sh", "menuconfig-setup.sh", "install-deps-deb.sh",
                  "report.sh", "manager.sh"):
         shutil.copy2(ROOT / "packaging" / file, root / "packaging" / file)
+    shutil.copy2(ROOT / "scripts" / "install-deps.sh", root / "scripts" / "install-deps.sh")
     (root / "scripts" / "fetch-all.sh").write_text(FETCH)
     (root / "bin" / "apt-get").write_text(APT)
     (root / "bin" / "sudo").write_text(SUDO)
@@ -103,7 +104,7 @@ def main():
         assert denied.returncode == 0, (denied.stdout, denied.stderr)
         assert "libfake-dev" in denied.stdout
         assert "Install build dependencies now" in denied.stderr
-        assert "sudo ./install-deps.sh" in denied.stdout
+        assert "sudo ./toolkit install-deps" in denied.stdout
         assert "No packages installed" in denied.stdout
         assert "sudo invoked" not in log.read_text()
 
