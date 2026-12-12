@@ -117,7 +117,6 @@ find %{buildroot} -type f -name '*.la' -delete
 %{_libdir}/pkgconfig/librustyscript.pc
 %{_libdir}/pkgconfig/librustyirc.pc
 %{_libdir}/pkgconfig/librustyui.pc
-%{_libdir}/pkgconfig/librustyui-gtk.pc
 
 %files -n librrprotocol1
 %{_libdir}/librrprotocol.so.*
@@ -132,6 +131,8 @@ find %{buildroot} -type f -name '*.la' -delete
 
 %files -n librustyrig-devel
 %{_includedir}/librustyrig/
+%{_includedir}/rrgpio/
+%{_includedir}/rrbridge/
 %{_includedir}/rustyrig/
 %{_libdir}/librustyrig.so
 %{_libdir}/pkgconfig/librustyrig.pc
@@ -152,7 +153,6 @@ find %{buildroot} -type f -name '*.la' -delete
 %{_libdir}/librustyui-gtk.so.*
 %{_libdir}/librustyui-gtk.so
 %{_datadir}/applications/rustyrig-client.desktop
-%{_datadir}/applications/rustyrig-rrr.desktop
 %{_datadir}/rustyrig/scripts/client/
 %{_datadir}/rustyrig/channels/
 %{_datadir}/icons/hicolor/48x48/apps/rustyrig.png
@@ -171,7 +171,6 @@ find %{buildroot} -type f -name '*.la' -delete
 %{_prefix}/libexec/rustyrig/rrserver-support-bundle
 %{_prefix}/share/pkgconfig/rustyrig-worker.pc
 %{_datadir}/doc/rustyrig/SOURCE-REFS
-%{_prefix}/share/rustyrig/
 
 %if 0%{?with_hamlib}
 %files -n rustyrig-server-hamlib
