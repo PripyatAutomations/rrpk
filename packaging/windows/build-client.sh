@@ -18,6 +18,11 @@ for module in librustyaxe librrprotocol librustyrig rustyrig-client rustyrig-rrb
         git clone --depth 1 "https://github.com/PripyatAutomations/$module.git" "src/$module"
     fi
 done
+if [[ -n ${RRPK_RELEASE_COLLECTION:-} ]]; then
+  for module in librustyaxe librrprotocol librustyrig rustyrig-client rustyrig-rrbridge rustyrig-modems; do
+    bash scripts/ci-pin-source.sh "$module"
+  done
+fi
 # Record exactly which moving upstream revisions were used by this run.
 # These files are retained in the workflow artifact when the port fails.
 : > logs/windows/source-revisions.txt
