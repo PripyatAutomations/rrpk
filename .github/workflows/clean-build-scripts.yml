@@ -61,6 +61,7 @@ jobs:
           bash tests/test-source-refs.sh
           bash tests/test-published-channels.sh
           bash tests/test-rebuild-git-revision.sh
+          bash tests/test-rrpk-update-impact.sh
       - if: ${{ !cancelled() }}
         name: Package rollback and interrupted upgrade recovery
         run: |
