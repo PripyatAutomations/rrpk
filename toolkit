@@ -10,6 +10,7 @@ usage() {
 RustyRig rrpk maintainer toolkit
 
   ./toolkit menuconfig                    Select build targets/modules (whiptail)
+  macOS: build/install/reinstall/uninstall use native Homebrew; no sudo.
   ./toolkit config-show                   Print saved build plan
   ./toolkit build [--with-server|--with-client|--all] [-j4]
   ./toolkit -b semantic-actions -j8        Shortcut for build
@@ -108,20 +109,50 @@ case "$action" in
       if ! rrpk_config_require_buildable; then
          echo 'Saved as a future v2.0 plan; current builds require FWDSP.' >&2
       fi ;;
-   deps-list) exec bash "$root/packaging/install-deps-deb.sh" --list "$@" ;;
+   deps-list)
+      family=$(rrpk_package_family)
+      case "$family" in
+         brew) exec bash "$root/packaging/install-deps-brew.sh" --list-missing "$@" ;;
+         deb) exec bash "$root/packaging/install-deps-deb.sh" --list "$@" ;;
+         *) echo "Dependency preview not implemented for $family" >&2; exit 2 ;;
+      esac ;;
    build)
       family=$(rrpk_package_family)
       case "$family" in
+         brew) exec bash "$root/scripts/macos/toolkit-build.sh" "$@" ;;
          deb) exec bash "$root/packaging/build-debs.sh" "$@" ;;
          *) echo "Package build is not implemented for $family" >&2; exit 1 ;;
       esac ;;
-   clean-build) exec bash "$root/packaging/build-clean-debs.sh" "$@" ;;
-   source-build) exec bash "$root/packaging/build-nopkg.sh" "$@" ;;
-   cleanup) exec bash "$root/packaging/cleanup.sh" "$@" ;;
-   distclean) exec bash "$root/packaging/cleanup.sh" "$@" ;;
+   clean-build)
+      if [[ $(rrpk_package_family) == brew ]]; then
+         work=${RRPK_MACOS_WORK:-"$root/build/macos"}
+         rm -rf -- "$work/prefix"
+         exec bash "$root/scripts/macos/toolkit-build.sh" "$@"
+      fi
+      exec bash "$root/packaging/build-clean-debs.sh" "$@" ;;
+   source-build)
+      if [[ $(rrpk_package_family) == brew ]]; then
+         exec bash "$root/scripts/macos/toolkit-build.sh" "$@"
+      fi
+      exec bash "$root/packaging/build-nopkg.sh" "$@" ;;
+   cleanup|distclean)
+      if [[ $(rrpk_package_family) == brew ]]; then
+         work=${RRPK_MACOS_WORK:-"$root/build/macos"}
+         # Retain checked-out sources and user's Homebrew installation.
+         rm -rf -- "$work/prefix" "$work/homebrew"
+         echo "Cleared temporary native build staging; sources and Homebrew keg preserved."
+         exit 0
+      fi
+      exec bash "$root/packaging/cleanup.sh" "$@" ;;
    chroot) exec bash "$root/packaging/setup-clean-chroot.sh" "$@" ;;
-   test-deps) exec bash "$root/packaging/install-deb-test-deps.sh" "$@" ;;
-   dev-deps) exec bash "$root/packaging/dev-deps.sh" "$@" ;;
+   test-deps|dev-deps)
+      if [[ $(rrpk_package_family) == brew ]]; then
+         exec bash "$root/packaging/install-deps-brew.sh" "$@"
+      fi
+      if [[ $action == test-deps ]]; then
+         exec bash "$root/packaging/install-deb-test-deps.sh" "$@"
+      fi
+      exec bash "$root/packaging/dev-deps.sh" "$@" ;;
    fetch) exec bash "$root/scripts/fetch-all.sh" "$@" ;;
    switch)
       . "$root/.modules"
@@ -138,7 +169,11 @@ case "$action" in
    uninstall) rrpk_package_dispatch uninstall "$@" ;;
    source-uninstall) exec bash "$root/packaging/uninstall-nopkg.sh" "$@" ;;
    daily|release) exec bash "$root/scripts/publish-collection.sh" "$action" "$@" ;;
-   bundle) exec bash "$root/packaging/bundle-debs.sh" "$@" ;;
+   bundle)
+      if [[ $(rrpk_package_family) == brew ]]; then
+         exec bash "$root/scripts/macos/formula-local.sh" "${1:-both}"
+      fi
+      exec bash "$root/packaging/bundle-debs.sh" "$@" ;;
    bump) exec bash "$root/scripts/bump-version.sh" "$@" ;;
    push) exec bash "$root/scripts/git-push-all.sh" "$@" ;;
    countlines) exec bash "$root/scripts/countlines.sh" "$@" ;;

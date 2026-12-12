@@ -1,0 +1,67 @@
+name: Portable toolkit host and Homebrew formula checks
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'toolkit.sh'
+      - 'packaging/*brew.sh'
+      - 'packaging/manager.sh'
+      - 'packaging/menuconfig.sh'
+      - 'packaging/menuconfig-setup.sh'
+      - 'packaging/build-config.sh'
+      - 'scripts/macos/**'
+      - '.github/workflows/macos-toolkit.yml'
+  pull_request:
+    paths:
+      - 'toolkit.sh'
+      - 'packaging/*brew.sh'
+      - 'packaging/manager.sh'
+      - 'packaging/menuconfig.sh'
+      - 'packaging/menuconfig-setup.sh'
+      - 'packaging/build-config.sh'
+      - 'scripts/macos/**'
+      - '.github/workflows/macos-toolkit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  host-routing:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check shell syntax and Linux host dispatch
+        run: |
+          set -eu
+          bash -n toolkit.sh packaging/{manager,build-config,menuconfig,menuconfig-setup,install-deps-brew,install-brew,reinstall-brew,uninstall-brew}.sh scripts/macos/{build-native,toolkit-build,formula-local}.sh
+          bash -c '. packaging/manager.sh; test "$(rrpk_package_family)" = deb'
+          bash -c 'RRPK_PACKAGE_FAMILY=brew; . packaging/manager.sh; test "$(rrpk_package_family)" = brew'
+  homebrew:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check macOS host defaults and Homebrew selection
+        run: |
+          set -eu
+          bash -c '. packaging/manager.sh; test "$(rrpk_package_family)" = brew'
+          bash -c '. packaging/build-config.sh; rrpk_config_defaults; test "$RRPK_CFG_SERVER_HAMLIB" = 0; test "$RRPK_CFG_SERVER_GPIO" = 0; test "$RRPK_CFG_ALSA" = 0'
+          bash packaging/install-deps-brew.sh --list | grep -q glib
+      - name: Generate and parse local client/server formulas
+        run: |
+          set -eu
+          work="$RUNNER_TEMP/rrpk-brew-smoke"
+          for target in client server; do
+            case "$target" in client) repo=rustyrig-client; binary=rrclient ;; server) repo=rustyrig-rrserver; binary=rrserver ;; esac
+            mkdir -p "$work/src/$repo/bin"
+            printf '#!/bin/sh\nexit 0\n' > "$work/src/$repo/bin/$binary"
+            chmod +x "$work/src/$repo/bin/$binary"
+            git -C "$work/src/$repo" init
+            git -C "$work/src/$repo" -c user.name=CI -c user.email=ci@example.invalid commit --allow-empty -m test
+          done
+          mkdir -p "$work/prefix/lib" "$work/prefix/libexec/rustyrig"
+          touch "$work/prefix/lib/librustyaxe.1.dylib"
+          printf '#!/bin/sh\nexit 0\n' > "$work/prefix/libexec/rustyrig/fwdsp"
+          chmod +x "$work/prefix/libexec/rustyrig/fwdsp"
+          RRPK_MACOS_WORK="$work" bash scripts/macos/formula-local.sh both
+          ruby -c "$work/homebrew/rustyrig-client.rb"
+          ruby -c "$work/homebrew/rustyrig-server.rb"
+          grep -q 'DYLD_LIBRARY_PATH=' "$work/homebrew/rustyrig-client.rb"

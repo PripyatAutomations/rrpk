@@ -167,6 +167,29 @@ setup_install_dependencies() {
     echo "Build dependencies installed."
     setup_next_steps
 }
+setup_install_brew_dependencies() {
+    local plan
+    plan=$(mktemp "${TMPDIR:-/tmp}/rrpk-brew-deps.XXXXXXXX") || return 1
+    if ! bash packaging/install-deps-brew.sh --list-missing >"$plan"; then
+        rm -f "$plan"
+        echo "Cannot calculate Homebrew dependencies. Check your saved platform selections." >&2
+        return 2
+    fi
+    if [[ ! -s $plan ]]; then
+        rm -f "$plan"
+        echo "All selected Homebrew SDKs are installed; no sudo required."
+        setup_next_steps
+        return 0
+    fi
+    echo "Homebrew would install these selected build dependencies:"
+    sed 's/^/  /' "$plan"
+    rm -f "$plan"
+    echo "Install later using ./install-deps.sh (no sudo)."
+    if setup_question "Install selected dependencies with Homebrew now?"; then
+        bash packaging/install-deps-brew.sh || return $?
+    fi
+    setup_next_steps
+}
 case "${1:-}" in
     --before)
         # Use previous settings. Fetch never updates an existing checkout.
@@ -185,6 +208,7 @@ case "${1:-}" in
         fi
         family=$(rrpk_package_family) || exit 1
         case "$family" in
+            brew) setup_install_brew_dependencies ;;
             deb) setup_install_dependencies ;;
             *)
                 echo "Automatic dependency preview currently supports Debian/Devuan/Ubuntu."
