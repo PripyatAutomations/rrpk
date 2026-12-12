@@ -33,7 +33,8 @@ RustyRig rrpk maintainer toolkit
   ./toolkit cleanup [same options]         Clean packages and source objects
   ./toolkit distclean [same options]       Same, force a full rebuild next time
   ./toolkit chroot                         Create/update clean Debian chroot
-  ./toolkit deps-list [scope options]     Preview only required Debian build SDKs
+  ./toolkit deps-list [scope options]     Preview required build SDKs
+  ./toolkit install-deps [scope options]  Install selected build SDKs
   ./toolkit test-deps                      Install optional test dependencies
   ./toolkit dev-deps                       Install developer tooling
   ./toolkit fetch [same options]           Fetch source checkouts
@@ -60,8 +61,8 @@ RustyRig rrpk maintainer toolkit
   ./toolkit countlines|codeql|rtl-sdr|debug
   ./toolkit help
 
-User installation commands are ./install-deps.sh, ./reinstall.sh and
-./uninstall.sh. Build concurrency defaults to -j4, override with -jN.
+Use ./toolkit install-deps, ./toolkit reinstall and ./toolkit uninstall.
+Build concurrency defaults to -j4, override with -jN.
 Use -l to disable GNU Make load throttling, or -lN to set a limit.
 EOF
 }
@@ -94,6 +95,7 @@ case "$action" in
       rrpk_toolkit_require_menuconfig || exit $? ;;
 esac
 case "$action" in
+   install-deps) exec bash "$root/scripts/install-deps.sh" "$@" ;;
    reinstall) rrpk_package_dispatch reinstall "$@" ;;
    install) rrpk_package_dispatch install "$@" ;;
    help|-h|--help) usage ;;
