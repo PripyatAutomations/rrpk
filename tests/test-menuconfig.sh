@@ -53,6 +53,17 @@ mapfile -t sources < <(rrpk_selected_sources)
 [[ " ${sources[*]} " != *' rustyrig-modems-gpl3 '* ]]
 [[ " $(rrpk_module_build_profiles rustyrig-client) " == *' pkg.rustyrig.no-gtk '* ]]
 [[ " $(rrpk_module_build_profiles rustyrig-client) " == *' pkg.rustyrig.no-rtlsdr '* ]]
+# RTL-SDR hardware SDK follows the optional bridge subprocess, not core.
+RRPK_CFG_BRIDGE=1
+RRPK_CFG_SERVER_RTLSDR=0
+[[ " $(rrpk_module_build_profiles rustyrig-rrbridge) " == *' pkg.rustyrig.no-rtlsdr '* ]]
+RRPK_CFG_SERVER_RTLSDR=1
+[[ " $(rrpk_module_build_profiles rustyrig-rrbridge) " != *' pkg.rustyrig.no-rtlsdr '* ]]
+RRPK_CFG_SERVER_UDEV=0
+[[ " $(rrpk_module_build_profiles rustyrig-rrserver) " == *' pkg.rustyrig.no-udev '* ]]
+RRPK_CFG_SERVER_UDEV=1
+[[ " $(rrpk_module_build_profiles rustyrig-rrserver) " != *' pkg.rustyrig.no-udev '* ]]
+RRPK_CFG_BRIDGE=0
 # Command-line build scopes win over a saved target selection.
 rrpk_scope_parse --with-server
 [[ $RRPK_SCOPE == server ]]
