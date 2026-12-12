@@ -6,12 +6,14 @@ rrpk_package_family() {
    local id='' like='' word
    if [[ -n $requested ]]; then
       case "$requested" in
+         brew|macos|darwin|homebrew) echo brew; return ;;
          deb|debian|apt) echo deb; return ;;
          arch|pacman) echo arch; return ;;
          rpm|dnf|fedora) echo rpm; return ;;
          *) echo "Unknown RRPK_PACKAGE_FAMILY=$requested" >&2; return 2 ;;
       esac
    fi
+   if [[ $(uname -s) == Darwin ]]; then echo brew; return; fi
    if [[ -r $release ]]; then
       # os-release is system-supplied data, not a script we should source.
       id=$(sed -n -E 's/^ID="?([^" ]+)"?$/\1/p' "$release" | head -n1)
@@ -24,7 +26,7 @@ rrpk_package_family() {
          fedora|rhel|centos|rocky|almalinux|ol) echo rpm; return ;;
       esac
    done
-   echo "Unsupported distribution: ID=$id ID_LIKE=$like (set RRPK_PACKAGE_FAMILY=deb|arch|rpm)" >&2
+   echo "Unsupported distribution: ID=$id ID_LIKE=$like (set RRPK_PACKAGE_FAMILY=brew|deb|arch|rpm)" >&2
    return 1
 }
 rrpk_package_dispatch() {
@@ -36,6 +38,7 @@ rrpk_package_dispatch() {
    # manager is installed. In particular openSUSE uses zypper, not DNF.
    local manager
    case "$family" in
+      brew) manager=brew ;;
       deb) manager=apt-get ;;
       arch) manager=pacman ;;
       rpm) manager=dnf ;;
