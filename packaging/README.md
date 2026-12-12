@@ -3,12 +3,12 @@
 Run the portable frontends from the **rrpk repository root**:
 
 ```sh
-./install-deps.sh --with-server --headless-audio
-./reinstall.sh --with-server -j4
-./uninstall.sh --with-client
+./toolkit install-deps --with-server --headless-audio
+./toolkit reinstall --with-server -j4
+./toolkit uninstall --with-client
 ```
 
-`install-deps.sh`, `reinstall.sh` and `uninstall.sh` determine the
+`./toolkit install-deps`, `./toolkit reinstall` and `./toolkit uninstall` determine the
 package family from `/etc/os-release`, verify the matching package-manager
 executable exists, then dispatch to the scripts in this directory.
 Supported package managers: APT (Debian, Devuan, Ubuntu derivatives), pacman
