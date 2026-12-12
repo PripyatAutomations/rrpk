@@ -13,7 +13,7 @@ permissions:
 jobs:
   spec:
     runs-on: ubuntu-24.04
-    container: fedora:43
+    container: fedora:45
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
@@ -22,8 +22,10 @@ jobs:
       - name: Validate split-package spec and shell syntax
         run: |
           set -euo pipefail
-          bash -n packaging/build-rpms.sh packaging/install-deps-rpm.sh \
-            packaging/install-rpm.sh packaging/reinstall-rpm.sh packaging/uninstall-rpm.sh
+          for shfile in packaging/build-rpms.sh packaging/install-deps-rpm.sh \
+               packaging/install-rpm.sh packaging/reinstall-rpm.sh packaging/uninstall-rpm.sh; do
+            bash -n "$shfile"
+          done
           rpmspec --parse packaging/rpm/rustyrig.spec > /tmp/rustyrig.spec.expanded
           for name in rustyrig-common rustyrig-client rustyrig-client-gtk \
                       rustyrig-server rustyrig-fwdsp librustyaxe1 \
