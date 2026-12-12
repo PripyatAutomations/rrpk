@@ -1,28 +1,33 @@
 # CI layout
 
-- **Toolkit checks**: shell and packaging regression tests, source collections,
-  rollback, scheduler, audit fixture and current package staging cleanup.
-  Runs on relevant master pushes, pull requests and manual dispatch.
-- **Coordinated Debian bundles**: daily Debian stable full build, tests and
-  immutable tag/release publishing. Also runs on relevant packaging changes.
-- **Debian testing and unstable packages**: weekly and manual compatibility
-  builds; artifacts kept for seven days. Not a release publication gate.
-- **Shared runtime integration**: manual full SDK/consumer linkage and graph
-  audit on current component defaults. No historical feature-branch pins.
+Normal PRs and packaging edits run lightweight rrpk shell, source-ref,
+menuconfig, staging and spec validation checks. They do **not** rebuild full
+DEB/RPM/Win64/macOS packages. The RPM linter parses the Fedora spec without
+compiling or running rpmbuild.
 
-The former nightly workflow duplicated coordinated publication; remove it
-rather than dispatching a second daily or committing untested candidates to
-master. The small packaging workflows were combined without deleting their
-test scripts. Old monorepo and experimental-branch staging targets are no
-longer part of regular CI. Published tags and existing run history remain
-intact.
+**Coordinated release:** use GitHub Actions > *Release all platforms
+(DEB, RPM, Win64, macOS)* and supply an existing immutable rrpk release tag.
+Publishing an rrpk release also starts this workflow. It verifies the pinned
+`collections/release-vX.Y.Z.refs` (or daily `.refs`) manifest and runs four
+independent build jobs from the same rrpk commit and source SHAs:
 
-A successfully compiled and installed collection is bundled before the full
-component regression suite. If tests fail, its build-tested bundle can be
-retrieved from the run's artifacts for diagnosis, but it is **not** a daily
-release. Only a successful entire build job (including component tests and
-source-revision verification) can create the immutable release tag.
+- Debian 13 (trixie) amd64 .deb bundle
+- Fedora 45 x86_64 split .rpm packages
+- Windows UCRT64 native client and NSIS installer (unsigned)
+- macOS native client/server and local Homebrew formulas (unsigned)
 
-The candidate tar.gz and SHA256 are two direct single-file workflow artifacts
-(`archive: false`); no ZIP wrapper is needed. The publish job retrieves both
-and checks the digest before attaching the same files to the release.
+The previously daily Debian and weekly testing/unstable package builds no longer
+run on schedules. The Windows installer job no longer runs automatically when
+Windows scripts change. Debian compatibility and shared-runtime integration
+remain explicitly dispatchable. The macOS toolkit's Homebrew formula syntax
+smoke test and RPM spec parser stay cheap and run on relevant PRs.
+
+For already published releases created by the Debian release workflow, avoid
+rebuilding the same Debian assets merely because the GitHub release event fired;
+the separate release matrix should verify the attached DEB asset.
+
+Release artifacts are unsigned and must pass platform testing before being
+treated as production-ready. Release CI never silently selects moving
+component HEADs: all source repositories are checked out from the pinned
+collection manifest. Incomplete builds remain visible as independent job
+failures; they are not mislabeled as successful release binaries.

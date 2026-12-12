@@ -1,0 +1,232 @@
+name: Release all platforms (DEB, RPM, Win64, macOS)
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Existing immutable rrpk release tag (vX.Y.Z or YYYYMMDD.NN-daily)'
+        required: true
+        type: string
+  release:
+    types: [published]
+permissions:
+  contents: read
+concurrency:
+  group: rustyrig-release-${{ github.event.release.tag_name || inputs.release_tag }}
+  cancel-in-progress: false
+
+jobs:
+  pinned-sources:
+    runs-on: ubuntu-24.04
+    outputs:
+      release_tag: ${{ steps.pin.outputs.release_tag }}
+      collection: ${{ steps.pin.outputs.collection }}
+      rrpk_commit: ${{ steps.pin.outputs.rrpk_commit }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.release_tag }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate immutable release source collection
+        id: pin
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          if [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            collection="release-$TAG"
+          elif [[ "$TAG" =~ ^[0-9]{8}\.[0-9]{2}-daily$ ]]; then
+            collection="$TAG"
+          else
+            echo "Release requires a pinned semantic or daily tag: $TAG" >&2
+            exit 2
+          fi
+          [[ -f "collections/$collection.refs" ]] || {
+            echo "Release source manifest missing: collections/$collection.refs" >&2
+            exit 2
+          }
+          sha=$(git rev-parse HEAD)
+          [[ "$(git rev-parse "$TAG^{commit}")" == "$sha" ]] || exit 1
+          echo "release_tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "collection=$collection" >> "$GITHUB_OUTPUT"
+          echo "rrpk_commit=$sha" >> "$GITHUB_OUTPUT"
+          echo "Pinned release $TAG to rrpk $sha, collection $collection"
+
+  # The Debian-first publication flow already built and attached its bundle.
+  # Do not build that same bundle again on the 'release published' event.
+  debian-published:
+    if: github.event_name == 'release'
+    needs: pinned-sources
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Verify already published immutable Debian package assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.pinned-sources.outputs.release_tag }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          assets=$(gh release view "$TAG" --repo "$REPO" --json assets --jq '.assets[].name')
+          grep -Fxq "rustyrig-$TAG-trixie-amd64.tar.gz" <<<"$assets"
+          grep -Fxq "rustyrig-$TAG-trixie-amd64.tar.gz.sha256" <<<"$assets"
+
+  debian:
+    if: github.event_name == 'workflow_dispatch'
+    needs: pinned-sources
+    uses: ./.github/workflows/release-debs.yml
+    with:
+      collection: ${{ needs.pinned-sources.outputs.collection }}
+      release_tag: ${{ needs.pinned-sources.outputs.release_tag }}
+      rrpk_commit: ${{ needs.pinned-sources.outputs.rrpk_commit }}
+      publish_release: false
+
+  fedora-rpm:
+    needs: pinned-sources
+    uses: ./.github/workflows/release-rpms.yml
+    with:
+      collection: ${{ needs.pinned-sources.outputs.collection }}
+      release_tag: ${{ needs.pinned-sources.outputs.release_tag }}
+      rrpk_commit: ${{ needs.pinned-sources.outputs.rrpk_commit }}
+
+  windows-x64:
+    needs: pinned-sources
+    uses: ./.github/workflows/windows-client.yml
+    with:
+      collection: ${{ needs.pinned-sources.outputs.collection }}
+      rrpk_commit: ${{ needs.pinned-sources.outputs.rrpk_commit }}
+
+  macos:
+    needs: pinned-sources
+    uses: ./.github/workflows/macos-release.yml
+    with:
+      collection: ${{ needs.pinned-sources.outputs.collection }}
+      release_tag: ${{ needs.pinned-sources.outputs.release_tag }}
+      rrpk_commit: ${{ needs.pinned-sources.outputs.rrpk_commit }}
+
+  release-report:
+    if: always()
+    needs: [pinned-sources, debian, debian-published, fedora-rpm, windows-x64, macos]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Summarize release platforms
+        env:
+          PIN: ${{ needs.pinned-sources.result }}
+          DEB: ${{ needs.debian.result }}
+          DEB_PUBLISHED: ${{ needs.debian-published.result }}
+          RPM: ${{ needs.fedora-rpm.result }}
+          WIN: ${{ needs.windows-x64.result }}
+          MAC: ${{ needs.macos.result }}
+        run: |
+          {
+            echo '## Coordinated release jobs'
+            echo '| Platform | Result |'
+            echo '|---|---|'
+            echo "| Source pins | $PIN |"
+            echo "| Debian build | $DEB |"
+            echo "| Previously published Debian | $DEB_PUBLISHED |"
+            echo "| Fedora RPM | $RPM |"
+            echo "| Win64 NSIS | $WIN |"
+            echo "| macOS Homebrew | $MAC |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          [[ "$PIN" == success && "$RPM" == success && "$WIN" == success && "$MAC" == success ]]
+          [[ "$DEB" == success || "$DEB_PUBLISHED" == success ]]
+
+  publish-platform-assets:
+    # Never attach a partial or failed build to an immutable release.
+    if: >-
+      ${{ always() && needs.pinned-sources.result == 'success' &&
+          needs.fedora-rpm.result == 'success' &&
+          needs.windows-x64.result == 'success' &&
+          needs.macos.result == 'success' &&
+          (needs.debian.result == 'success' || needs.debian-published.result == 'success') }}
+    needs: [pinned-sources, debian, debian-published, fedora-rpm, windows-x64, macos]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.pinned-sources.outputs.rrpk_commit }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: rustyrig-fedora45-x86_64-rpms
+          path: staging/rpm
+      - uses: actions/download-artifact@v8
+        with:
+          name: rustyrig-win64-unsigned
+          path: staging/windows
+      - uses: actions/download-artifact@v8
+        with:
+          name: rustyrig-macos-homebrew-unsigned
+          path: staging/macos
+      - if: github.event_name == 'workflow_dispatch'
+        uses: actions/download-artifact@v8
+        with:
+          name: rustyrig-${{ needs.pinned-sources.outputs.release_tag }}-trixie-amd64.tar.gz
+          path: staging/debian
+      - if: github.event_name == 'workflow_dispatch'
+        uses: actions/download-artifact@v8
+        with:
+          name: rustyrig-${{ needs.pinned-sources.outputs.release_tag }}-trixie-amd64.tar.gz.sha256
+          path: staging/debian
+      - name: Verify and prepare raw release assets
+        env:
+          TAG: ${{ needs.pinned-sources.outputs.release_tag }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir -p release
+          (cd staging/rpm && sha256sum -c SHA256SUMS)
+          cp staging/rpm/*.rpm release/
+          cp staging/rpm/SHA256SUMS release/fedora45-SHA256SUMS
+          # Artifacts API wraps the transfer internally; GitHub Releases
+          # must publish the raw NSIS executable as one direct download.
+          mapfile -t win_installers < <(find staging/windows -type f -name 'rustyrig-client-win64-unsigned.exe')
+          [[ ${#win_installers[@]} == 1 && -s "${win_installers[0]}" ]] || {
+            echo "Expected exactly one Win64 NSIS installer, not a nested archive" >&2
+            exit 1
+          }
+          cp "${win_installers[0]}" release/rustyrig-client-win64-unsigned.exe
+          file release/rustyrig-client-win64-unsigned.exe
+          # Don't wrap raw EXEs/RPMs in another ZIP or tar for publication.
+          for archive in staging/macos/*.tar.gz; do
+            [[ -s "$archive" ]] || exit 1
+            cp "$archive" release/
+          done
+          for formula in staging/macos/*.rb; do
+            archive=$(sed -nE 's|^[[:space:]]*url "file://.*/([^/"]+\.tar\.gz)"|\1|p' "$formula" | head -n1)
+            [[ -n "$archive" && -s "release/$archive" ]] || {
+              echo "No matching Homebrew tarball for $formula" >&2; exit 1;
+            }
+            sed -E "s|url \"file://[^\"]+\"|url \"https://github.com/$REPO/releases/download/$TAG/$archive\"|" "$formula" > "release/$(basename "$formula")"
+            grep -Fq "releases/download/$TAG/$archive" "release/$(basename "$formula")"
+          done
+          if [[ -d staging/debian ]]; then
+            (cd staging/debian && sha256sum -c ./*.sha256)
+            cp staging/debian/*.tar.gz staging/debian/*.sha256 release/
+          fi
+          (cd release && sha256sum -- * > SHA256SUMS)
+      - name: Upload checked artifacts without overwriting existing assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.pinned-sources.outputs.release_tag }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" --repo "$REPO" >/dev/null
+          existing=$(gh release view "$TAG" --repo "$REPO" --json assets --jq '.assets[].name')
+          for file in release/*; do
+            name=${file##*/}
+            if grep -Fxq "$name" <<<"$existing"; then
+              mkdir -p downloaded
+              gh release download "$TAG" --repo "$REPO" --pattern "$name" --dir downloaded
+              if cmp -s "$file" "downloaded/$name"; then
+                echo "Already uploaded and identical: $name"
+                continue
+              fi
+              echo "Refusing to overwrite different release asset: $name" >&2
+              exit 1
+            fi
+            gh release upload "$TAG" "$file" --repo "$REPO"
+          done

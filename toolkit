@@ -53,7 +53,8 @@ RustyRig rrpk maintainer toolkit
   ./toolkit daily [--dry-run] [--no-build]
   ./toolkit release [--patch|--minor|--major] [--dry-run] [--no-build]
       Publish a coordinated daily snapshot or release and request Debian bundles
-  ./toolkit bundle NAME       Archive the verified local Debian package set
+  ./toolkit bundle NAME       Archive verified local packages (DEB or RPM)
+  ./toolkit release-all       Publish/dispatch all-platform release builds (GitHub UI)
   ./toolkit bump [--patch|--minor|--major] [--dry-run] [--no-release]
       Version-only commits and GitHub releases for source repositories
   ./toolkit push [--dry-run] [--message 'text']
@@ -116,13 +117,18 @@ case "$action" in
       case "$family" in
          brew) exec bash "$root/packaging/install-deps-brew.sh" --list-missing "$@" ;;
          deb) exec bash "$root/packaging/install-deps-deb.sh" --list "$@" ;;
+         rpm) exec bash "$root/packaging/install-deps-rpm.sh" --list "$@" ;;
          *) echo "Dependency preview not implemented for $family" >&2; exit 2 ;;
       esac ;;
+   release-all)
+      echo "Run the 'Release all platforms' GitHub Actions workflow with an existing pinned release tag."
+      echo "https://github.com/PripyatAutomations/rrpk/actions/workflows/release-all-platforms.yml" ;;
    build)
       family=$(rrpk_package_family)
       case "$family" in
          brew) exec bash "$root/scripts/macos/toolkit-build.sh" "$@" ;;
          deb) exec bash "$root/packaging/build-debs.sh" "$@" ;;
+         rpm) exec bash "$root/packaging/build-rpms.sh" "$@" ;;
          *) echo "Package build is not implemented for $family" >&2; exit 1 ;;
       esac ;;
    clean-build)

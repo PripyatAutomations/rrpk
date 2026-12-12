@@ -1,0 +1,56 @@
+name: Fedora RPM release packages
+on:
+  workflow_call:
+    inputs:
+      collection: {required: true, type: string}
+      release_tag: {required: true, type: string}
+      rrpk_commit: {required: true, type: string}
+  workflow_dispatch:
+    inputs:
+      collection: {required: true, type: string}
+      release_tag: {required: true, type: string}
+      rrpk_commit: {required: true, type: string}
+permissions:
+  contents: read
+jobs:
+  fedora-rpm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    container:
+      image: fedora:45
+    steps:
+      - name: Install Fedora build tools
+        run: |
+          dnf install -y --setopt=install_weak_deps=False \
+            git ca-certificates gcc gcc-c++ make bash coreutils findutils tar gzip \
+            rpm-build rpmdevtools rpm-libs pkgconf-pkg-config \
+            glib2-devel openssl-devel wslay-devel libargon2-devel \
+            sqlite-devel gtk3-devel alsa-lib-devel pulseaudio-libs-devel \
+            python3 perl libuuid-devel gstreamer1-devel \
+            gstreamer1-plugins-base-devel ncurses-devel \
+            libcurl-devel flac-devel libogg-devel libvorbis-devel \
+            opus-devel libbsd-devel
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.rrpk_commit || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Build split RPM packages from pinned release sources
+        env:
+          RRPK_RELEASE_COLLECTION: ${{ inputs.collection }}
+          RRPK_RELEASE_TAG: ${{ inputs.release_tag }}
+          RRPK_BUILD_JOBS: '3'
+        run: bash packaging/build-rpms.sh
+      - name: Verify RPM metadata and produce manifest
+        run: |
+          set -euo pipefail
+          find dist/rpm -maxdepth 1 -name '*.rpm' -print -exec rpm -qpi {} \;
+          test -s dist/rpm/SHA256SUMS
+          (cd dist/rpm && sha256sum -c SHA256SUMS)
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: rustyrig-fedora45-x86_64-rpms
+          path: dist/rpm/
+          retention-days: 14
+          if-no-files-found: warn
