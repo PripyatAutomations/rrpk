@@ -176,9 +176,9 @@ echo "Build configuration saved: $(rrpk_config_path)"
 echo "Review selections with: ./toolkit config-show"
 if [[ ${RRPK_MENUCONFIG_SKIP_SETUP:-0} == 1 ]]; then
     if [[ $(uname -s) == Darwin ]]; then
-        echo "Next: ./toolkit deps-list && ./install-deps.sh && ./toolkit build"
+        echo "Next: ./toolkit deps-list && ./toolkit install-deps && ./toolkit build"
     else
-        echo "Next: ./toolkit deps-list && sudo ./install-deps.sh && ./toolkit build"
+        echo "Next: ./toolkit deps-list && sudo ./toolkit install-deps && ./toolkit build"
     fi
 else
     bash packaging/menuconfig-setup.sh --after
