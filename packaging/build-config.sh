@@ -160,7 +160,8 @@ rrpk_config_profiles() {
             # Both applications use the same private rrsdr subprocess.
             # Omit its hardware SDK/package unless at least one selected
             # frontend requests local RTL-SDR support.
-            if ((!RRPK_CFG_SERVER_RTLSDR && !RRPK_CFG_CLIENT_RTLSDR)); then
+            if (((!RRPK_CFG_SERVER || !RRPK_CFG_SERVER_RTLSDR) &&
+                 (!RRPK_CFG_CLIENT || !RRPK_CFG_CLIENT_RTLSDR))); then
                 result+=(pkg.rustyrig.no-rtlsdr)
             fi
             ;;
