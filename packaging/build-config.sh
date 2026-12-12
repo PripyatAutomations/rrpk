@@ -14,6 +14,7 @@ rrpk_config_defaults() {
     RRPK_CFG_CALLSIGN=1
     RRPK_CFG_SERVER_HAMLIB=1
     RRPK_CFG_SERVER_GPSD=1
+    RRPK_CFG_SERVER_UDEV=1
     RRPK_CFG_SERVER_GPIO=0
     RRPK_CFG_SERVER_RTLSDR=1
     RRPK_CFG_CLIENT_GTK=1
@@ -21,7 +22,7 @@ rrpk_config_defaults() {
 }
 rrpk_config_keys() {
     printf '%s\n' SERVER CLIENT ESP32 PULSE ALSA FWDSP BRIDGE MODEMS MODEMS_GPL3 CALLSIGN \
-        SERVER_HAMLIB SERVER_GPSD SERVER_GPIO SERVER_RTLSDR CLIENT_GTK CLIENT_RTLSDR
+        SERVER_HAMLIB SERVER_GPSD SERVER_UDEV SERVER_GPIO SERVER_RTLSDR CLIENT_GTK CLIENT_RTLSDR
 }
 rrpk_config_path() {
     if [[ -n ${RRPK_CONFIG_FILE:-} ]]; then
@@ -47,7 +48,7 @@ rrpk_config_load() {
         case "$key" in
             RRPK_CFG_SERVER|RRPK_CFG_CLIENT|RRPK_CFG_ESP32|RRPK_CFG_PULSE|RRPK_CFG_ALSA|\
             RRPK_CFG_FWDSP|RRPK_CFG_BRIDGE|RRPK_CFG_MODEMS|RRPK_CFG_MODEMS_GPL3|RRPK_CFG_CALLSIGN|\
-            RRPK_CFG_SERVER_HAMLIB|RRPK_CFG_SERVER_GPSD|RRPK_CFG_SERVER_GPIO|\
+            RRPK_CFG_SERVER_HAMLIB|RRPK_CFG_SERVER_GPSD|RRPK_CFG_SERVER_UDEV|RRPK_CFG_SERVER_GPIO|\
             RRPK_CFG_SERVER_RTLSDR|RRPK_CFG_CLIENT_GTK|RRPK_CFG_CLIENT_RTLSDR) ;;
             *) echo "Unknown build setting $key in $file" >&2; return 2 ;;
         esac
@@ -146,6 +147,7 @@ rrpk_config_profiles() {
             if ((RRPK_CFG_SERVER_HAMLIB)); then result+=(pkg.rustyrig.hamlib)
             else result+=(pkg.rustyrig.no-hamlib); fi
             ((RRPK_CFG_SERVER_GPSD)) || result+=(pkg.rustyrig.no-gpsd)
+            ((RRPK_CFG_SERVER_UDEV)) || result+=(pkg.rustyrig.no-udev)
             if ((RRPK_CFG_SERVER_GPIO)); then result+=(pkg.rustyrig.gpio)
             else result+=(pkg.rustyrig.no-gpio); fi
             ((RRPK_CFG_SERVER_RTLSDR)) || result+=(pkg.rustyrig.no-rtlsdr)
@@ -153,6 +155,14 @@ rrpk_config_profiles() {
         rustyrig-client)
             ((RRPK_CFG_CLIENT_GTK)) || result+=(pkg.rustyrig.no-gtk)
             ((RRPK_CFG_CLIENT_RTLSDR)) || result+=(pkg.rustyrig.no-rtlsdr)
+            ;;
+        rustyrig-rrbridge)
+            # Both applications use the same private rrsdr subprocess.
+            # Omit its hardware SDK/package unless at least one selected
+            # frontend requests local RTL-SDR support.
+            if ((!RRPK_CFG_SERVER_RTLSDR && !RRPK_CFG_CLIENT_RTLSDR)); then
+                result+=(pkg.rustyrig.no-rtlsdr)
+            fi
             ;;
     esac
     printf '%s\n' "${result[*]}"
