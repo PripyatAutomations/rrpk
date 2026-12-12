@@ -9,8 +9,11 @@ cd "$root"
 }
 command -v rpmbuild >/dev/null || { echo 'Install rpm-build first.' >&2; exit 2; }
 command -v pkg-config >/dev/null || { echo 'Install pkgconf-pkg-config first.' >&2; exit 2; }
-collection=${RRPK_RELEASE_COLLECTION:?Pinned collection required}
-tag=${RRPK_RELEASE_TAG:?Pinned release tag required}
+collection=${RRPK_RELEASE_COLLECTION:-local}
+tag=${RRPK_RELEASE_TAG:-v0.1.0}
+for arg in "$@"; do
+  case "$arg" in --all|--with-server|--with-client|-j*|-l*) ;; *) echo "Unsupported RPM build argument: $arg" >&2; exit 2 ;; esac
+done
 [[ $collection =~ ^[a-zA-Z0-9._-]+$ ]] || exit 2
 if [[ $tag =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
   version=${BASH_REMATCH[1]}
@@ -27,7 +30,13 @@ top="$work/rpmbuild"
 libdir=/usr/lib64
 mkdir -p "$top"/{BUILD,RPMS,SOURCES,SPECS,SRPMS} "$stage"
 for module in librustyaxe librrprotocol librustyrig rustyrig-rrserver rustyrig-client; do
-  bash scripts/ci-pin-source.sh "$module"
+  if [[ "$collection" == local ]]; then
+    if [[ ! -d src/$module/.git ]]; then
+      git clone --depth 1 "https://github.com/PripyatAutomations/$module.git" "src/$module"
+    fi
+  else
+    bash scripts/ci-pin-source.sh "$module"
+  fi
 done
 # Build against the staged headers and libraries, with no host installation.
 export PKG_CONFIG_PATH="$stage$libdir/pkgconfig:/usr/lib64/pkgconfig:/usr/share/pkgconfig"
@@ -38,7 +47,7 @@ common=(PREFIX=/usr LIBDIR="$libdir" INCLUDEDIR=/usr/include DESTDIR="$stage")
 echo '=== Stage RPM shared runtimes ==='
 make -C src/librustyaxe -j"$jobs" all \
   PREFIX=/usr LIBDIR="$libdir" INCLUDEDIR=/usr/include \
-  WITH_UI=true WITH_GTK=true WITH_CURSES=true WITH_ALSA=true WITH_PULSE=true
+  WITH_UI=true WITH_GTK=true WITH_CURSES=true WITH_ALSA=true WITH_PULSE=true WITH_HTTP_CURL=true
 make -C src/librustyaxe install "${common[@]}" \
   WITH_UI=true WITH_GTK=true WITH_CURSES=true WITH_ALSA=true WITH_PULSE=true
 make -C src/librrprotocol -j"$jobs" all PREFIX=/usr LIBDIR="$libdir"
@@ -55,9 +64,15 @@ make -C src/rustyrig-client install-bin install-modules install-assets install-s
   "${common[@]}" USE_RTLSDR=false
 # The client source install target includes Debian-only polkit assets and
 # mutable configs. Keep RPM buildroot strictly to owned runtime paths.
-rm -rf "$stage/etc" "$stage/var" "$stage/usr/share/polkit-1" "$stage/usr/share/rustyrig/scripts"
+rm -rf "$stage/etc" "$stage/usr/share/polkit-1"
 mkdir -p "$stage/usr/share/doc/rustyrig"
-cp "collections/$collection.refs" "$stage/usr/share/doc/rustyrig/SOURCE-REFS"
+if [[ "$collection" == local ]]; then
+  for module in librustyaxe librrprotocol librustyrig rustyrig-rrserver rustyrig-client; do
+    printf '%s commit %s\n' "$module" "$(git -C "src/$module" rev-parse HEAD)"
+  done > "$stage/usr/share/doc/rustyrig/SOURCE-REFS"
+else
+  cp "collections/$collection.refs" "$stage/usr/share/doc/rustyrig/SOURCE-REFS"
+fi
 # Ensure staging really contains native executable/runtime components.
 for f in "$stage/usr/bin/rrclient" "$stage/usr/bin/rrserver" \
          "$stage/usr/libexec/rustyrig/fwdsp"; do
