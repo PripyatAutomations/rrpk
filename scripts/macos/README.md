@@ -12,7 +12,7 @@ Install Xcode command-line tools and Homebrew first; then use:
 ```sh
 ./toolkit menuconfig
 ./toolkit deps-list
-./install-deps.sh        # brew install, no sudo
+./toolkit install-deps        # brew install, no sudo
 ./toolkit build -j4
 ./toolkit install
 ./toolkit reinstall
