@@ -1,11 +1,10 @@
 name: Windows client UCRT64 (experimental)
 on:
+  workflow_call:
+    inputs:
+      collection: {required: true, type: string}
+      rrpk_commit: {required: true, type: string}
   workflow_dispatch:
-  push:
-    branches: [master]
-    paths:
-      - '.github/workflows/windows-client.yml'
-      - 'packaging/windows/**'
 permissions:
   contents: read
 concurrency:
@@ -23,6 +22,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+          ref: ${{ inputs.rrpk_commit || github.sha }}
       - uses: msys2/setup-msys2@v2
         with:
           msystem: UCRT64
@@ -31,14 +31,21 @@ jobs:
             git make base-devel autoconf automake libtool mingw-w64-ucrt-x86_64-toolchain
             mingw-w64-ucrt-x86_64-pkgconf
       - name: Install client SDK prerequisites
+        env:
+          RRPK_RELEASE_COLLECTION: ${{ inputs.collection }}
         run: |
           git clone --depth 1 https://github.com/PripyatAutomations/rustyrig-client.git src/rustyrig-client
+          if [[ -n "${RRPK_RELEASE_COLLECTION:-}" ]]; then
+            bash scripts/ci-pin-source.sh rustyrig-client
+          fi
           echo "Building rustyrig-client commit $(git -C src/rustyrig-client rev-parse --short HEAD)"
           git -C src/rustyrig-client log -1 --format="Client commit: %h %s"
           git -C src/rustyrig-client show -s --format="Client revision: %H" HEAD
           echo "Checking native WASAPI and corrected GTK appearance config includes"
           bash src/rustyrig-client/rrclient/win32/install-deps.sh
       - name: Compile actual client and shared dependencies
+        env:
+          RRPK_RELEASE_COLLECTION: ${{ inputs.collection }}
         run: bash packaging/windows/build-client.sh
       - name: Install NSIS from Windows package manager
         shell: pwsh
@@ -104,7 +111,7 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: windows-ucrt64-portability
+          name: rustyrig-win64-unsigned
           path: |
             logs/windows/
             src/rustyrig-client/build/rustyrig-client-win64-unsigned.exe
