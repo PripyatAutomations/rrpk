@@ -1,9 +1,8 @@
 name: Debian testing and unstable packages
 
 on:
+  # Expensive compatibility builds are explicit, not weekly by default.
   workflow_dispatch:
-  schedule:
-    - cron: '17 6 * * 1'
 
 permissions:
   contents: read
