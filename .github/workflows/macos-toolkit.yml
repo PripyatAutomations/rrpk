@@ -32,7 +32,7 @@ jobs:
       - name: Check shell syntax and Linux host dispatch
         run: |
           set -eu
-          bash -n toolkit.sh packaging/{manager,build-config,menuconfig,menuconfig-setup,install-deps-brew,install-brew,reinstall-brew,uninstall-brew}.sh scripts/macos/{build-native,toolkit-build,formula-local}.sh
+          bash -n toolkit.sh scripts/install-deps.sh packaging/{manager,build-config,menuconfig,menuconfig-setup,install-deps-brew,install-brew,reinstall-brew,uninstall-brew}.sh scripts/macos/{build-native,toolkit-build,formula-local}.sh
           bash -c '. packaging/manager.sh; test "$(rrpk_package_family)" = deb'
           bash -c 'RRPK_PACKAGE_FAMILY=brew; . packaging/manager.sh; test "$(rrpk_package_family)" = brew'
   homebrew:

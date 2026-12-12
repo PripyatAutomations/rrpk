@@ -91,14 +91,14 @@ setup_dependency_cmd() {
     # Only the selected config location is passed through sudo.
     if [[ -n ${RRPK_CONFIG_FILE:-} ]]; then
         if ((EUID == 0)); then
-            printf 'env RRPK_CONFIG_FILE=%q ./install-deps.sh\n' "$RRPK_CONFIG_FILE"
+            printf 'env RRPK_CONFIG_FILE=%q ./toolkit install-deps\n' "$RRPK_CONFIG_FILE"
         else
-            printf 'sudo env RRPK_CONFIG_FILE=%q ./install-deps.sh\n' "$RRPK_CONFIG_FILE"
+            printf 'sudo env RRPK_CONFIG_FILE=%q ./toolkit install-deps\n' "$RRPK_CONFIG_FILE"
         fi
     elif ((EUID == 0)); then
-        echo './install-deps.sh'
+        echo './toolkit install-deps'
     else
-        echo 'sudo ./install-deps.sh'
+        echo 'sudo ./toolkit install-deps'
     fi
 }
 setup_install_dependencies() {
@@ -155,14 +155,14 @@ setup_install_dependencies() {
     echo "Installing selected build dependencies..."
     if [[ -n ${RRPK_CONFIG_FILE:-} ]]; then
         if ((EUID == 0)); then
-            env RRPK_CONFIG_FILE="$RRPK_CONFIG_FILE" ./install-deps.sh || return $?
+            env RRPK_CONFIG_FILE="$RRPK_CONFIG_FILE" ./toolkit install-deps || return $?
         else
-            sudo env RRPK_CONFIG_FILE="$RRPK_CONFIG_FILE" ./install-deps.sh || return $?
+            sudo env RRPK_CONFIG_FILE="$RRPK_CONFIG_FILE" ./toolkit install-deps || return $?
         fi
     elif ((EUID == 0)); then
-        ./install-deps.sh || return $?
+        ./toolkit install-deps || return $?
     else
-        sudo ./install-deps.sh || return $?
+        sudo ./toolkit install-deps || return $?
     fi
     echo "Build dependencies installed."
     setup_next_steps
@@ -184,7 +184,7 @@ setup_install_brew_dependencies() {
     echo "Homebrew would install these selected build dependencies:"
     sed 's/^/  /' "$plan"
     rm -f "$plan"
-    echo "Install later using ./install-deps.sh (no sudo)."
+    echo "Install later using ./toolkit install-deps (no sudo)."
     if setup_question "Install selected dependencies with Homebrew now?"; then
         bash packaging/install-deps-brew.sh || return $?
     fi
@@ -212,7 +212,7 @@ case "${1:-}" in
             deb) setup_install_dependencies ;;
             *)
                 echo "Automatic dependency preview currently supports Debian/Devuan/Ubuntu."
-                echo "Install build SDKs using: sudo ./install-deps.sh"
+                echo "Install build SDKs using: sudo ./toolkit install-deps"
                 setup_next_steps
                 ;;
         esac ;;
