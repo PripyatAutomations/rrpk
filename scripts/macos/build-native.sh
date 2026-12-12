@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
+# Experimental, unprivileged Darwin source build for client and/or server.
+set -euo pipefail
+
+if [[ $(uname -s) != Darwin ]]; then
+  echo 'This builder requires native macOS (Darwin).' >&2
+  exit 2
+fi
+mode=${1:-both}
+case "$mode" in client|server|both) ;; *) echo "Usage: $0 [client|server|both]" >&2; exit 2;; esac
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+work=${RRPK_MACOS_WORK:-"$root/build/macos"}
+src="$work/src"
+prefix="$work/prefix"
+mkdir -p "$src" "$prefix"
+brew_root=$(brew --prefix)
+export PATH="$brew_root/opt/make/libexec/gnubin:$brew_root/opt/coreutils/libexec/gnubin:$brew_root/bin:$PATH"
+export PKG_CONFIG_PATH="$prefix/lib/pkgconfig:$(brew --prefix openssl@3)/lib/pkgconfig:$brew_root/lib/pkgconfig:${PKG_CONFIG_PATH:-}"
+export CPPFLAGS="-I$(brew --prefix argon2)/include ${CPPFLAGS:-}"
+export LDFLAGS="-L$(brew --prefix argon2)/lib -L$prefix/lib -Wl,-rpath,$prefix/lib ${LDFLAGS:-}"
+export DYLD_LIBRARY_PATH="$prefix/lib:${DYLD_LIBRARY_PATH:-}"
+command -v gmake >/dev/null
+command -v ginstall >/dev/null
+command -v pkg-config >/dev/null
+# Fetch only missing repositories: never overwrite a user's checkout.
+repos=(librustyaxe librrprotocol librustyrig rustyrig-client rustyrig-rrserver)
+for repo in "${repos[@]}"; do
+  if [[ ! -d "$src/$repo/.git" ]]; then
+    git clone --depth 1 "https://github.com/PripyatAutomations/$repo.git" "$src/$repo"
+  fi
+done
+common=(PREFIX="$prefix" LIBDIR="$prefix/lib" INCLUDEDIR="$prefix/include" CC=clang)
+echo '=== Build shared RustyAxe, IRC, script and GTK3 renderer ==='
+gmake -C "$src/librustyaxe" -j2 all "${common[@]}" \
+  WITH_UI=true WITH_GTK=true WITH_CURSES=false WITH_PULSE=false WITH_ALSA=false WITH_HTTP_CURL=false
+gmake -C "$src/librustyaxe" install "${common[@]}" \
+  WITH_UI=true WITH_GTK=true WITH_CURSES=false WITH_PULSE=false WITH_ALSA=false WITH_HTTP_CURL=false
+echo '=== Build shared protocol ==='
+gmake -C "$src/librrprotocol" -j2 all "${common[@]}" WITH_RTP=false
+gmake -C "$src/librrprotocol" install "${common[@]}" WITH_RTP=false
+echo '=== Build shared graph and native fwdsp worker ==='
+gmake -C "$src/librustyrig" -j2 all "${common[@]}"
+gmake -C "$src/librustyrig" install "${common[@]}"
+if [[ "$mode" == client || "$mode" == both ]]; then
+  echo '=== Build macOS client ==='
+  gmake -C "$src/rustyrig-client" -j2 PROFILE=darwin world "${common[@]}" USE_RTLSDR=false
+fi
+if [[ "$mode" == server || "$mode" == both ]]; then
+  echo '=== Build macOS server ==='
+  gmake -C "$src/rustyrig-rrserver" -j2 PROFILE=darwin world "${common[@]}" \
+    WITH_HAMLIB=no USE_GPSD=false USE_GPIO=false USE_RTLSDR=false
+fi
+echo "Build completed. Staged dependencies: $prefix"
+echo "Source checkouts: $src"
