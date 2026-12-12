@@ -182,7 +182,7 @@ jobs:
           # and the verified per-package checksum manifest inside the archive.
           rpm_bundle="rustyrig-$TAG-fedora45-x86_64-rpms.tar.gz"
           (cd staging/rpm && tar -czf "../../release/$rpm_bundle" -- *.rpm SHA256SUMS)
-          tar -tzf "release/$rpm_bundle" | grep -Eq '\\.rpm$'
+          tar -tzf "release/$rpm_bundle" | grep -Eq '\.rpm$'
           tar -tzf "release/$rpm_bundle" | grep -Fxq SHA256SUMS
           # Artifacts API wraps the transfer internally; GitHub Releases
           # must publish the raw NSIS executable as one direct download.
@@ -205,7 +205,7 @@ jobs:
             [[ -s "$archive" ]] || exit 1
           done
           for formula in "${mac_formulas[@]}"; do
-            archive=$(sed -nE 's|^[[:space:]]*url "file://.*/([^/"]+\\.tar\\.gz)"|\\1|p' "$formula" | head -n1)
+            archive=$(sed -nE 's|^[[:space:]]*url "file://.*/([^/"]+\.tar\.gz)"|\1|p' "$formula" | head -n1)
             [[ -n "$archive" && -s "staging/macos/$archive" ]] || {
               echo "No matching Homebrew tarball for $formula" >&2; exit 1;
             }
