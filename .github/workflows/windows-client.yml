@@ -63,7 +63,7 @@ jobs:
           # A fresh Windows user profile must be able to initialize SQLite.
           test -s build/win64-stage/share/rustyrig/sql/sqlite.client.sql
           grep -q 'CREATE TABLE' build/win64-stage/share/rustyrig/sql/sqlite.client.sql
-          echo "PASS: bundled client SQLite schema for first-run database creation"
+          echo "PASS: bundled client SQLite schema for first-run database creation under LOCALAPPDATA"
           test -s build/win64-stage/share/ca-certificates/ca-bundle.crt
           grep -q 'BEGIN CERTIFICATE' build/win64-stage/share/ca-certificates/ca-bundle.crt
           echo "PASS: bundled HTTPS CA trust anchors and native SDR curl CA path"
