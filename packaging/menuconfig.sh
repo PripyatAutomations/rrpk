@@ -146,15 +146,16 @@ if ((RRPK_CFG_SERVER)); then
         "Server add-ons: unchecked modules do not need their development SDKs." \
         SERVER_HAMLIB "Hamlib CAT rig backend" "$(flag SERVER_HAMLIB)" \
         SERVER_GPSD "GPSD provider" "$(flag SERVER_GPSD)" \
+        SERVER_UDEV "USB/ALSA hotplug provider (optional libudev)" "$(flag SERVER_UDEV)" \
         SERVER_GPIO "GPIO v2 provider (requires libgpiod >= 2)" "$(flag SERVER_GPIO)" \
-        SERVER_RTLSDR "RTL-SDR receiver support" "$(flag SERVER_RTLSDR)" || exit $?
-    menu_apply "$(< "$menu_choices")" SERVER_HAMLIB SERVER_GPSD SERVER_GPIO SERVER_RTLSDR
+        SERVER_RTLSDR "RTL-SDR worker in optional bridge package" "$(flag SERVER_RTLSDR)" || exit $?
+    menu_apply "$(< "$menu_choices")" SERVER_HAMLIB SERVER_GPSD SERVER_UDEV SERVER_GPIO SERVER_RTLSDR
 fi
 if ((RRPK_CFG_CLIENT)); then
     menu_checklist "4/4: Client modules" \
         "TUI is part of the core client. GTK and local RTL-SDR are optional." \
         CLIENT_GTK "GTK desktop frontend and gmatrix" "$(flag CLIENT_GTK)" \
-        CLIENT_RTLSDR "RTL-SDR receiver support" "$(flag CLIENT_RTLSDR)" || exit $?
+        CLIENT_RTLSDR "RTL-SDR worker in optional bridge package" "$(flag CLIENT_RTLSDR)" || exit $?
     menu_apply "$(< "$menu_choices")" CLIENT_GTK CLIENT_RTLSDR
 fi
 rrpk_config_save
