@@ -221,5 +221,5 @@ jobs:
               echo "Refusing to overwrite different release asset: $name" >&2
               exit 1
             fi
-            gh release upload "$TAG" "$file" --repo "$REPO" --verify-tag
+            gh release upload "$TAG" "$file" --repo "$REPO"
           done
