@@ -1,32 +1,47 @@
-# Native macOS build driver (experimental)
+# Portable rrpk on macOS (experimental)
 
-Run `bash scripts/macos/build-native.sh client`, `server`, or `both` on a
-Mac with Xcode Command Line Tools and Homebrew. This does **not** use Wine,
-MSYS, Debian packages, sudo, or install RustyRig into the system.
+On macOS, `./toolkit` automatically selects **Homebrew**, using the same
+`menuconfig`, `deps-list`, `build`, `install`, `reinstall`, and
+`uninstall` verbs as Debian. It does **not** copy installed binaries into
+`/usr`, `/usr/local`, or `/Applications`. Homebrew owns the installed
+client/server keg and uninstallation. The native compiler uses temporary
+private `build/macos/prefix` staging; deleting it does **not** uninstall a keg.
 
-Install prerequisites first (GTK3 is only needed for client builds):
+Install Xcode command-line tools and Homebrew first; then use:
 
 ```sh
-brew install make coreutils pkgconf glib openssl@3 wslay argon2 \
-  sqlite ncurses gstreamer gst-plugins-base gst-plugins-good opus flac libusb
-brew install gtk+3 # client only
-bash scripts/macos/build-native.sh both
+./toolkit menuconfig
+./toolkit deps-list
+./install-deps.sh        # brew install, no sudo
+./toolkit build -j4
+./toolkit install
+./toolkit reinstall
+./toolkit uninstall
 ```
 
-The script puts source clones under `build/macos/src` and dependencies under
-`build/macos/prefix`. Existing Git checkouts are **not updated or reset**.
-Delete or update those source checkouts explicitly when testing newer commits.
-`RRPK_MACOS_WORK` may select another work directory.
+Native **CoreAudio** is included with RustyAxe, not installed as a separate
+driver. GTK3, ncurses and other selected build SDKs come from Homebrew.
+Hamlib is supported as an optional *opt-in* dependency (SERVER_HAMLIB=1 in
+menuconfig). GPSD, libudev, GPIO/libgpiod and direct RTL-SDR hardware
+backends default off on macOS; selecting an unported module must produce
+an explicit error instead of silently advertising that feature.
+The rrbridge, modem-worker and callsign add-ons have not been ported yet,
+so their initial macOS defaults are also off.
 
-This is a native **build probe**, not yet an installable, signed or notarized
-macOS application. No physical rig or PTT should be connected during first
-startup tests. The macOS CI matrix compiles client and server independently.
+`./toolkit build` compiles from normal `rrpk/src` selected checkouts when
+present, otherwise from isolated `build/macos/src` clones. It never
+resets an existing checkout. The local formula script stages Mach-O
+binaries and dylibs in a private tarball, generates two local Ruby formula
+files, then `brew install --formula` imports them into Homebrew. No
+tap has been published yet.
 
-After an executable links, inspect its Mach-O dependencies with `otool -L`
-and test with its staged dylibs using the build script's `DYLD_LIBRARY_PATH`.
-The server should initially be receive-only, with GPIO, Hamlib and SDR USB
-modules disabled, and should be tested against an existing Linux client.
+**Current limitations:** these are experimental local formulas, not
+signed or notarized macOS apps. GUI launch, CoreAudio physical I/O and
+both fully linked executables require validation; Homebrew packaging is
+not proof of runtime functionality. Only the client and server build
+targets have been connected to native Darwin compilation so far. Real
+radio PTT/TX should remain disconnected during the first Mac smoke tests.
 
-For Louis's testing report the architecture (`uname -m`), macOS version,
-first failing compiler/linker command, and `otool -L` output. Never include
-TLS private keys or credentials in public logs.
+The builder supports `RRPK_MACOS_WORK` for changing its private build
+directory and `RRPK_MACOS_SOURCE_DIR` for selecting another set of
+read-only checkouts. No `sudo` is used for Homebrew.
