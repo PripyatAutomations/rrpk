@@ -71,6 +71,17 @@ jobs:
           echo "PASS: fwdsp.exe uses the console-free Windows GUI subsystem"
           test -s build/win64-stage/bin/libfwdspmgr.dll
           test -s build/win64-stage/bin/librustyaxe-wasapi.dll
+          # The HTTP provider is optional at link time, but must be bundled in
+          # the full-featured Windows installer for SDR directories and scripts.
+          http_provider=build/win64-stage/bin/librustyaxe-http-curl.dll
+          test -s "$http_provider" || { echo "Missing staged RustyAxe HTTP provider" >&2; exit 1; }
+          objdump -f "$http_provider" | grep -q 'pei-x86-64'
+          if objdump -p "$http_provider" | grep -qi 'DLL Name: msys-2.0.dll'; then
+            echo 'ERROR: HTTP provider imports MSYS POSIX runtime' >&2
+            exit 1
+          fi
+          grep -Fqx './bin/librustyaxe-http-curl.dll' build/win64-stage/manifest.txt
+          echo 'PASS: native HTTP provider is present in the Win64 installer manifest'
           echo "PASS: Windows DSP worker, manager and native WASAPI backend staged"
           # Fail packaging if the light/dark Windows themes cannot be found.
           test -s build/win64-stage/share/themes/Windows10/gtk-3.0/gtk.css
