@@ -58,7 +58,7 @@ jobs:
           test -s build/win64-stage/share/ca-certificates/ca-bundle.crt
           grep -q 'BEGIN CERTIFICATE' build/win64-stage/share/ca-certificates/ca-bundle.crt
           echo "PASS: bundled HTTPS CA trust anchors and native SDR curl CA path"
-          echo "Checking GTK theme enumeration and optional overrides in Config > Theme"
+          echo "Checking GTK theme enumeration, optional light/dark and font overrides"
           echo "PASS: both Windows GTK3 themes bundled for offline use"
           echo "Win64 staging manifest:"
           wc -l build/win64-stage/manifest.txt
