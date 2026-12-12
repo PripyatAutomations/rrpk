@@ -53,6 +53,10 @@ mapfile -t sources < <(rrpk_selected_sources)
 [[ " ${sources[*]} " != *' rustyrig-modems-gpl3 '* ]]
 [[ " $(rrpk_module_build_profiles rustyrig-client) " == *' pkg.rustyrig.no-gtk '* ]]
 [[ " $(rrpk_module_build_profiles rustyrig-client) " == *' pkg.rustyrig.no-rtlsdr '* ]]
+RRPK_CFG_CLIENT_CODECS=0
+[[ " $(rrpk_module_build_profiles rustyrig-client) " == *' pkg.rustyrig.no-codecs '* ]]
+RRPK_CFG_CLIENT_CODECS=1
+[[ " $(rrpk_module_build_profiles rustyrig-client) " != *' pkg.rustyrig.no-codecs '* ]]
 # RTL-SDR hardware SDK follows the optional bridge subprocess, not core.
 RRPK_CFG_BRIDGE=1
 RRPK_CFG_SERVER_RTLSDR=0
