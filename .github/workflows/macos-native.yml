@@ -1,0 +1,39 @@
+name: Experimental macOS client and server builds
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/macos/**'
+      - '.github/workflows/macos-native.yml'
+  pull_request:
+    paths:
+      - 'scripts/macos/**'
+      - '.github/workflows/macos-native.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [client, server]
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install native build requirements
+        run: |
+          brew install make coreutils pkgconf glib openssl@3 wslay argon2 \
+            sqlite ncurses gstreamer gst-plugins-base gst-plugins-good opus flac libusb
+          if [[ "${{ matrix.target }}" == client ]]; then
+            brew install gtk+3
+          fi
+      - name: Compile ${{ matrix.target }} against staged native dependencies
+        run: bash scripts/macos/build-native.sh "${{ matrix.target }}"
+      - name: Inspect resulting Mach-O binaries
+        run: |
+          set -eu
+          find build/macos/src/rustyrig-${{ matrix.target == 'server' && 'rrserver' || 'client' }} \
+            -type f \( -name rrclient -o -name rrserver -o -name 'rrgtk*.so' \) -print -exec file {} \;
