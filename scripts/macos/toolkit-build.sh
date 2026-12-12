@@ -29,6 +29,11 @@ if ((client && !server)); then mode=client
 elif ((!client && server)); then mode=server
 elif ((!client && !server)); then echo 'No client/server target selected.' >&2; exit 2
 fi
+if ((RRPK_CFG_BRIDGE || RRPK_CFG_MODEMS || RRPK_CFG_MODEMS_GPL3 || RRPK_CFG_CALLSIGN)); then
+   echo 'Native macOS builder does not yet build rrbridge/modem/callsign workers.' >&2
+   echo 'Deselect those add-ons rather than silently producing an incomplete package.' >&2
+   exit 2
+fi
 if ((RRPK_CFG_PULSE || RRPK_CFG_ALSA)); then
    echo 'Darwin uses the native CoreAudio module. Deselect Pulse/ALSA.' >&2; exit 2
 fi
@@ -37,6 +42,7 @@ if ((RRPK_CFG_SERVER_GPIO || RRPK_CFG_SERVER_GPSD || RRPK_CFG_SERVER_UDEV ||
    echo 'A selected Linux device module has not been ported to macOS.' >&2; exit 2
 fi
 export RRPK_MACOS_JOBS=$jobs
+export RRPK_MACOS_WITH_GTK=$([[ $RRPK_CFG_CLIENT_GTK == 1 ]] && echo true || echo false)
 export RRPK_MACOS_WITH_HAMLIB=$([[ $RRPK_CFG_SERVER_HAMLIB == 1 ]] && echo yes || echo no)
 export RRPK_MACOS_HTTP_CURL=$([[ $RRPK_CFG_HTTP_CURL == 1 ]] && echo true || echo false)
 # Prefer rrpk's selected source checkouts and their refs; keep checkout writes
