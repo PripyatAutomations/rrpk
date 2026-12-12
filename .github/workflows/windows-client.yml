@@ -57,6 +57,12 @@ jobs:
           bash tools/win64-stage.sh build/win64-stage
           test -f build/win64-stage/bin/rrbridge.exe
           test -f build/win64-stage/bin/rrbridge-kiwi.dll
+          # These are required even with native WASAPI: codec and DSP workers
+          # must remain bundled with the GTK-only Windows client.
+          test -s build/win64-stage/bin/fwdsp.exe
+          test -s build/win64-stage/bin/libfwdspmgr.dll
+          test -s build/win64-stage/bin/librustyaxe-wasapi.dll
+          echo "PASS: Windows DSP worker, manager and native WASAPI backend staged"
           # Fail packaging if the light/dark Windows themes cannot be found.
           test -s build/win64-stage/share/themes/Windows10/gtk-3.0/gtk.css
           test -s build/win64-stage/share/themes/Windows10-Dark/gtk-3.0/gtk.css
