@@ -36,7 +36,7 @@ jobs:
           echo "Building rustyrig-client commit $(git -C src/rustyrig-client rev-parse --short HEAD)"
           git -C src/rustyrig-client log -1 --format="Client commit: %h %s"
           git -C src/rustyrig-client show -s --format="Client revision: %H" HEAD
-          echo "Checking console-free GUI startup and Windows runtime environment"
+          echo "Checking native Windows WASAPI capture/playback module and audio device picker"
           bash src/rustyrig-client/rrclient/win32/install-deps.sh
       - name: Compile actual client and shared dependencies
         run: bash packaging/windows/build-client.sh
@@ -49,6 +49,7 @@ jobs:
         run: |
           test -f src/rustyrig-client/bin/rrclient.exe
           test -f src/rustyrig-client/bin/rrclient-gtk.dll
+          test -f /ucrt64/lib/rustyrig/modules/audio/librustyaxe-wasapi.dll
           cd src/rustyrig-client
           bash tools/win64-stage.sh build/win64-stage
           echo "Win64 staging manifest:"
