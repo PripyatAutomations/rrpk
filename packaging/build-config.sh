@@ -22,6 +22,18 @@ rrpk_config_defaults() {
     RRPK_CFG_CLIENT_GTK=1
     RRPK_CFG_CLIENT_CODECS=1
     RRPK_CFG_CLIENT_RTLSDR=1
+    if [[ $(uname -s) == Darwin ]]; then
+        # Hardware and Linux-only backends are opt-in on macOS. CoreAudio
+        # remains the native default; Hamlib is supported when requested.
+        RRPK_CFG_PULSE=0
+        RRPK_CFG_ALSA=0
+        RRPK_CFG_SERVER_HAMLIB=0
+        RRPK_CFG_SERVER_GPSD=0
+        RRPK_CFG_SERVER_UDEV=0
+        RRPK_CFG_SERVER_GPIO=0
+        RRPK_CFG_SERVER_RTLSDR=0
+        RRPK_CFG_CLIENT_RTLSDR=0
+    fi
 }
 rrpk_config_keys() {
     printf '%s\n' SERVER CLIENT ESP32 PULSE ALSA FWDSP BRIDGE MODEMS MODEMS_GPL3 CALLSIGN \
