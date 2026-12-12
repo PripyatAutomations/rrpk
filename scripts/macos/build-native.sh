@@ -38,7 +38,11 @@ common=(PREFIX="$prefix" LIBDIR="$prefix/lib" INCLUDEDIR="$prefix/include" CC=cl
 with_ui=false
 with_gtk=false
 with_curses=false
-if [[ "$mode" != server ]]; then with_ui=true; with_gtk=true; with_curses=true; fi
+if [[ "$mode" != server ]]; then
+  with_ui=true
+  with_gtk=${RRPK_MACOS_WITH_GTK:-true}
+  with_curses=true
+fi
 echo '=== Build shared RustyAxe, IRC and RustyScript (optional GTK3) ==='
 axe_options=(WITH_UI="$with_ui" WITH_GTK="$with_gtk" WITH_CURSES="$with_curses"
              WITH_PULSE=false WITH_ALSA=false WITH_HTTP_CURL="${RRPK_MACOS_HTTP_CURL:-false}")
