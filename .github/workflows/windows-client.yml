@@ -50,6 +50,8 @@ jobs:
           test -f src/rustyrig-client/bin/rrclient-gtk.dll
           cd src/rustyrig-client
           bash tools/win64-stage.sh build/win64-stage
+          echo "Win64 staging manifest:"
+          wc -l build/win64-stage/manifest.txt
           make win64-installer WIN64_STAGE=build/win64-stage WIN64_INSTALLER=build/rustyrig-win64-unsigned.exe
       - uses: actions/upload-artifact@v6
         if: always()
