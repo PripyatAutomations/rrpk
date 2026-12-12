@@ -60,6 +60,9 @@ jobs:
           # These are required even with native WASAPI: codec and DSP workers
           # must remain bundled with the GTK-only Windows client.
           test -s build/win64-stage/bin/fwdsp.exe
+          # No console flashes when the fwdsp worker starts on Windows.
+          objdump -p build/win64-stage/bin/fwdsp.exe | grep -Eq "Subsystem[[:space:]]+00000002[[:space:]]+\\(Windows GUI\\)"
+          echo "PASS: fwdsp.exe uses the console-free Windows GUI subsystem"
           test -s build/win64-stage/bin/libfwdspmgr.dll
           test -s build/win64-stage/bin/librustyaxe-wasapi.dll
           echo "PASS: Windows DSP worker, manager and native WASAPI backend staged"
