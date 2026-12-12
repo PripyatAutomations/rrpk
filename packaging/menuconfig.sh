@@ -155,8 +155,9 @@ if ((RRPK_CFG_CLIENT)); then
     menu_checklist "4/4: Client modules" \
         "TUI is part of the core client. GTK and local RTL-SDR are optional." \
         CLIENT_GTK "GTK desktop frontend and gmatrix" "$(flag CLIENT_GTK)" \
+        CLIENT_CODECS "Optional FLAC/Ogg recording codec module" "$(flag CLIENT_CODECS)" \
         CLIENT_RTLSDR "RTL-SDR worker in optional bridge package" "$(flag CLIENT_RTLSDR)" || exit $?
-    menu_apply "$(< "$menu_choices")" CLIENT_GTK CLIENT_RTLSDR
+    menu_apply "$(< "$menu_choices")" CLIENT_GTK CLIENT_CODECS CLIENT_RTLSDR
 fi
 rrpk_config_save
 # Restore the terminal BEFORE writing instructions or asking for sudo. Keep
