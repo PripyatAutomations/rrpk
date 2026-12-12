@@ -55,6 +55,9 @@ jobs:
           # Fail packaging if the light/dark Windows themes cannot be found.
           test -s build/win64-stage/share/themes/Windows10/gtk-3.0/gtk.css
           test -s build/win64-stage/share/themes/Windows10-Dark/gtk-3.0/gtk.css
+          test -s build/win64-stage/share/ca-certificates/ca-bundle.crt
+          grep -q 'BEGIN CERTIFICATE' build/win64-stage/share/ca-certificates/ca-bundle.crt
+          echo "PASS: bundled HTTPS CA trust anchors"
           echo "PASS: both Windows GTK3 themes bundled for offline use"
           echo "Win64 staging manifest:"
           wc -l build/win64-stage/manifest.txt
