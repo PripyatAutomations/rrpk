@@ -52,7 +52,26 @@ jobs:
           echo "rrpk_commit=$sha" >> "$GITHUB_OUTPUT"
           echo "Pinned release $TAG to rrpk $sha, collection $collection"
 
+  # The Debian-first publication flow already built and attached its bundle.
+  # Do not build that same bundle again on the 'release published' event.
+  debian-published:
+    if: github.event_name == 'release'
+    needs: pinned-sources
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Verify already published immutable Debian package assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.pinned-sources.outputs.release_tag }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          assets=$(gh release view "$TAG" --repo "$REPO" --json assets --jq '.assets[].name')
+          grep -Fxq "rustyrig-$TAG-trixie-amd64.tar.gz" <<<"$assets"
+          grep -Fxq "rustyrig-$TAG-trixie-amd64.tar.gz.sha256" <<<"$assets"
+
   debian:
+    if: github.event_name == 'workflow_dispatch'
     needs: pinned-sources
     uses: ./.github/workflows/release-debs.yml
     with:
@@ -83,3 +102,31 @@ jobs:
       collection: ${{ needs.pinned-sources.outputs.collection }}
       release_tag: ${{ needs.pinned-sources.outputs.release_tag }}
       rrpk_commit: ${{ needs.pinned-sources.outputs.rrpk_commit }}
+
+  release-report:
+    if: always()
+    needs: [pinned-sources, debian, debian-published, fedora-rpm, windows-x64, macos]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Summarize release platforms
+        env:
+          PIN: ${{ needs.pinned-sources.result }}
+          DEB: ${{ needs.debian.result }}
+          DEB_PUBLISHED: ${{ needs.debian-published.result }}
+          RPM: ${{ needs.fedora-rpm.result }}
+          WIN: ${{ needs.windows-x64.result }}
+          MAC: ${{ needs.macos.result }}
+        run: |
+          {
+            echo '## Coordinated release jobs'
+            echo '| Platform | Result |'
+            echo '|---|---|'
+            echo "| Source pins | $PIN |"
+            echo "| Debian build | $DEB |"
+            echo "| Previously published Debian | $DEB_PUBLISHED |"
+            echo "| Fedora RPM | $RPM |"
+            echo "| Win64 NSIS | $WIN |"
+            echo "| macOS Homebrew | $MAC |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          [[ "$PIN" == success && "$RPM" == success && "$WIN" == success && "$MAC" == success ]]
+          [[ "$DEB" == success || "$DEB_PUBLISHED" == success ]]
