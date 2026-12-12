@@ -14,7 +14,7 @@ while (($#)); do
 done
 for target in client server; do
   [[ "$mode" == both || "$mode" == "$target" ]] || continue
-  if brew list --versions "rustyrig-$target" >/dev/null 2>&1; then
+  if [[ -n $(brew list --versions "rustyrig-$target" 2>/dev/null) ]]; then
     brew uninstall "rustyrig-$target"
   else
     echo "rustyrig-$target is not installed."
