@@ -39,9 +39,15 @@ snapshot.
 
 ## Restart after updating rrpk
 
-Before updating source checkouts, `scripts/update-all.sh` fast-forwards the
-`rrpk` repository itself. If its HEAD changed, it **exits without building
+Before updating source checkouts, `scripts/update-all.sh` fast-forwards
+`rrpk/master`. Changes **only** under `.github/workflows/` are CI
+orchestration and do not affect the local build: the update proceeds
+normally, without a restart or cache invalidation.
+
+If any other tracked rrpk file changed, the update **exits without building
 or installing**, explaining that the user must rerun the same command.
-This prevents the running installer from using stale, already-sourced shell
-definitions after upgrading itself. Source checkouts are updated on the
-subsequent invocation. `git pull --ff-only` refuses non-fast-forward merges.
+This prevents the running installer from mixing stale, already-sourced shell
+definitions with upgraded toolkit/build scripts. Source checkouts are updated
+on the subsequent invocation. `git pull --ff-only` still refuses
+non-fast-forward merges. Debian package cache keys are based on the
+relevant build inputs and source revisions, not the rrpk Git HEAD.
