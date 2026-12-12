@@ -43,7 +43,7 @@ jobs:
         shell: pwsh
         run: |
           choco install nsis --yes --no-progress
-          Add-Content -Path $env:GITHUB_PATH -Value 'C:\\Program Files (x86)\\NSIS'
+          Add-Content -Path $env:GITHUB_PATH -Value 'C:\Program Files (x86)\NSIS'
       - name: Validate PE imports and stage existing NSIS assets
         run: |
           test -f src/rustyrig-client/bin/rrclient.exe
@@ -52,7 +52,7 @@ jobs:
           bash tools/win64-stage.sh build/win64-stage
           echo "Win64 staging manifest:"
           wc -l build/win64-stage/manifest.txt
-          nsis_exe="$(cygpath -u 'C:\\Program Files (x86)\\NSIS\\makensis.exe')"
+          nsis_exe="$(cygpath -u 'C:\Program Files (x86)\NSIS\makensis.exe')"
           test -f "$nsis_exe" || { echo "Missing Chocolatey NSIS executable: $nsis_exe" >&2; exit 1; }
           make win64-installer MAKENSIS="$nsis_exe" WIN64_STAGE=build/win64-stage WIN64_INSTALLER=build/rustyrig-client-win64-unsigned.exe
           test -s build/rustyrig-client-win64-unsigned.exe
