@@ -72,6 +72,13 @@ RRPK_CFG_SERVER_UDEV=0
 [[ " $(rrpk_module_build_profiles rustyrig-rrserver) " == *' pkg.rustyrig.no-udev '* ]]
 RRPK_CFG_SERVER_UDEV=1
 [[ " $(rrpk_module_build_profiles rustyrig-rrserver) " != *' pkg.rustyrig.no-udev '* ]]
+RRPK_CFG_SERVER_HTTP=0
+[[ " $(rrpk_module_build_profiles rustyrig-rrserver) " == *' pkg.rustyrig.no-http-helpers '* ]]
+rrpk_config_save
+rrpk_config_load
+[[ $RRPK_CFG_SERVER_HTTP == 0 ]]
+RRPK_CFG_SERVER_HTTP=1
+[[ " $(rrpk_module_build_profiles rustyrig-rrserver) " != *' pkg.rustyrig.no-http-helpers '* ]]
 RRPK_CFG_BRIDGE=0
 # Command-line build scopes win over a saved target selection.
 rrpk_scope_parse --with-server

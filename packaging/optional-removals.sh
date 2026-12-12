@@ -11,6 +11,9 @@ rrpk_optional_removal_allowed() {
             [[ ${RRPK_CFG_SERVER_GPSD:-1} == 0 ]] ;;
         rustyrig-server-hamlib|rustyrig-server-hamlib-dbgsym)
             [[ ${RRPK_CFG_SERVER_HAMLIB:-1} == 0 ]] ;;
+        rustyrig-server-directory-http|rustyrig-server-directory-http-dbgsym|\
+        rustyrig-server-mesh-enroll|rustyrig-server-mesh-enroll-dbgsym)
+            [[ ${RRPK_CFG_SERVER_HTTP:-1} == 0 ]] ;;
         *) return 1 ;;
     esac
 }
