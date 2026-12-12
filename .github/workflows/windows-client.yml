@@ -51,7 +51,7 @@ jobs:
           test -f src/rustyrig-client/bin/rrclient-gtk.dll
           test -f src/rustyrig-rrbridge/bin/rrbridge.exe
           test -f src/rustyrig-rrbridge/bin/rrbridge-kiwi.dll
-          echo "Building real Windows local bridge supervisor and inherited WinSock IPC"
+          echo "Building Win64 local bridge after GPid and WinSock setsockopt portability repairs"
           test -f /ucrt64/lib/rustyrig/modules/audio/librustyaxe-wasapi.dll
           cd src/rustyrig-client
           bash tools/win64-stage.sh build/win64-stage
