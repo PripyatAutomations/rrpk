@@ -180,9 +180,16 @@ jobs:
           (cd staging/rpm && sha256sum -c SHA256SUMS)
           cp staging/rpm/*.rpm release/
           cp staging/rpm/SHA256SUMS release/fedora45-SHA256SUMS
-          win_installer=$(find staging/windows -type f -name 'rustyrig-client-win64-unsigned.exe' -print -quit)
-          [[ -n "$win_installer" && -s "$win_installer" ]]
-          cp "$win_installer" release/
+          # Artifacts API wraps the transfer internally; GitHub Releases
+          # must publish the raw NSIS executable as one direct download.
+          mapfile -t win_installers < <(find staging/windows -type f -name 'rustyrig-client-win64-unsigned.exe')
+          [[ ${#win_installers[@]} == 1 && -s "${win_installers[0]}" ]] || {
+            echo "Expected exactly one Win64 NSIS installer, not a nested archive" >&2
+            exit 1
+          }
+          cp "${win_installers[0]}" release/rustyrig-client-win64-unsigned.exe
+          file release/rustyrig-client-win64-unsigned.exe
+          # Don't wrap raw EXEs/RPMs in another ZIP or tar for publication.
           for archive in staging/macos/*.tar.gz; do
             [[ -s "$archive" ]] || exit 1
             cp "$archive" release/
