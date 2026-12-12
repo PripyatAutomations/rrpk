@@ -148,8 +148,9 @@ if ((RRPK_CFG_SERVER)); then
         SERVER_GPSD "GPSD provider" "$(flag SERVER_GPSD)" \
         SERVER_UDEV "USB/ALSA hotplug provider (optional libudev)" "$(flag SERVER_UDEV)" \
         SERVER_GPIO "GPIO v2 provider (requires libgpiod >= 2)" "$(flag SERVER_GPIO)" \
-        SERVER_RTLSDR "RTL-SDR worker in optional bridge package" "$(flag SERVER_RTLSDR)" || exit $?
-    menu_apply "$(< "$menu_choices")" SERVER_HAMLIB SERVER_GPSD SERVER_UDEV SERVER_GPIO SERVER_RTLSDR
+        SERVER_RTLSDR "RTL-SDR worker in optional bridge package" "$(flag SERVER_RTLSDR)" \
+        SERVER_HTTP "HTTPS directory fetch + mesh enrollment (libcurl)" "$(flag SERVER_HTTP)" || exit $?
+    menu_apply "$(< "$menu_choices")" SERVER_HAMLIB SERVER_GPSD SERVER_UDEV SERVER_GPIO SERVER_RTLSDR SERVER_HTTP
 fi
 if ((RRPK_CFG_CLIENT)); then
     menu_checklist "4/4: Client modules" \
