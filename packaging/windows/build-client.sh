@@ -88,6 +88,14 @@ for modem in cw rtty hell mfsk navtex thor time wefax; do
         echo "ERROR: $worker imports MSYS POSIX runtime" >&2; exit 1
     fi
 done
+# Exercise a REAL native worker spawn and its CRT fd0..fd5 IPC.
+# The test fails if the process exits, loses fd4 or cannot consume PCM.
+gcc -std=gnu11 -Wall -Wextra -o logs/windows/test-modem-win64.exe \
+    src/rustyrig-modems/tests/win32_worker.c \
+    -L/ucrt64/lib -lfwdspmgr -lrustyaxe -lrrprotocol \
+    $(pkg-config --cflags --libs glib-2.0)
+timeout 20s logs/windows/test-modem-win64.exe \
+    src/rustyrig-modems/rrmodem-cw.exe 2>&1 | tee -a logs/windows/rustyrig-modems.log
 # The bridge is built and packaged independently of enabling client-side
 # local SDRs: local bridge IPC needs an explicit native Windows supervisor.
 # The actual application, not a placeholder PE sample, must exist.
