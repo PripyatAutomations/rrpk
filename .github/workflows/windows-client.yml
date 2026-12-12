@@ -108,12 +108,27 @@ jobs:
           test -f "$nsis_exe" || { echo "Missing Chocolatey NSIS executable: $nsis_exe" >&2; exit 1; }
           make win64-installer MAKENSIS="$nsis_exe" WIN64_STAGE=build/win64-stage WIN64_INSTALLER=build/rustyrig-client-win64-unsigned.exe
           test -s build/rustyrig-client-win64-unsigned.exe
+      - name: Stage installer as a single top-level download
+        shell: msys2 {0}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp src/rustyrig-client/build/rustyrig-client-win64-unsigned.exe \
+             dist/rustyrig-client-win64-unsigned.exe
+          test -s dist/rustyrig-client-win64-unsigned.exe
+          # The NSIS EXE already contains the application; no ZIP-in-ZIP.
       - uses: actions/upload-artifact@v6
-        if: always()
+        if: success()
         with:
           name: rustyrig-win64-unsigned
-          path: |
-            logs/windows/
-            src/rustyrig-client/build/rustyrig-client-win64-unsigned.exe
-          if-no-files-found: warn
+          path: dist/rustyrig-client-win64-unsigned.exe
+          if-no-files-found: error
           retention-days: 7
+          compression-level: 0
+      - uses: actions/upload-artifact@v6
+        if: failure()
+        with:
+          name: rustyrig-win64-build-logs
+          path: logs/windows/
+          if-no-files-found: ignore
+          retention-days: 3
