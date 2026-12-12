@@ -1,4 +1,4 @@
-Name:           rustyrig
+Name:           rustyrig-common
 Version:        %{?rr_version}%{!?rr_version:1.1.0}
 Release:        %{?rr_release}%{!?rr_release:1}%{?dist}
 Summary:        RustyRig remote radio runtime and client/server
@@ -107,7 +107,6 @@ find %{buildroot} -type f -name '*.la' -delete
 %{_includedir}/librustyscript/
 %{_includedir}/librustyirc/
 %{_includedir}/librustyui/
-%{_includedir}/librustyui-gtk/
 %{_libdir}/librustyaxe.so
 %{_libdir}/librustyscript.so
 %{_libdir}/librustyirc.so
@@ -117,6 +116,8 @@ find %{buildroot} -type f -name '*.la' -delete
 %{_libdir}/pkgconfig/librustyscript.pc
 %{_libdir}/pkgconfig/librustyirc.pc
 %{_libdir}/pkgconfig/librustyui.pc
+%{_libdir}/pkgconfig/librustyui-curses.pc
+%{_libdir}/pkgconfig/librustyui-gtk.pc
 
 %files -n librrprotocol1
 %{_libdir}/librrprotocol.so.*
@@ -147,14 +148,15 @@ find %{buildroot} -type f -name '*.la' -delete
 %files -n rustyrig-client
 %{_bindir}/rrclient
 %dir %{_prefix}/lib/rustyrig/modules/rrclient
-%{_prefix}/lib/rustyrig/modules/rrclient/*
+%{_datadir}/rustyrig/scripts/client/
+%{_datadir}/rustyrig/channels/
+%{_sharedstatedir}/rustyrig/sql/sqlite.client.sql
 
 %files -n rustyrig-client-gtk
 %{_libdir}/librustyui-gtk.so.*
 %{_libdir}/librustyui-gtk.so
+%{_prefix}/lib/rustyrig/modules/rrclient/rrclient-gtk.so
 %{_datadir}/applications/rustyrig-client.desktop
-%{_datadir}/rustyrig/scripts/client/
-%{_datadir}/rustyrig/channels/
 %{_datadir}/icons/hicolor/48x48/apps/rustyrig.png
 
 %files -n rustyrig-server
@@ -164,15 +166,19 @@ find %{buildroot} -type f -name '*.la' -delete
 %{_bindir}/rr-get-ptt-log
 %{_bindir}/rr-audio-preflight
 %{_prefix}/lib/rustyrig/modules/rrserver/
-%{_prefix}/lib/rustyrig/admin-permissions
-%{_prefix}/lib/rustyrig/mapdata-fetch
-%{_prefix}/lib/rustyrig/mapdata-import
 %{_prefix}/lib/rustyrig/rrhashpass
 %{_prefix}/libexec/rustyrig/rrserver-support-bundle
-%{_prefix}/share/pkgconfig/rustyrig-worker.pc
-%{_datadir}/doc/rustyrig/SOURCE-REFS
+%{_sharedstatedir}/rustyrig/sql/sqlite.master.sql
+%{_sharedstatedir}/rustyrig/sql/sqlite.master.preload.sql
 
 %if 0%{?with_hamlib}
 %files -n rustyrig-server-hamlib
 %{_prefix}/libexec/rustyrig/rrhamlib
 %endif
+
+%files
+%{_prefix}/lib/rustyrig/admin-permissions
+%{_prefix}/lib/rustyrig/mapdata-fetch
+%{_prefix}/lib/rustyrig/mapdata-import
+%{_prefix}/share/pkgconfig/rustyrig-worker.pc
+%{_datadir}/doc/rustyrig/SOURCE-REFS
