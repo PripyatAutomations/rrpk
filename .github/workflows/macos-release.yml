@@ -1,0 +1,59 @@
+name: macOS native client/server release artifacts
+on:
+  workflow_call:
+    inputs:
+      collection: {required: true, type: string}
+      release_tag: {required: true, type: string}
+      rrpk_commit: {required: true, type: string}
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  macos-release:
+    runs-on: macos-15
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.rrpk_commit || github.sha }}
+          persist-credentials: false
+      - name: Install macOS build SDKs through Homebrew
+        run: |
+          brew install make coreutils pkgconf glib openssl@3 wslay argon2 \
+            sqlite ncurses gtk+3 gstreamer gst-plugins-base gst-plugins-good \
+            opus flac libusb
+      - name: Fetch exact release sources
+        if: inputs.collection != ''
+        env:
+          RRPK_RELEASE_COLLECTION: ${{ inputs.collection }}
+        run: |
+          for module in librustyaxe librrprotocol librustyrig rustyrig-client rustyrig-rrserver; do
+            bash scripts/ci-pin-source.sh "$module"
+          done
+      - name: Build native client and server
+        env:
+          RRPK_MACOS_SOURCE_DIR: ${{ github.workspace }}/src
+          RRPK_MACOS_JOBS: '3'
+        run: bash scripts/macos/build-native.sh both
+      - name: Generate Homebrew local formula and archives
+        env:
+          RRPK_MACOS_SOURCE_DIR: ${{ github.workspace }}/src
+        run: |
+          bash scripts/macos/formula-local.sh both
+          for file in build/macos/homebrew/rustyrig-{client,server}.rb; do
+            ruby -c "$file"
+          done
+          for executable in src/rustyrig-client/bin/rrclient src/rustyrig-rrserver/bin/rrserver; do
+            test -x "$executable"
+            file "$executable"
+            otool -L "$executable"
+          done
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: rustyrig-macos-homebrew-unsigned
+          path: |
+            build/macos/homebrew/*.rb
+            build/macos/homebrew/*.tar.gz
+          if-no-files-found: warn
+          retention-days: 14
