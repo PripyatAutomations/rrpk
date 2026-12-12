@@ -61,8 +61,9 @@ RRPK_CFG_SERVER_RTLSDR=0
 # client-only build that does not use an RTL-SDR.
 RRPK_CFG_SERVER_RTLSDR=1
 [[ " $(rrpk_module_build_profiles rustyrig-rrbridge) " == *' pkg.rustyrig.no-rtlsdr '* ]]
-RRPK_CFG_SERVER_RTLSDR=1
+RRPK_CFG_SERVER=1
 [[ " $(rrpk_module_build_profiles rustyrig-rrbridge) " != *' pkg.rustyrig.no-rtlsdr '* ]]
+RRPK_CFG_SERVER=0
 RRPK_CFG_SERVER_UDEV=0
 [[ " $(rrpk_module_build_profiles rustyrig-rrserver) " == *' pkg.rustyrig.no-udev '* ]]
 RRPK_CFG_SERVER_UDEV=1
