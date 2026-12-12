@@ -18,6 +18,9 @@ done
 command -v brew >/dev/null || { echo 'Homebrew not installed.' >&2; exit 2; }
 work=${RRPK_MACOS_WORK:-"$root/build/macos"}
 source_dir=${RRPK_MACOS_SOURCE_DIR:-"$work/src"}
+if [[ -z ${RRPK_MACOS_SOURCE_DIR:-} && -d "$root/src/librustyaxe/.git" ]]; then
+  source_dir="$root/src"
+fi
 needs_build=0
 for target in client server; do
   [[ "$mode" == both || "$mode" == "$target" ]] || continue
