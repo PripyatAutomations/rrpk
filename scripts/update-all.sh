@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 . .modules
 . .package-scope.sh
 . scripts/source-refs.sh
+. scripts/rrpk-update-impact.sh
 . packaging/report.sh
 rrpk_report_begin 'SOURCE UPDATE'
 rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$status"; }
@@ -28,11 +29,14 @@ rrpk_note step UPDATE "Checking rrpk/master"
 git pull --ff-only
 new_head=$(git rev-parse --verify HEAD)
 if [[ "$old_head" != "$new_head" ]]; then
-   rrpk_banner restart "!!! BUILD STOPPED - RESTART REQUIRED !!!" \
-      "rrpk itself was updated:" "Old: $old_head" "New: $new_head" \
-      "ACTION REQUIRED: Re-run the same install/build command." \
-      "This run will not build or install anything."
-   exit 75
+   if rrpk_update_requires_restart "$old_head" "$new_head"; then
+      rrpk_banner restart "!!! BUILD STOPPED - RESTART REQUIRED !!!" \
+         "rrpk build/toolkit files were updated:" "Old: $old_head" "New: $new_head" \
+         "ACTION REQUIRED: Re-run the same install/build command." \
+         "This run will not build or install anything."
+      exit 75
+   fi
+   rrpk_note ok UPDATE "rrpk changed only in GitHub Actions workflows; continuing without a needless restart"
 fi
 
 RRPK_REPORT_STAGE="selecting source repositories"
