@@ -9,6 +9,9 @@ mode=${1:-both}
 case "$mode" in client|server|both) ;; *) echo "Usage: $0 client|server|both" >&2; exit 2;; esac
 work=${RRPK_MACOS_WORK:-"$root/build/macos"}
 src=${RRPK_MACOS_SOURCE_DIR:-"$work/src"}
+if [[ -z ${RRPK_MACOS_SOURCE_DIR:-} && -d "$root/src/librustyaxe/.git" ]]; then
+  src="$root/src"
+fi
 stage="$work/prefix"
 out="$work/homebrew"
 mkdir -p "$out"
