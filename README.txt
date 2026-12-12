@@ -15,7 +15,7 @@ The first interactive build offers a feature menu; reopen it at any time with:
   ./toolkit deps-list                    Preview build-only dependencies
 
 
-  ./install-deps.sh                    Install required build dependencies
+  ./toolkit install-deps                    Install required build dependencies
   ./toolkit reinstall --all                 Build and install all packages
   ./toolkit reinstall --with-server -j4     Server plus required dependencies
   ./toolkit reinstall --with-client -j4     GTK/TUI client plus dependencies
