@@ -9,6 +9,9 @@ if [[ ! -t 0 || ! -t 2 ]]; then
     echo "menuconfig needs a terminal. For CI, write .rrpk-build.conf with 0/1 settings." >&2
     exit 2
 fi
+if [[ $(uname -s) == Darwin ]] && command -v brew >/dev/null 2>&1; then
+    export PATH="$(brew --prefix newt)/bin:$PATH"
+fi
 if ! command -v whiptail >/dev/null 2>&1; then
     echo "The menu uses whiptail (libnewt). It is optional for noninteractive builds." >&2
     install=()
