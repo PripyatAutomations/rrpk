@@ -34,7 +34,10 @@ make_formula() {
   rm -rf "$temp"
   mkdir -p "$temp/bin" "$temp/lib" "$temp/libexec/rustyrig"
   cp "$base/bin/$exe" "$temp/bin/"
-  cp -RP "$stage/lib/"*.dylib "$temp/lib/"
+  shopt -s nullglob
+  local libs=("$stage/lib/"*.dylib)
+  (("${#libs[@]}")) || { echo 'No staged RustyRig dylibs found.' >&2; return 2; }
+  cp -RP "${libs[@]}" "$temp/lib/"
   cp "$stage/libexec/rustyrig/fwdsp" "$temp/libexec/rustyrig/fwdsp"
   # Embed a revision in Homebrew version so changed source is visible to brew.
   local rev
@@ -75,7 +78,7 @@ EOF
     libexec.install "libexec/rustyrig"
     (bin/"$exe").write <<~SH
       #!/bin/sh
-      export DYLD_LIBRARY_PATH="#{lib}:${DYLD_LIBRARY_PATH:-}"
+      export DYLD_LIBRARY_PATH="#{lib}:\${DYLD_LIBRARY_PATH:-}"
       exec "#{libexec}/$exe" "\$@"
     SH
     chmod 0755, bin/"$exe"
