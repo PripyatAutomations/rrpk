@@ -40,6 +40,16 @@ RRPK_CFG_SERVER_HTTP=1
 if rrpk_optional_removal_allowed rustyrig-rrserver rustyrig-server-directory-http; then
     echo 'Enabled HTTP helper must not be retired' >&2; exit 1
 fi
+RRPK_CFG_HTTP_CURL=0
+rrpk_optional_removal_allowed librustyaxe librustyaxe-http-curl
+rrpk_optional_removal_allowed librustyaxe librustyaxe-http-curl-dbgsym
+RRPK_CFG_HTTP_CURL=1
+if rrpk_optional_removal_allowed librustyaxe librustyaxe-http-curl; then
+    echo 'Enabled HTTP backend must not be retired' >&2; exit 1
+fi
+if rrpk_optional_removal_allowed librustyaxe librustyaxe1; then
+    echo 'Core RustyAxe must not be retired' >&2; exit 1
+fi
 RRPK_CONFIRM_OPTIONAL_REMOVALS=1 rrpk_optional_removal_confirm rustyrig-rrserver \
     rustyrig-server-gpiod rustyrig-server-gpiod-dbgsym >/dev/null
 echo 'PASS: menuconfig optional removal whitelist and approval'

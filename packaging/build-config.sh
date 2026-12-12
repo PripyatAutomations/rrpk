@@ -18,13 +18,14 @@ rrpk_config_defaults() {
     RRPK_CFG_SERVER_GPIO=0
     RRPK_CFG_SERVER_RTLSDR=1
     RRPK_CFG_SERVER_HTTP=1
+    RRPK_CFG_HTTP_CURL=1
     RRPK_CFG_CLIENT_GTK=1
     RRPK_CFG_CLIENT_CODECS=1
     RRPK_CFG_CLIENT_RTLSDR=1
 }
 rrpk_config_keys() {
     printf '%s\n' SERVER CLIENT ESP32 PULSE ALSA FWDSP BRIDGE MODEMS MODEMS_GPL3 CALLSIGN \
-        SERVER_HAMLIB SERVER_GPSD SERVER_UDEV SERVER_GPIO SERVER_RTLSDR SERVER_HTTP CLIENT_GTK CLIENT_CODECS CLIENT_RTLSDR
+        SERVER_HAMLIB SERVER_GPSD SERVER_UDEV SERVER_GPIO SERVER_RTLSDR SERVER_HTTP HTTP_CURL CLIENT_GTK CLIENT_CODECS CLIENT_RTLSDR
 }
 rrpk_config_path() {
     if [[ -n ${RRPK_CONFIG_FILE:-} ]]; then
@@ -51,7 +52,7 @@ rrpk_config_load() {
             RRPK_CFG_SERVER|RRPK_CFG_CLIENT|RRPK_CFG_ESP32|RRPK_CFG_PULSE|RRPK_CFG_ALSA|\
             RRPK_CFG_FWDSP|RRPK_CFG_BRIDGE|RRPK_CFG_MODEMS|RRPK_CFG_MODEMS_GPL3|RRPK_CFG_CALLSIGN|\
             RRPK_CFG_SERVER_HAMLIB|RRPK_CFG_SERVER_GPSD|RRPK_CFG_SERVER_UDEV|RRPK_CFG_SERVER_GPIO|\
-            RRPK_CFG_SERVER_RTLSDR|RRPK_CFG_SERVER_HTTP|RRPK_CFG_CLIENT_GTK|RRPK_CFG_CLIENT_CODECS|RRPK_CFG_CLIENT_RTLSDR) ;;
+            RRPK_CFG_SERVER_RTLSDR|RRPK_CFG_SERVER_HTTP|RRPK_CFG_HTTP_CURL|RRPK_CFG_CLIENT_GTK|RRPK_CFG_CLIENT_CODECS|RRPK_CFG_CLIENT_RTLSDR) ;;
             *) echo "Unknown build setting $key in $file" >&2; return 2 ;;
         esac
         [[ $value == 0 || $value == 1 ]] || { echo "Invalid $key=$value (must be 0 or 1)" >&2; return 2; }
@@ -142,6 +143,7 @@ rrpk_config_profiles() {
             elif (( !RRPK_CFG_CLIENT_GTK )); then
                 result+=(pkg.librustyaxe.nogtk)
             fi
+            ((RRPK_CFG_HTTP_CURL)) || result+=(pkg.librustyaxe.no-http-curl)
             # Audio backend profiles are resolved by rrpk_audio_build_profiles,
             # which also preserves installed backend packages on upgrade.
             ;;

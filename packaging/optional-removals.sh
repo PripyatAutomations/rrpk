@@ -3,6 +3,14 @@
 # Source this file only after build-config.sh has loaded RRPK_CFG_* settings.
 rrpk_optional_removal_allowed() {
     local source=$1 package=$2
+    if [[ $source == librustyaxe ]]; then
+        case "$package" in
+            librustyaxe-http-curl|librustyaxe-http-curl-dbgsym)
+                [[ ${RRPK_CFG_HTTP_CURL:-1} == 0 ]] ;;
+            *) return 1 ;;
+        esac
+        return
+    fi
     [[ $source == rustyrig-rrserver ]] || return 1
     case "$package" in
         rustyrig-server-gpiod|rustyrig-server-gpiod-dbgsym)

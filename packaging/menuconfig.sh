@@ -132,11 +132,12 @@ menu_checklist "2/4: Shared / add-on modules" \
     FWDSP "DSP worker (REQUIRED for current client/server)" "$(flag FWDSP)" \
     PULSE "PulseAudio/PipeWire-Pulse backend" "$(flag PULSE)" \
     ALSA "ALSA backend" "$(flag ALSA)" \
+    HTTP_CURL "Outbound HTTP provider (optional libcurl module)" "$(flag HTTP_CURL)" \
     BRIDGE "rrbridge / SDR bridge workers" "$(flag BRIDGE)" \
     MODEMS "Receive-only modem workers" "$(flag MODEMS)" \
     MODEMS_GPL3 "GPLv3 modem extensions" "$(flag MODEMS_GPL3)" \
     CALLSIGN "Callsign lookup service" "$(flag CALLSIGN)" || exit $?
-menu_apply "$(< "$menu_choices")" FWDSP PULSE ALSA BRIDGE MODEMS MODEMS_GPL3 CALLSIGN
+menu_apply "$(< "$menu_choices")" FWDSP PULSE ALSA HTTP_CURL BRIDGE MODEMS MODEMS_GPL3 CALLSIGN
 if ((!RRPK_CFG_FWDSP)); then
     whiptail --title "FWDSP (v2.0 planning)" --yesno \
        "FWDSP is required by today's client and server. You may SAVE it unchecked as a future v2.0 plan, but dependency installation and building will stop with an explanation. Save it unchecked anyway?" 12 72 || exit 1
@@ -149,7 +150,7 @@ if ((RRPK_CFG_SERVER)); then
         SERVER_UDEV "USB/ALSA hotplug provider (optional libudev)" "$(flag SERVER_UDEV)" \
         SERVER_GPIO "GPIO v2 provider (requires libgpiod >= 2)" "$(flag SERVER_GPIO)" \
         SERVER_RTLSDR "RTL-SDR worker in optional bridge package" "$(flag SERVER_RTLSDR)" \
-        SERVER_HTTP "HTTPS directory fetch + mesh enrollment (libcurl)" "$(flag SERVER_HTTP)" || exit $?
+        SERVER_HTTP "Server catalog fetch and optional mesh enrollment" "$(flag SERVER_HTTP)" || exit $?
     menu_apply "$(< "$menu_choices")" SERVER_HAMLIB SERVER_GPSD SERVER_UDEV SERVER_GPIO SERVER_RTLSDR SERVER_HTTP
 fi
 if ((RRPK_CFG_CLIENT)); then
