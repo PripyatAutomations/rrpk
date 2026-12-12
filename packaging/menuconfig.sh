@@ -14,6 +14,8 @@ if ! command -v whiptail >/dev/null 2>&1; then
     install=()
     if command -v apt-get >/dev/null 2>&1; then
         install=(apt-get install -y --no-install-recommends whiptail)
+    elif [[ $(uname -s) == Darwin ]] && command -v brew >/dev/null 2>&1; then
+        install=(brew install newt)
     elif command -v dnf >/dev/null 2>&1; then
         install=(dnf install -y newt)
     elif command -v pacman >/dev/null 2>&1; then
@@ -27,7 +29,9 @@ if ! command -v whiptail >/dev/null 2>&1; then
     read -r answer || exit 2
     case "$answer" in
         y|Y|yes|YES)
-            if ((EUID == 0)); then
+            if [[ ${install[0]} == brew ]]; then
+                "${install[@]}" || exit $?
+            elif ((EUID == 0)); then
                 "${install[@]}" || exit $?
             else
                 command -v sudo >/dev/null 2>&1 || {
@@ -168,7 +172,11 @@ menu_cleanup
 echo "Build configuration saved: $(rrpk_config_path)"
 echo "Review selections with: ./toolkit config-show"
 if [[ ${RRPK_MENUCONFIG_SKIP_SETUP:-0} == 1 ]]; then
-    echo "Next: ./toolkit deps-list && sudo ./install-deps.sh && ./toolkit build"
+    if [[ $(uname -s) == Darwin ]]; then
+        echo "Next: ./toolkit deps-list && ./install-deps.sh && ./toolkit build"
+    else
+        echo "Next: ./toolkit deps-list && sudo ./install-deps.sh && ./toolkit build"
+    fi
 else
     bash packaging/menuconfig-setup.sh --after
 fi
