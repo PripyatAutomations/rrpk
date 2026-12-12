@@ -57,6 +57,10 @@ mapfile -t sources < <(rrpk_selected_sources)
 RRPK_CFG_BRIDGE=1
 RRPK_CFG_SERVER_RTLSDR=0
 [[ " $(rrpk_module_build_profiles rustyrig-rrbridge) " == *' pkg.rustyrig.no-rtlsdr '* ]]
+# A disabled server's saved RTL flag must not force USB DSP into a
+# client-only build that does not use an RTL-SDR.
+RRPK_CFG_SERVER_RTLSDR=1
+[[ " $(rrpk_module_build_profiles rustyrig-rrbridge) " == *' pkg.rustyrig.no-rtlsdr '* ]]
 RRPK_CFG_SERVER_RTLSDR=1
 [[ " $(rrpk_module_build_profiles rustyrig-rrbridge) " != *' pkg.rustyrig.no-rtlsdr '* ]]
 RRPK_CFG_SERVER_UDEV=0
