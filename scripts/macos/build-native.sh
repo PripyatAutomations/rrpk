@@ -31,11 +31,14 @@ for repo in "${repos[@]}"; do
   fi
 done
 common=(PREFIX="$prefix" LIBDIR="$prefix/lib" INCLUDEDIR="$prefix/include" CC=clang)
-echo '=== Build shared RustyAxe, IRC, script and GTK3 renderer ==='
-gmake -C "$src/librustyaxe" -j2 all "${common[@]}" \
-  WITH_UI=true WITH_GTK=true WITH_CURSES=false WITH_PULSE=false WITH_ALSA=false WITH_HTTP_CURL=false
-gmake -C "$src/librustyaxe" install "${common[@]}" \
-  WITH_UI=true WITH_GTK=true WITH_CURSES=false WITH_PULSE=false WITH_ALSA=false WITH_HTTP_CURL=false
+with_ui=false
+with_gtk=false
+if [[ "$mode" != server ]]; then with_ui=true; with_gtk=true; fi
+echo '=== Build shared RustyAxe, IRC and RustyScript (optional GTK3) ==='
+axe_options=(WITH_UI="$with_ui" WITH_GTK="$with_gtk" WITH_CURSES=false
+             WITH_PULSE=false WITH_ALSA=false WITH_HTTP_CURL=false)
+gmake -C "$src/librustyaxe" -j2 all "${common[@]}" "${axe_options[@]}"
+gmake -C "$src/librustyaxe" install "${common[@]}" "${axe_options[@]}"
 echo '=== Build shared protocol ==='
 gmake -C "$src/librrprotocol" -j2 all "${common[@]}" WITH_RTP=false
 gmake -C "$src/librrprotocol" install "${common[@]}" WITH_RTP=false
