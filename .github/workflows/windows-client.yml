@@ -36,7 +36,7 @@ jobs:
           echo "Building rustyrig-client commit $(git -C src/rustyrig-client rev-parse --short HEAD)"
           git -C src/rustyrig-client log -1 --format="Client commit: %h %s"
           git -C src/rustyrig-client show -s --format="Client revision: %H" HEAD
-          echo "Checking quiet launcher and separate debug console on Win64"
+          echo "Checking selectable GTK typography in theme editor on Win64"
           bash src/rustyrig-client/rrclient/win32/install-deps.sh
       - name: Compile actual client and shared dependencies
         run: bash packaging/windows/build-client.sh
