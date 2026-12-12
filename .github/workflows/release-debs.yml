@@ -6,11 +6,13 @@ on:
       collection: {required: true, type: string}
       release_tag: {required: true, type: string}
       rrpk_commit: {required: true, type: string}
+      publish_release: {required: false, type: boolean, default: false}
   workflow_dispatch:
     inputs:
       collection: {description: 'Pinned collection name', required: false, type: string}
       release_tag: {description: 'Published release tag', required: false, type: string}
       rrpk_commit: {description: 'Pinned rrpk commit', required: false, type: string}
+      publish_release: {description: 'Create a new release/tag (Debian-only)', required: false, type: boolean, default: false}
 
 permissions:
   contents: read
@@ -153,7 +155,7 @@ jobs:
           path: logs/
           if-no-files-found: ignore
   publish:
-    if: github.event_name == 'workflow_dispatch'
+    if: inputs.publish_release == true
     needs: build
     runs-on: ubuntu-24.04
     permissions:
