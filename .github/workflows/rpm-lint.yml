@@ -1,0 +1,35 @@
+name: RPM packaging lint (no package build)
+on:
+  pull_request:
+    paths:
+      - 'packaging/rpm/**'
+      - 'packaging/*rpm.sh'
+      - '.github/workflows/release-rpms.yml'
+      - '.github/workflows/release-all-platforms.yml'
+      - '.github/workflows/rpm-lint.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  spec:
+    runs-on: ubuntu-24.04
+    container: fedora:43
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install RPM spec parser (no RustyRig build SDKs)
+        run: dnf install -y --setopt=install_weak_deps=False rpm-build
+      - name: Validate split-package spec and shell syntax
+        run: |
+          set -euo pipefail
+          bash -n packaging/build-rpms.sh packaging/install-deps-rpm.sh \
+            packaging/install-rpm.sh packaging/reinstall-rpm.sh packaging/uninstall-rpm.sh
+          rpmspec --parse packaging/rpm/rustyrig.spec > /tmp/rustyrig.spec.expanded
+          for name in rustyrig-common rustyrig-client rustyrig-client-gtk \
+                      rustyrig-server rustyrig-fwdsp librustyaxe1 \
+                      librrprotocol1 librustyrig1; do
+            grep -Eq "^Name:[[:space:]]+$name$|^%package -n $name$" packaging/rpm/rustyrig.spec
+          done
+          grep -Fq '%files -n rustyrig-client' packaging/rpm/rustyrig.spec
+          grep -Fq '%files -n rustyrig-server' packaging/rpm/rustyrig.spec
+          grep -q '%install' packaging/rpm/rustyrig.spec
