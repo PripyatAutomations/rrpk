@@ -26,7 +26,7 @@ work=${RRPK_MACOS_WORK:-"$root/build/macos"}
 for target in client server; do
   [[ "$mode" == both || "$mode" == "$target" ]] || continue
   formula="$work/homebrew/rustyrig-$target.rb"
-  if brew list --versions "rustyrig-$target" >/dev/null 2>&1; then
+  if [[ -n $(brew list --versions "rustyrig-$target" 2>/dev/null) ]]; then
     HOMEBREW_NO_INSTALL_FROM_API=1 brew reinstall --formula "$formula"
   else
     HOMEBREW_NO_INSTALL_FROM_API=1 brew install --formula "$formula"
