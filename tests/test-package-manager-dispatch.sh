@@ -26,14 +26,15 @@ fi
 if RRPK_PACKAGE_FAMILY=bogus rrpk_package_family >/dev/null 2>&1; then
    echo "FAIL: unsupported package family accepted" >&2; exit 1
 fi
-for action in install-deps uninstall; do
-   test -f "$root/$action.sh"
-   bash -n "$root/$action.sh"
-   case "$action" in
-      install-deps) test -f "$root/packaging/install-deps-deb.sh" ;;
-      uninstall) test -f "$root/packaging/uninstall-deb.sh" ;;
-   esac
-done
+# Dependencies are installed through toolkit; wrapper is private.
+test ! -e "$root/install-deps.sh"
+test -f "$root/scripts/install-deps.sh"
+bash -n "$root/scripts/install-deps.sh"
+grep -Fq 'install-deps) exec bash "$root/scripts/install-deps.sh"' "$root/toolkit"
+test -f "$root/packaging/install-deps-deb.sh"
+test -f "$root/uninstall.sh"
+bash -n "$root/uninstall.sh"
+test -f "$root/packaging/uninstall-deb.sh"
 for script in "$root"/packaging/*.sh; do
    bash -n "$script"
 done
@@ -63,7 +64,7 @@ echo "PASS: rrpk distro detection, wrappers, -j4 defaults and packaging syntax"
 # The user-facing root should not accumulate a second set of helper scripts.
 for file in "$root"/*.sh; do
    case "${file##*/}" in
-      install-deps.sh|uninstall.sh|toolkit.sh) ;;
+      uninstall.sh|toolkit.sh) ;;
       *) echo "FAIL: unexpected root helper: $file" >&2; exit 1 ;;
    esac
 done
