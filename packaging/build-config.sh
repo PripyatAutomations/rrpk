@@ -133,7 +133,6 @@ rrpk_config_load() {
             RRPK_CFG_MODEM_MODEM73|\
             RRPK_CFG_MODEM_MERCURY|\
             RRPK_CFG_MODEM_DATA2G|\
-            RRPK_CFG_MODEM_FMLINK|\
             RRPK_CFG_MODEM_ACARS) ;;
             *) echo "Unknown build setting $key in $file" >&2; return 2 ;;
         esac
