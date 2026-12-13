@@ -25,6 +25,7 @@ command -v ginstall >/dev/null
 command -v pkg-config >/dev/null
 # Fetch only missing repositories: never overwrite a user's checkout.
 repos=(librustyaxe librrprotocol librustyrig rustyrig-client rustyrig-rrserver)
+if [[ ${RRPK_MACOS_WITH_MODEMS:-0} == 1 ]]; then repos+=(rustyrig-modems); fi
 for repo in "${repos[@]}"; do
   if [[ ! -d "$src/$repo/.git" ]]; then
     git clone --depth 1 "https://github.com/PripyatAutomations/$repo.git" "$src/$repo"
@@ -46,6 +47,15 @@ gmake -C "$src/librrprotocol" install "${common[@]}" WITH_RTP=false
 echo '=== Build shared graph and native fwdsp worker ==='
 gmake -C "$src/librustyrig" -j2 all "${common[@]}"
 gmake -C "$src/librustyrig" install "${common[@]}"
+if [[ ${RRPK_MACOS_WITH_MODEMS:-0} == 1 ]]; then
+  echo '=== Build and stage native macOS C modem workers ==='
+  gmake -C "$src/rustyrig-modems" -j"$jobs" macos \
+    MACOS_WORKERS="$RRPK_MACOS_MODEM_WORKERS" CC=clang
+  gmake -C "$src/rustyrig-modems" macos-install \
+    MACOS_WORKERS="$RRPK_MACOS_MODEM_WORKERS" PREFIX="$prefix" CC=clang
+  echo "Modems staged at $prefix/libexec/rustyrig/modems"
+  echo "Set RR_MODEM_WORKER_DIR=$prefix/libexec/rustyrig/modems when running the unstaged client."
+fi
 if [[ "$mode" == client || "$mode" == both ]]; then
   echo '=== Build macOS client ==='
   gmake -C "$src/rustyrig-client" -j2 PROFILE=darwin world "${common[@]}" USE_RTLSDR=false
