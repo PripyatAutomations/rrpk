@@ -213,6 +213,9 @@ if ((RRPK_CFG_MODEMS || RRPK_CFG_MODEMS_GPL3)); then
         modem_add GPL3_RSID "RSID mode detection (GPLv3+)"
         modem_add GPL3_PI4 "PI4 beacons experimental RX (GPLv3+)"
         modem_add GPL3_WSPR "WSPR external wsprd (GPLv3+)"
+        modem_add GPL3_MT63 "MT63 RX (GPLv3+; optional Node @hamstudy/mt63)"
+        modem_add GPL3_PSKR "PSK Robust RX (GPLv3+; optional fldigi-web WASM)"
+        modem_add GPL3_PSK8 "8PSK RX (GPLv3+; optional fldigi-web WASM)"
     fi
     menu_checklist "5/5: Modem workers" \
         "Choose workers from the enabled modem packages; known licenses are in ()." \
