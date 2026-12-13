@@ -7,9 +7,9 @@ done
 . .package-scope.sh
 rrpk_scope_parse
 [[ "$RRPK_SCOPE" == all ]]
-rrpk_scope_parse --all
+RRPK_ALLOW_LEGACY_SCOPE=1 rrpk_scope_parse --all
 [[ "$RRPK_SCOPE" == all ]]
-rrpk_scope_parse --with-server
+RRPK_ALLOW_LEGACY_SCOPE=1 rrpk_scope_parse --with-server
 [[ "$RRPK_SCOPE" == server ]]
 [[ "$(rrpk_scope_profile)" == pkg.rustyrig.server-only ]]
 rrpk_scope_package rustyrig-server
@@ -18,7 +18,7 @@ rrpk_scope_package rustyrig-server
 ! rrpk_scope_package gmatrix
 rrpk_scope_package rustyrig-fwdsp
 rrpk_scope_package rustyrig-common
-rrpk_scope_parse --with-client
+RRPK_ALLOW_LEGACY_SCOPE=1 rrpk_scope_parse --with-client
 [[ "$RRPK_SCOPE" == client ]]
 [[ "$(rrpk_scope_profile)" == pkg.rustyrig.client-only ]]
 rrpk_scope_package rustyrig-client
@@ -37,7 +37,18 @@ if rrpk_scope_parse --nonesuch >/dev/null 2>&1; then
     echo "Unknown scope option accepted" >&2
     exit 1
 fi
-echo "PASS: Debian package scope flags, shared packages, and shell syntax"
+# Human-facing flags must fail with guidance to menuconfig.
+for scope in --all --with-server --with-client; do
+    if output=$(CI=false RRPK_ALLOW_LEGACY_SCOPE=0 bash -c '. ./.package-scope.sh; rrpk_scope_parse "$1"' _ "$scope" 2>&1); then
+        echo "Legacy interactive scope incorrectly accepted: $scope" >&2
+        exit 1
+    fi
+    [[ $output == *"./toolkit menuconfig"* ]] || {
+        echo "Missing menuconfig guidance for $scope: $output" >&2
+        exit 1
+    }
+done
+echo "PASS: menuconfig-first scope selection, legacy CI compatibility and shell syntax"
 # Verify load-limit parsing independently of the compiler-job budget.
 rrpk_scope_parse -j8 -l -c dev
 [[ $RRPK_BUILD_JOBS == 8 && $RRPK_BUILD_LOAD == unlimited && $RRPK_REF_VALUE == dev ]]
