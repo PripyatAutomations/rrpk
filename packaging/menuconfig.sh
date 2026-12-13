@@ -1,0 +1,242 @@
+#!/usr/bin/env bash
+# Optional interactive front end; whiptail is the libnewt tool used by
+# Debian's dialog/debconf frontend. Never required for unattended builds.
+set -euo pipefail
+cd "$(dirname -- "$0")/.."
+. packaging/build-config.sh
+rrpk_config_load
+# Interactive launchers frequently redirect stdin or stderr (tee, wrappers,
+# IDEs), even when a real controlling TTY is available. Use /dev/tty rather
+# than requiring the inherited standard streams to be terminals.
+if ! (: </dev/tty >/dev/tty) 2>/dev/null; then
+    echo "menuconfig needs a controlling terminal (/dev/tty). For CI, write .rrpk-build.conf with 0/1 settings." >&2
+    exit 2
+fi
+if [[ $(uname -s) == Darwin ]] && command -v brew >/dev/null 2>&1; then
+    export PATH="$(brew --prefix newt)/bin:$PATH"
+fi
+if ! command -v whiptail >/dev/null 2>&1; then
+    echo "The menu uses whiptail (libnewt). It is optional for noninteractive builds." >&2
+    install=()
+    if command -v apt-get >/dev/null 2>&1; then
+        install=(apt-get install -y --no-install-recommends whiptail)
+    elif [[ $(uname -s) == Darwin ]] && command -v brew >/dev/null 2>&1; then
+        install=(brew install newt)
+    elif command -v dnf >/dev/null 2>&1; then
+        install=(dnf install -y newt)
+    elif command -v pacman >/dev/null 2>&1; then
+        install=(pacman -S --needed libnewt)
+    fi
+    if (("${#install[@]}" == 0)); then
+        echo "Install your distribution's whiptail/libnewt package, then rerun ./toolkit menuconfig." >&2
+        exit 2
+    fi
+    printf 'Install it now using %s? [y/N] ' "${install[*]}" >/dev/tty
+    read -r answer </dev/tty || exit 2
+    case "$answer" in
+        y|Y|yes|YES)
+            if [[ ${install[0]} == brew ]]; then
+                "${install[@]}" || exit $?
+            elif ((EUID == 0)); then
+                "${install[@]}" || exit $?
+            else
+                command -v sudo >/dev/null 2>&1 || {
+                    echo 'sudo is unavailable; install whiptail using your system package manager.' >&2
+                    exit 2
+                }
+                sudo -- "${install[@]}" || exit $?
+            fi ;;
+        *) echo 'No changes made. Install whiptail manually, then rerun ./toolkit menuconfig.' >&2; exit 2 ;;
+    esac
+    command -v whiptail >/dev/null 2>&1 || {
+        echo 'whiptail was not installed successfully.' >&2
+        exit 2
+    }
+fi
+# Fetch the currently selected source repos before showing module choices.
+# Only missing checkouts are cloned; existing working trees are untouched.
+# Test harnesses can disable network/package setup independently of the UI.
+if [[ ${RRPK_MENUCONFIG_SKIP_SETUP:-0} != 1 ]]; then
+    bash packaging/menuconfig-setup.sh --before
+fi
+# Whiptail paints to stdout and writes selections to stderr by default.
+# NEVER call whiptail inside $(...): that captures the screen instead of
+# displaying it, and an interrupted curses session can leave a blue terminal.
+# Keep the screen on /dev/tty and send only the selection data to fd 3.
+menu_choices=$(mktemp "${TMPDIR:-/tmp}/rrpk-menuconfig.XXXXXXXX") || exit 1
+menu_tty_state=$(stty -g </dev/tty 2>/dev/null || true)
+menu_cleanup() {
+    local rc=$?
+    trap - EXIT INT TERM HUP
+    rm -f -- "$menu_choices"
+    if [[ -n $menu_tty_state ]]; then
+        stty "$menu_tty_state" </dev/tty 2>/dev/null || stty sane </dev/tty 2>/dev/null || :
+    fi
+    # Do not gate terminal restoration on stderr, which may be a log file.
+    tput sgr0 >/dev/tty 2>/dev/null || :
+    tput rmcup >/dev/tty 2>/dev/null || :
+    tput cnorm >/dev/tty 2>/dev/null || :
+    return "$rc"
+}
+trap menu_cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
+
+menu_rows=0 menu_cols=0
+read -r menu_rows menu_cols < <(stty size </dev/tty 2>/dev/null || echo "0 0")
+if ((menu_rows < 15 || menu_cols < 56)); then
+    printf 'Menu needs at least a 56-column, 15-row terminal (currently %sx%s). Resize your terminal and retry.\n' \
+        "$menu_cols" "$menu_rows" >&2
+    exit 2
+fi
+menu_height=$((menu_rows > 24 ? 21 : menu_rows - 3))
+menu_width=$((menu_cols > 84 ? 78 : menu_cols - 4))
+menu_list_height=$((menu_height - 8))
+
+menu_checklist() {
+    local title=$1 prompt=$2
+    shift 2
+    : > "$menu_choices"
+    whiptail --backtitle "RustyRig rrpk build configuration" --title "$title" \
+        --separate-output --output-fd 3 \
+        --checklist "$prompt" "$menu_height" "$menu_width" "$menu_list_height" "$@" \
+        </dev/tty > /dev/tty 3>"$menu_choices"
+}
+menu_apply() {
+    local selected=$1
+    shift
+    local key
+    for key in "$@"; do
+        printf -v "RRPK_CFG_$key" '%s' 0
+    done
+    while IFS= read -r key; do
+        [[ -n $key ]] || continue
+        local found=0 candidate
+        for candidate in "$@"; do
+            if [[ "$key" == "$candidate" ]]; then found=1; break; fi
+        done
+        ((found)) || { echo "Invalid menu selection: $key" >&2; return 2; }
+        printf -v "RRPK_CFG_$key" '%s' 1
+    done <<< "$selected"
+}
+flag() { local key="RRPK_CFG_$1"; if ((${!key})); then printf ON; else printf OFF; fi; }
+menu_checklist "1/5: What to build" \
+    "Select the targets. Space toggles; Tab moves to Next/Cancel." \
+    SERVER "Native RustyRig server" "$(flag SERVER)" \
+    CLIENT "GTK/TUI RustyRig client" "$(flag CLIENT)" \
+    ESP32 "ESP32 node firmware (NOT YET BUILDABLE)" "$(flag ESP32)" || exit $?
+menu_apply "$(< "$menu_choices")" SERVER CLIENT ESP32
+if ((RRPK_CFG_ESP32)); then
+    whiptail --title "ESP32 unavailable" --msgbox \
+      "rustyrig-esp32 has no firmware build system yet. The target is shown for planning, but cannot currently be selected." 11 70 </dev/tty >/dev/tty
+    exit 2
+fi
+if ((!RRPK_CFG_SERVER && !RRPK_CFG_CLIENT)); then
+    whiptail --title "No build targets" --msgbox "Choose server or client." 8 48 </dev/tty >/dev/tty
+    exit 2
+fi
+menu_checklist "2/5: Shared / add-on modules" \
+    "Select add-ons. FWDSP OFF is saved for v2.0 but cannot build on 1.x." \
+    FWDSP "DSP worker (REQUIRED for current client/server)" "$(flag FWDSP)" \
+    PULSE "PulseAudio/PipeWire-Pulse backend" "$(flag PULSE)" \
+    ALSA "ALSA backend" "$(flag ALSA)" \
+    HTTP_CURL "Outbound HTTP provider (optional libcurl module)" "$(flag HTTP_CURL)" \
+    BRIDGE "rrbridge / SDR bridge workers" "$(flag BRIDGE)" \
+    MODEMS "Receive-only modem workers" "$(flag MODEMS)" \
+    MODEMS_GPL3 "GPLv3 modem extensions" "$(flag MODEMS_GPL3)" \
+    CALLSIGN "Callsign lookup service" "$(flag CALLSIGN)" || exit $?
+menu_apply "$(< "$menu_choices")" FWDSP PULSE ALSA HTTP_CURL BRIDGE MODEMS MODEMS_GPL3 CALLSIGN
+if ((!RRPK_CFG_FWDSP)); then
+    whiptail --title "FWDSP (v2.0 planning)" --yesno \
+       "FWDSP is required by today's client and server. You may SAVE it unchecked as a future v2.0 plan, but dependency installation and building will stop with an explanation. Save it unchecked anyway?" 12 72 </dev/tty >/dev/tty || exit 1
+fi
+if ((RRPK_CFG_SERVER)); then
+    menu_checklist "3/5: Server modules" \
+        "Server add-ons: unchecked modules do not need their development SDKs." \
+        SERVER_HAMLIB "Hamlib CAT rig backend" "$(flag SERVER_HAMLIB)" \
+        SERVER_GPSD "GPSD provider" "$(flag SERVER_GPSD)" \
+        SERVER_UDEV "USB/ALSA hotplug provider (optional libudev)" "$(flag SERVER_UDEV)" \
+        SERVER_GPIO "GPIO v2 provider (requires libgpiod >= 2)" "$(flag SERVER_GPIO)" \
+        SERVER_RTLSDR "RTL-SDR worker in optional bridge package" "$(flag SERVER_RTLSDR)" \
+        SERVER_HTTP "Server catalog fetch and optional mesh enrollment" "$(flag SERVER_HTTP)" || exit $?
+    menu_apply "$(< "$menu_choices")" SERVER_HAMLIB SERVER_GPSD SERVER_UDEV SERVER_GPIO SERVER_RTLSDR SERVER_HTTP
+fi
+if ((RRPK_CFG_CLIENT)); then
+    menu_checklist "4/5: Client modules" \
+        "TUI is part of the core client. GTK and local RTL-SDR are optional." \
+        CLIENT_GTK "GTK desktop frontend and gmatrix" "$(flag CLIENT_GTK)" \
+        CLIENT_CODECS "Optional FLAC/Ogg recording codec module" "$(flag CLIENT_CODECS)" \
+        CLIENT_RTLSDR "RTL-SDR worker in optional bridge package" "$(flag CLIENT_RTLSDR)" || exit $?
+    menu_apply "$(< "$menu_choices")" CLIENT_GTK CLIENT_CODECS CLIENT_RTLSDR
+fi
+# One modem chooser for both packages. GPLv3 workers remain isolated in
+# their own package and are offered here when that add-on is enabled on page 2.
+# Descriptions show the known worker license, not a claim about third-party
+# upstreams or modes whose licenses have not been established.
+if ((RRPK_CFG_MODEMS || RRPK_CFG_MODEMS_GPL3)); then
+    modem_keys=()
+    modem_items=()
+    modem_add() {
+        local key=$1 description=$2
+        modem_keys+=("$key")
+        modem_items+=("$key" "$description" "$(flag "$key")")
+    }
+    if ((RRPK_CFG_MODEMS)); then
+        modem_add MODEM_FT8 "FT8 decoder (GPLv2)"
+        modem_add MODEM_FT4 "FT4 decoder (GPLv2)"
+        modem_add MODEM_WEFAX "WEFAX fax (GPLv2)"
+        modem_add MODEM_APRS "APRS / KISS (GPLv2)"
+        modem_add MODEM_MULTIMON "Multimon NG wrapper (GPLv2)"
+        modem_add MODEM_RTTY "RTTY (GPLv2)"
+        modem_add MODEM_HELL "Hellschreiber (GPLv2)"
+        modem_add MODEM_MFSK "MFSK (GPLv2)"
+        modem_add MODEM_NAVTEX "NAVTEX / SITOR-B (GPLv2)"
+        modem_add MODEM_THOR "THOR (GPLv2)"
+        modem_add MODEM_CW "CW decoder (GPLv2)"
+        modem_add MODEM_TIME "WWV / time (GPLv2)"
+        modem_add MODEM_SSTV "SSTV decoder"
+        modem_add MODEM_MODEM73 "MODEM73 (adapter not yet buildable)"
+        modem_add MODEM_MERCURY "Mercury (adapter not yet buildable)"
+        modem_add MODEM_DATA2G "Data2G (adapter not yet buildable)"
+        modem_add MODEM_ACARS "ACARS RX (GPLv2; external acarsdec)"
+    fi
+    if ((RRPK_CFG_MODEMS_GPL3)); then
+        modem_add GPL3_DOMINO "DominoEX (GPLv3+)"
+        modem_add GPL3_CONTESTIA "Contestia (GPLv3+)"
+        modem_add GPL3_THROB "Throb / ThrobX experimental RX (GPLv3+)"
+        modem_add GPL3_OLIVIA "Olivia RX / host-gated TX (GPLv3+)"
+        modem_add GPL3_PSK "PSK RX / host-gated TX (GPLv3+)"
+        modem_add GPL3_IFKP "IFKP experimental RX (GPLv3+)"
+        modem_add GPL3_FSQ "FSQ experimental RX (GPLv3+)"
+        modem_add GPL3_RSID "RSID mode detection (GPLv3+)"
+        modem_add GPL3_PI4 "PI4 beacons experimental RX (GPLv3+)"
+        modem_add GPL3_WSPR "WSPR external wsprd (GPLv3+)"
+    fi
+    menu_checklist "5/5: Modem workers" \
+        "Choose workers from the enabled modem packages; known licenses are in ()." \
+        "${modem_items[@]}" || exit $?
+    menu_apply "$(< "$menu_choices")" "${modem_keys[@]}"
+    unset -f modem_add
+    if ((RRPK_CFG_MODEMS)); then
+        menu_checklist "Modem transmit support" \
+            "Experimental build intent only. Runtime TX always needs explicit authorization, wiring, lease and confirmed PTT." \
+            MODEM_TX "Enable experimental modem TX build features (UNTESTED)" "$(flag MODEM_TX)" || exit $?
+        menu_apply "$(< "$menu_choices")" MODEM_TX
+    fi
+fi
+rrpk_config_save
+# Restore the terminal BEFORE writing instructions or asking for sudo. Keep
+# APT output outside ncurses and never leave a blue screen on interruption.
+menu_cleanup
+echo "Build configuration saved: $(rrpk_config_path)"
+echo "Review selections with: ./toolkit config-show"
+if [[ ${RRPK_MENUCONFIG_SKIP_SETUP:-0} == 1 ]]; then
+    if [[ $(uname -s) == Darwin ]]; then
+        echo "Next: ./toolkit deps-list && ./toolkit install-deps && ./toolkit build"
+    else
+        echo "Next: ./toolkit deps-list && sudo ./toolkit install-deps && ./toolkit build"
+    fi
+else
+    bash packaging/menuconfig-setup.sh --after
+fi
