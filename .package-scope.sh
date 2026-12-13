@@ -2,7 +2,8 @@
 # Select the build's binary-package families; supporting SDKs and fwdsp
 # remain shared dependencies in either mode.
 # The optional rrpk menu owns the target/module defaults, not config/ in the
-# retired firmware monorepo. Any command-line scope wins over the saved plan.
+# retired firmware monorepo. Interactive users select targets via menuconfig.
+# CI and explicit test-harness compatibility may still supply legacy scopes.
 . "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/packaging/build-config.sh"
 rrpk_scope_parse() {
     rrpk_config_load || return
@@ -48,13 +49,19 @@ rrpk_scope_parse() {
                     return 2
                 fi
                 RRPK_REF_MODE=default ;;
-            --with-server)
-                if (( !target_explicit )); then server=0; client=0; target_explicit=1; fi
-                server=1 ;;
-            --with-client)
-                if (( !target_explicit )); then server=0; client=0; target_explicit=1; fi
-                client=1 ;;
-            --all) server=1; client=1; target_explicit=1 ;;
+            --with-server|--with-client|--all)
+                if [[ ${CI:-} != true && ${RRPK_ALLOW_LEGACY_SCOPE:-0} != 1 ]]; then
+                    printf 'The %s option is obsolete for interactive builds.\n' "$1" >&2
+                    echo 'Please run ./toolkit menuconfig to select the components to build.' >&2
+                    echo 'Then rerun your command without --with-* or --all.' >&2
+                    return 2
+                fi
+                case "$1" in
+                    --with-server) if (( !target_explicit )); then server=0; client=0; target_explicit=1; fi; server=1 ;;
+                    --with-client) if (( !target_explicit )); then server=0; client=0; target_explicit=1; fi; client=1 ;;
+                    --all) server=1; client=1; target_explicit=1 ;;
+                esac ;;
+
             --with-testdata) RRPK_WITH_TESTDATA=1 ;;
             --headless-audio) RRPK_HEADLESS_AUDIO=1 ;;
             --audio-backends)
@@ -97,11 +104,11 @@ rrpk_scope_parse() {
                 RRPK_BUILD_JOBS=${RRPK_BUILD_JOBS#--jobs=}
                 ;;
             -h|--help)
-                printf 'Usage: %s [--all | --with-server | --with-client] [--with-testdata] [--headless-audio] [--audio-backends=keep|pulse|alsa|both|none] [-jN | -j N | --jobs=N] [-l | -lN] [-b BRANCH | -t TAG | -c COLLECTION | --default-refs]\n' "${0##*/}"
+                printf 'Usage: %s [--with-testdata] [--headless-audio] [--audio-backends=keep|pulse|alsa|both|none] [-jN | -j N | --jobs=N] [-l | -lN] [-b BRANCH | -t TAG | -c COLLECTION | --default-refs]\n' "${0##*/}"
                 return 10 ;;
             *)
                 printf 'Unknown option: %s\n' "$1" >&2
-                printf 'Usage: %s [--all | --with-server | --with-client] [-jN | -j N | --jobs=N] [-l | -lN] [-b BRANCH | -t TAG | -c COLLECTION | --default-refs]\n' "${0##*/}" >&2
+                printf 'Usage: %s [-jN | -j N | --jobs=N] [-l | -lN] [-b BRANCH | -t TAG | -c COLLECTION | --default-refs]\n' "${0##*/}" >&2
                 return 2 ;;
         esac
         shift
@@ -149,7 +156,7 @@ rrpk_scope_parse() {
         none) RRPK_CFG_PULSE=0; RRPK_CFG_ALSA=0 ;;
     esac
     if ((RRPK_HEADLESS_AUDIO)) && [[ $RRPK_SCOPE != server ]]; then
-        echo "--headless-audio requires --with-server (not client/all)" >&2
+        echo "--headless-audio requires a server-only menuconfig selection" >&2
         return 2
     fi
 }
