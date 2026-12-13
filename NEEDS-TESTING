@@ -1,0 +1,149 @@
+# NEEDS-TESTING — RustyRig hands-on validation backlog
+
+Last reviewed: 2026-12-12
+Owner: community / maintainers / hardware testers
+Status: candidates for **manual validation**, not a list of confirmed defects.
+This is intentionally separate from `TODO` (features not necessarily implemented) and CI (automated checks).
+
+## How to use this file
+
+- Check an item only after testing on a current build; note the build commit/tag, OS, rig/SDR, server(s), result, and any issue/PR link.
+- For failures, attach a bug-report bundle and sanitized logs (never passwords, private keys, tokens, recovery codes or personally identifying data).
+- `[ ]` needs testing; `[x]` verified by a human; `[~]` is not a valid Markdown checkbox, so retain `[ ]` and add **BLOCKED** or **N/A** where appropriate.
+- Prefer two-device/two-user and cross-server tests for networking, permissions, media, and authentication.
+- **P0**: security, accidental TX, data loss, loss of access, crashes; **P1**: core functional regressions; **P2**: UI polish / lower-risk behavior.
+- Items marked **experimental**, **planned**, or **if present** must only be tested once the implementation is available. They do not imply the feature is complete.
+- Keep release blockers distinct from functionality intentionally disabled by default.
+
+## P0 — Authentication, account recovery and trust
+
+- [ ] **P0** Default behavior: `security.prefer-cert-auth = false` on **both** rrserver and rrclient; existing TLS password logins work unchanged, including after upgrades/restarts.
+- [ ] **P0** Confirm the feature gate on mixed versions/settings (old client/new server; new client/old server; server true/client false; server false/client true), without automatic enrollment or account lockout.
+- [ ] **P0** Explicit opt-in (`security.prefer-cert-auth = true` at both ends): complete first password login, required password rotation, device-key enrollment, signed confirmation, then automatic disable of password login.
+- [ ] **P0** Reconnect with enrolled key after restart; validate nonce/token binding, replay rejection, forged/modified signatures, wrong account/key IDs, and missing/disabled/revoked keys.
+- [ ] **P0** Confirm user can explicitly **Enable Password Login** via Admin > Users; cancellation must not change the setting; server must reject unconfirmed or unauthorized re-enablement.
+- [ ] **P0** Recover via administrator temporary password reset; confirm expiration/mandatory change, admin/owner permissions, logged audit events and no secret leakage.
+- [ ] **P0** Disable-password safety: no disable before verified usable key; last verified key cannot be revoked while password login is disabled; enrollment retry/ACK loss and interrupted confirmation must not strand account.
+- [ ] **P0** Password rules enforced at all entry points (self-service, administrator, bootstrap/reset): 12–256 characters, 3 character classes, exclude username; check short/long/unicode/whitespace/bad characters, and helpful error messages.
+- [ ] **P0** Existing accounts, guest account and privileged admin/owner accounts retain intended compatibility and recoverability after SQLite migration.
+- [ ] **P0** Check key files' ownership/modes, per-user/per-server isolation, symlink and file-permission defenses, backups/migration, missing/unwritable configuration directory, and new-device enrollment.
+- [ ] **P0** Windows client remains on password login until native secure key storage is supported; macOS/Linux key persistence, signing, and permissions work on real systems.
+- [ ] **P0** Authenticated TLS required; SPKI pinning/TOFU prompts and mismatch handling; changing server/domain requires deliberate trust reset. Test expired/reissued certs and rejected untrusted peers.
+- [ ] **P0** Auth rate limiting, concurrent-session limits, expiration, lock/unlock/revoke behavior; active sessions after account or permissions changes; no credentials in notices/debug/bundles.
+- [ ] **P0** User/admin hierarchy: protected owner/admin accounts; `admin`, `owner`, `elmer`, `tx`, `rx`, `remote-admin`, `media.source`, `bridge.*`, `websdr.*`, `serial.*`, files permissions; no privilege escalation across mesh.
+- [ ] **P0** Mesh enrollment, trust/revocation, cross-site account identities, cross-server admin actions; failure and reconnect behavior with untrusted peers.
+
+## P0 — RF TX, CW and rig safety
+
+- [ ] **P0** FT-891 direct Yaesu serial backend and hamlib backend: 38400 8N1, CAT read/write, split/VFO support detection, power/mode/frequency readback; always PTT OFF after reconnect/restart/crash.
+- [ ] **P0** FT-991A via rigctld: VFO changes, supported/unsupported operations, reconnect and device loss.
+- [ ] **P0** Tune from memory, VFO widget, RF waterfall/spectrum, CAT, and remote UI: physical/remote receiver and displayed VFO must always agree; rapid tuning/race/stale state tests.
+- [ ] **P0** TX permissions and talk-control ownership: rig PTT vs voice-room PTT must remain separate; unauthorized users cannot TX; PTT drops on disconnect, loss of privileges, or worker exit.
+- [ ] **P0** CW KEY pins on rig backends and virtual rigs: KEY IN/OUT vs PTT behavior, CW mode routing, manual/keyer activation, de-key on errors/disconnect.
+- [ ] **P0** Tone detector DETECT boolean, threshold/frequency/tolerance, signal indication and KEY wiring; verify no spurious key-down with noise or disconnected audio (when live graph integration is available).
+- [ ] **P0** Server routing changes under active PTT/KEY, including disabled/invalid graphs, never leave transmitter keyed.
+- [ ] **P0** Multi-rig and multi-user use: no cross-rig CAT/PTT leakage, correct VFO/rig-room association, peer reconnects and permissions.
+
+## P0/P1 — Audio and graph execution
+
+- [ ] **P0** Client/server routing graphs: save/apply/restart preserves graph; invalid or disconnected pins fail safely, no unintended TX; undo/redo cannot corrupt active graph.
+- [ ] **P1** ALSA and PulseAudio backends; Windows native audio; macOS native audio (when available); missing device, hotplug, sample-rate mismatch, desktop session/DBus and headless server.
+- [ ] **P1** 16 kHz server bus and 44.1/48 kHz HQ bus: resampling only as needed; stereo/mono L/R wiring, gain 25–200%, idle clocks, live rewire, underruns/feedback.
+- [ ] **P1** FM-DX/SDR 44.1/48 kHz source path, AF waterfall adapting to source sample rates, `local.sdr.*.hq`, recording playback and synchronized output.
+- [ ] **P1** Local SDR audio accepted by primary mixer (including `local.sdr.A` / `route=M`); verify PCM counters, audible output and recovery.
+- [ ] **P1** Audio block matrix: resampler, mixer, gain, filters (low/band/high-pass), COS/squelch, noise gate, CNG, oscillator, autonotch/Beep Buster, split/junction, and trunk pairs.
+- [ ] **P1** Server/client routing editor parity: identical behavior for pin addressing (`rx.mix/input.left`), pin types (mono wires labeled AUDIO), wire branches, joins and crossed cables.
+- [ ] **P1** Live SrvRouting graph: subscribe, editable/read-only history, Apply semantics, Add availability, handling of invalid `trunk.0`, recovery from stalled loading.
+- [ ] **P1** Magnetic docking/rig groups: drag in/out resistance, push/shove, full-group drag, docking settings, snap/layout persistence and undo/redo.
+- [ ] **P1** Rackbay/patchbay: multiple pages, reorder/delete, block placement, alignment/distribution, send-connected-blocks-to-page, rack-unit snapping and cross-page trunk labels.
+- [ ] **P1** Pan/zoom redraw stress: schematic remains intact after panning, wires/junctions don't glitch, selection/movement/keyboard pan and auto-pan work at HiDPI.
+- [ ] **P1** Audio recordings: RX/TX capture, TX-only while keyed, multi-rig separation, file lifecycle, codec workers and playback.
+
+## P1 — SDR directory, waterfall and remote receivers
+
+- [ ] **P1** Global server catalog is preferred when online; no local upstream requests during startup; SDR Directory opens trigger refresh **only if stale**; offline last-good catalog/cache works.
+- [ ] **P1** Provider parsing, availability and deduplication: Kiwi/Aether, CQDX, ReceiverBook, OpenWebRX, SpyServer, UberSDR, FM-DX, SDRList, SDRx (if enabled), local/cluster receivers.
+- [ ] **P1** Directory filters: Favorites-only, random and sequential connections, Show Web-only, Show unreachable, hide rate-limited, recents, provider selection; ensure favorites aren't reduced to one after toggling filters.
+- [ ] **P1** TLS/SSL errors for directory providers: clear errors, proxy settings, retries/backoff, no stale-data erasure, remote server cache efficiency.
+- [ ] **P1** Kiwi native tuning/mode acknowledgments, RF waterfall and audio, directory vs map Connect parity, disconnected/unavailable receiver handling.
+- [ ] **P1** RF waterfall zoom persists per waterfall across restart/SDR switching; spectrum clicks and VFO frequency remain synchronized; tuning under high latency.
+- [ ] **P1** Offline map tiles, place labels/gridsquare overlays, multi-site markers and map popup controls; HiDPI layout and right-click connect/favorite.
+- [ ] **P1** rrbridge / rrsdbridge remote receiver startup, media/control separation, port selection and worker termination/reconnect; direct USB RTL-SDR bypasses rrbridge on supported hosts.
+- [ ] **P1** Source failover, unreachable marking, reconnect loops, duplicate room cleanup and pending → FAILED state after retries.
+
+## P1 — Voice/chat/mesh and administration
+
+- [ ] **P1** Voice chat in ordinary rooms (not rig/SDR rooms): microphone mute, room-specific PTT, per-room mixer, sound devices, mute while codec changes.
+- [ ] **P1** Negotiate best common voice codec/bandwidth; add/remove low-capability user, no unnecessary transcoding, clear codec-change notice, no raw PCM16 voice fallback.
+- [ ] **P1** Room modes: `+m`, `+v`, `+o`, `+i`, `+s`, `+b`, `+k`, `+H`; test persistence, invitations (`/invite #room USER`), secret visibility, regex ban/quiet behavior and privilege boundaries.
+- [ ] **P1** Room browser across connected rrservers: dropdown selection consistent on every Admin tab; privileged ban/delete/invite/join on remote servers, rejection when unauthorized.
+- [ ] **P1** Rejoin custom rooms on reconnect, exclude auto-voice setup in rig/SDR rooms; remote mesh room propagation without ghost rooms.
+- [ ] **P1** Admin Users: create/edit/reset/set password, full-rig access, privileges, max sessions, expiry/change-required, password-login flag and confirmations across selected servers.
+- [ ] **P1** Admin Rooms/Logs/Audit/Sessions/Quotas: layout, pagination, permission propagation, server chooser, cross-site actions, timestamp and cursor correctness.
+- [ ] **P1** Remote files: permission checks, upload/download, path traversal rejection, interrupted transfers, ownership, large files and stale dialogs.
+- [ ] **P1** Client voice/chat reliability under slow peers; backpressure / transport status -4, queue drain/retry, memory growth, reconnect while speaking.
+
+## P1/P2 — Modems, terminal, scripting, UI
+
+- [ ] **P1** Real on-air or recorded-signal decoding: FT8, APRS 1200/9600, WEFAX, SSTV RX, NAVTEX/SITOR-B, AMTOR-B, MFSK32/64, DominoEX and multimon-ng wrapper.
+- [ ] **P1** Decoders at 16/48 kHz including resampling, multiple parallel modem tabs, no stream starvation, proper off-frequency information and source persistence.
+- [ ] **P1** Terminal decoder-tab close options: Disable Source Block / Delete Source Block / Clear Decodes / Cancel; no accidental deletion or stale tab state.
+- [ ] **P1** Watches/callsign highlighting, CQ filter, regex watch, time/frequency labels; modem receive behavior in inactive tabs.
+- [ ] **P1** WWV/WWVB time decoders and CAP_SYS_TIME helper (if implemented): privileged system clock change confirmation, never silently change time.
+- [ ] **P1** RustyScript: execution permissions, script blocks and pins, script editor Validate/Indent/debugger, HTTP module/backend selection, per-script SQLite isolation and UI callbacks.
+- [ ] **P1** Macro recorder, hotkeys, scope/filter and conflicts across tabs; script autoload/SIGHUP reload and errors without crashes (if implemented).
+- [ ] **P1** Client top panel resize: Chat/Status/room views retain complete text-entry/send bar at small window sizes and HiDPI.
+- [ ] **P1** Floating windows: roll-up to toolbar, restore geometry, debug/log/recordings/script manager toggle, shrinkwrap, resize/position and no overflow beyond client window.
+- [ ] **P1** Resource meter: per-process/worker and per-thread bars, distinct theme-aware colors, correctly scaled CPU/RAM, window resizing and drill-down/full-history graph; long-press/right-click popup.
+- [ ] **P2** Ctrl-Left/Right tab navigation consistency across Config, Routing and Admin; toolbar/menu consistency; light/dark/GTK theme chooser and font readability on Windows.
+- [ ] **P2** Patchbay/rackbay menu organization, magnetic docking submenu, schematic menu, keyboard movement, pin/wire legends and tooltips.
+- [ ] **P2** Bug report workflow: collect logs/screenshots with user consent, produce valid `.tgz`, show copyable save path, scrub credentials and avoid excessive/private data.
+
+## P1 — Packaging, upgrades and platforms
+
+- [ ] **P1** `./toolkit` on Debian/Devuan trixie: menuconfig (no corrupted terminal on Ctrl-C), fetch-before-menu, dependency preview/install prompt, sudo handling, build/reinstall/uninstall/clean, cache behavior.
+- [ ] **P1** Source branch/collection switching and daily/release snapshots: reproducible revisions, no forced source-tree changes, no unnecessary rebuild for rrpk metadata/CI-only changes.
+- [ ] **P1** Optional module packaging: headless/minimal rrserver without optional curl/hamlib/gpiod/fwdsp/SDR workers where supported; no missing shared dependencies or silent feature loss.
+- [ ] **P1** Debian .debs install in proper order, upgrades from pre-split v1.x and post-split, system service startup, auth database migration, retained conffiles and clean removal.
+- [ ] **P1** Fedora RPM install/upgrade/remove, service and dependency boundaries on a real Fedora host; rpm release archive and manifest checks.
+- [ ] **P1** Windows x64 NSIS client: install/start without distracting console, GTK themes/fonts, user data paths/SQLite persistence, native sound, uninstall/reinstall.
+- [ ] **P1** macOS host detection/dependencies and native build/install/launch, optional missing modules, sound/UI, package/Homebrew artifacts and real-machine validation.
+- [ ] **P1** Coordinated release assets: **one tarball per distro/platform** containing all packages plus checksums/manifest, no ZIP-wrapped tar; Windows installer directly; no accidental mixing across platforms/versions.
+- [ ] **P1** Verify release automation packages only at release (not every CI push), correct signatures/checksums, successful extraction, and no stale build artifacts.
+- [ ] **P1** Verify CMake/Make parallel and load limits, colored build logs preserved via tee, failure stops entire build; package-debug symbols and package boundaries.
+- [ ] **P2** Test user-facing installation documentation across fresh, upgraded, offline, low-permission and minimal hosts.
+
+## P1 — Stability, resource use and hardware edge cases
+
+- [ ] **P1** rrclient memory/CPU baseline for 30–120 minutes idle, repeated SDR Directory open/filter/close, repeated connect/disconnect, room switching and many waterfalls; identify slow leaks vs normal growth.
+- [ ] **P1** Large graph, many users/rooms/receivers, weak hardware and high latency/loss; verify responsiveness and queue backpressure.
+- [ ] **P1** Subprocess crashes: rrbridge, rrsdbridge, fwdsp, LV2/modem processes; restart/reaping, no orphan devices or dangling PCM wires.
+- [ ] **P1** Server lifecycle: restart with active media and users, DB VACUUM/maintenance, disk full, corrupt SQLite/cache, permissions on state directories and recovery.
+- [ ] **P1** Sound/CAT device hotplug and system suspend/resume, link failures and TLS reconnect across server changes.
+- [ ] **P2** Light/dark/high-DPI, desktop and small-screen accessibility: keyboard-only navigation, selected state, readable block labels and clear error/confirmation dialogs.
+
+## Recommended first field-test matrix
+
+1. Debian/Devuan trixie Linux client ↔ same-version rrserver; FT-891 real CAT/PTT, then SDR only.
+2. Two Linux native clients ↔ one server for authentication, session limits, permissions and voice.
+3. Two rrservers connected by mesh with real users, shared catalog, room administration and auth revocation.
+4. Windows client ↔ Linux server, with cert-auth preference **disabled** (until Windows key storage is implemented).
+5. macOS client ↔ Linux server when native macOS build is installable.
+6. Fedora install/upgrade test host for RPM packaging, service startup, headless dependencies.
+
+## Test result template
+
+```text
+Item:
+Result: PASS / FAIL / BLOCKED / N/A
+Date:
+Tester:
+Build/tag/commit:
+Host OS + version:
+Server/rig/SDR/worker:
+Configuration (no secrets):
+Steps + expected vs actual:
+Logs/bug report / issue or PR:
+```
+
+This backlog should be updated as features land, regressions are fixed and manual validation is completed. A CI pass alone does **not** check a human-only item.
