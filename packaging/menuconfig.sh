@@ -170,47 +170,61 @@ if ((RRPK_CFG_CLIENT)); then
         CLIENT_RTLSDR "RTL-SDR worker in optional bridge package" "$(flag CLIENT_RTLSDR)" || exit $?
     menu_apply "$(< "$menu_choices")" CLIENT_GTK CLIENT_CODECS CLIENT_RTLSDR
 fi
-if ((RRPK_CFG_MODEMS)); then
+# One modem chooser for both packages. GPLv3 workers remain isolated in
+# their own package and are offered here when that add-on is enabled on page 2.
+# Descriptions show the known worker license, not a claim about third-party
+# upstreams or modes whose licenses have not been established.
+if ((RRPK_CFG_MODEMS || RRPK_CFG_MODEMS_GPL3)); then
+    modem_keys=()
+    modem_items=()
+    modem_add() {
+        local key=$1 description=$2
+        modem_keys+=("$key")
+        modem_items+=("$key" "$description" "$(flag "$key")")
+    }
+    if ((RRPK_CFG_MODEMS)); then
+        modem_add MODEM_FT8 "FT8 decoder (GPLv2)"
+        modem_add MODEM_FT4 "FT4 decoder (GPLv2)"
+        modem_add MODEM_WEFAX "WEFAX fax (GPLv2)"
+        modem_add MODEM_APRS "APRS / KISS (GPLv2)"
+        modem_add MODEM_MULTIMON "Multimon NG wrapper (GPLv2)"
+        modem_add MODEM_RTTY "RTTY (GPLv2)"
+        modem_add MODEM_HELL "Hellschreiber (GPLv2)"
+        modem_add MODEM_MFSK "MFSK (GPLv2)"
+        modem_add MODEM_NAVTEX "NAVTEX / SITOR-B (GPLv2)"
+        modem_add MODEM_THOR "THOR (GPLv2)"
+        modem_add MODEM_CW "CW decoder (GPLv2)"
+        modem_add MODEM_TIME "WWV / time (GPLv2)"
+        modem_add MODEM_SSTV "SSTV decoder"
+        modem_add MODEM_MODEM73 "MODEM73 (adapter not yet buildable)"
+        modem_add MODEM_MERCURY "Mercury (adapter not yet buildable)"
+        modem_add MODEM_DATA2G "Data2G (adapter not yet buildable)"
+        modem_add MODEM_FMLINK "FMlink KISS RX (MIT; optional Python + 48k)"
+        modem_add MODEM_ACARS "ACARS RX (GPLv2; external acarsdec)"
+    fi
+    if ((RRPK_CFG_MODEMS_GPL3)); then
+        modem_add GPL3_DOMINO "DominoEX (GPLv3+)"
+        modem_add GPL3_CONTESTIA "Contestia (GPLv3+)"
+        modem_add GPL3_THROB "Throb / ThrobX experimental RX (GPLv3+)"
+        modem_add GPL3_OLIVIA "Olivia RX / host-gated TX (GPLv3+)"
+        modem_add GPL3_PSK "PSK RX / host-gated TX (GPLv3+)"
+        modem_add GPL3_IFKP "IFKP experimental RX (GPLv3+)"
+        modem_add GPL3_FSQ "FSQ experimental RX (GPLv3+)"
+        modem_add GPL3_RSID "RSID mode detection (GPLv3+)"
+        modem_add GPL3_PI4 "PI4 beacons experimental RX (GPLv3+)"
+        modem_add GPL3_WSPR "WSPR external wsprd (GPLv3+)"
+    fi
     menu_checklist "5/5: Modem workers" \
-        "Select individual workers. Unavailable packet adapters cannot be enabled yet." \
-        MODEM_FT8 "FT8 decoder" "$(flag MODEM_FT8)" \
-        MODEM_FT4 "FT4 decoder" "$(flag MODEM_FT4)" \
-        MODEM_WEFAX "WEFAX fax" "$(flag MODEM_WEFAX)" \
-        MODEM_APRS "APRS / KISS" "$(flag MODEM_APRS)" \
-        MODEM_MULTIMON "Multimon NG wrapper" "$(flag MODEM_MULTIMON)" \
-        MODEM_RTTY "RTTY" "$(flag MODEM_RTTY)" \
-        MODEM_HELL "Hellschreiber" "$(flag MODEM_HELL)" \
-        MODEM_MFSK "MFSK" "$(flag MODEM_MFSK)" \
-        MODEM_NAVTEX "NAVTEX / SITOR-B" "$(flag MODEM_NAVTEX)" \
-        MODEM_THOR "THOR" "$(flag MODEM_THOR)" \
-        MODEM_CW "CW decoder" "$(flag MODEM_CW)" \
-        MODEM_TIME "WWV / time" "$(flag MODEM_TIME)" \
-        MODEM_SSTV "SSTV decoder" "$(flag MODEM_SSTV)" \
-        MODEM_MODEM73 "MODEM73 (adapter not yet buildable)" "$(flag MODEM_MODEM73)" \
-        MODEM_MERCURY "Mercury (adapter not yet buildable)" "$(flag MODEM_MERCURY)" \
-        MODEM_DATA2G "Data2G (adapter not yet buildable)" "$(flag MODEM_DATA2G)" \
-        MODEM_FMLINK "FMlink KISS RX (optional upstream Python + 48k)" "$(flag MODEM_FMLINK)" \
-        MODEM_ACARS "ACARS RX (external acarsdec + 48k)" "$(flag MODEM_ACARS)" || exit $?
-    menu_apply "$(< "$menu_choices")" MODEM_FT8 MODEM_FT4 MODEM_WEFAX MODEM_APRS MODEM_MULTIMON MODEM_RTTY MODEM_HELL MODEM_MFSK MODEM_NAVTEX MODEM_THOR MODEM_CW MODEM_TIME MODEM_SSTV MODEM_MODEM73 MODEM_MERCURY MODEM_DATA2G MODEM_FMLINK MODEM_ACARS
-    menu_checklist "Modem transmit support" \
-        "Experimental build intent only. Runtime TX always needs explicit authorization, wiring, lease and confirmed PTT." \
-        MODEM_TX "Enable experimental modem TX build features (UNTESTED)" "$(flag MODEM_TX)" || exit $?
-    menu_apply "$(< "$menu_choices")" MODEM_TX
-fi
-if ((RRPK_CFG_MODEMS_GPL3)); then
-    menu_checklist "GPLv3 modem workers" \
-        "Select individually installed GPLv3 workers. TX capability remains controlled by host authorization." \
-        GPL3_DOMINO "DominoEX" "$(flag GPL3_DOMINO)" \
-        GPL3_CONTESTIA "Contestia" "$(flag GPL3_CONTESTIA)" \
-        GPL3_THROB "Throb / ThrobX (experimental RX)" "$(flag GPL3_THROB)" \
-        GPL3_OLIVIA "Olivia RX / host-gated TX" "$(flag GPL3_OLIVIA)" \
-        GPL3_PSK "PSK RX / host-gated TX" "$(flag GPL3_PSK)" \
-        GPL3_IFKP "IFKP (experimental RX)" "$(flag GPL3_IFKP)" \
-        GPL3_FSQ "FSQ (experimental RX)" "$(flag GPL3_FSQ)" \
-        GPL3_RSID "RSID mode detection (experimental)" "$(flag GPL3_RSID)" \
-        GPL3_PI4 "PI4 beacons (experimental RX)" "$(flag GPL3_PI4)" \
-        GPL3_WSPR "WSPR (requires external wsprd)" "$(flag GPL3_WSPR)" || exit $?
-    menu_apply "$(< "$menu_choices")" GPL3_DOMINO GPL3_CONTESTIA GPL3_THROB GPL3_OLIVIA GPL3_PSK GPL3_IFKP GPL3_FSQ GPL3_RSID GPL3_PI4 GPL3_WSPR
+        "Choose workers from the enabled modem packages; known licenses are in ()." \
+        "${modem_items[@]}" || exit $?
+    menu_apply "$(< "$menu_choices")" "${modem_keys[@]}"
+    unset -f modem_add
+    if ((RRPK_CFG_MODEMS)); then
+        menu_checklist "Modem transmit support" \
+            "Experimental build intent only. Runtime TX always needs explicit authorization, wiring, lease and confirmed PTT." \
+            MODEM_TX "Enable experimental modem TX build features (UNTESTED)" "$(flag MODEM_TX)" || exit $?
+        menu_apply "$(< "$menu_choices")" MODEM_TX
+    fi
 fi
 rrpk_config_save
 # Restore the terminal BEFORE writing instructions or asking for sudo. Keep
