@@ -44,8 +44,8 @@ if [[ $requested == daily || $requested =~ ^[0-9]{8}\.[0-9]{2}-daily$ ]]; then
             echo "Selecting packaged daily builds requires curl (HTTP client)." >&2
             exit 2
         fi
-        releases=$(curl --fail --silent --show-error --location --max-time 20 \\
-            --header 'Accept: application/vnd.github+json' \\
+        releases=$(curl --fail --silent --show-error --location --max-time 20 \
+            --header 'Accept: application/vnd.github+json' \
             'https://api.github.com/repos/PripyatAutomations/rrpk/releases?per_page=100') || {
             echo "Unable to verify published daily package assets; not selecting an unverified tag." >&2
             exit 1
