@@ -16,10 +16,13 @@ The first interactive build offers a feature menu; reopen it at any time with:
 
 
   ./toolkit install-deps                    Install required build dependencies
-  ./toolkit reinstall --all                 Build and install all packages
-  ./toolkit reinstall --with-server -j4     Server plus required dependencies
-  ./toolkit reinstall --with-client -j4     GTK/TUI client plus dependencies
-  ./uninstall.sh --with-client         Remove client applications, keep shared SDKs
+  ./toolkit plan                        Review selected build targets and profiles
+  ./toolkit reinstall                   Build and install selected components
+  ./toolkit reinstall -j4               Same, with up to four compiler jobs
+  ./toolkit uninstall                   Remove components selected in menuconfig
+
+Component selection is saved by menuconfig. Omit --with-server, --with-client,
+and --all; these legacy flags are reserved for CI compatibility.
 
 The frontends detect your distribution from /etc/os-release. Debian/Devuan
 APT package building, reinstalling and uninstalling are supported.
@@ -29,10 +32,10 @@ package reinstall/removal on those platforms is not yet implemented.
 For maintainers:
 
   ./toolkit --help
-  ./toolkit build --with-server -j4
-  ./toolkit clean-build --all -j4
-  ./toolkit cleanup --with-client
-  ./toolkit update --all
+  ./toolkit build -j4
+  ./toolkit clean-build -j4
+  ./toolkit cleanup
+  ./toolkit update
 
 All build-*, package-manager and packaging-maintenance implementations live
 in packaging/, not the repository root. Compilation defaults to -j4; pass
@@ -93,7 +96,7 @@ pinned checkouts. Explicit collection refs must exist.
 
   ./toolkit collection use testing     Switch without building
   ./toolkit -c testing -j8             Switch, build and install
-  ./toolkit -c testing --with-client -j8
+  ./toolkit -c testing -j8
   ./toolkit collection status          Show actual checked-out refs
   ./toolkit collection list            List available collections
   ./toolkit collection show testing    Show collection definitions
