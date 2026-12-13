@@ -1,3 +1,5 @@
+rrclient: Make doubleclicking a window title bring it above others (single click to focus, double to raise?)
+
 rrclient: support multiple displays, with different sizes!
 - could we somehow allow running rrclient one two machines, with one driving mouse/keyboard and the desktop somehow shared?
   - there's enough state persistence that this might actually be possible
@@ -5,8 +7,9 @@ rrclient: support multiple displays, with different sizes!
 * can we make something who generates gstreamer pipelines intelligently???!
 
 - tone detector with muting & DETECT
-  - let it muting through audio pins while raising a 10V (boolean true) output on DETECT pin
-  - pin to set freq (or property)
+  - let it support muting through path audio pins while raising a 10V (boolean true) output on DETECT pin
+    - no need to use output audio pin
+  - pin to set freq (or property) and width
 
 SrvRouting: Cross server connections for 'stuff'
 
