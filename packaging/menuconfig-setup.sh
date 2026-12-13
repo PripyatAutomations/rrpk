@@ -9,15 +9,15 @@ cd "$(dirname -- "${BASH_SOURCE[0]}")/.."
 rrpk_config_load
 
 setup_question() {
-    local prompt=$1 default=${2:-no} answer=''
-    if [[ $default == yes ]]; then
-        printf '%s [Y/n] ' "$prompt" >&2
-    else
-        printf '%s [y/N] ' "$prompt" >&2
-    fi
-    if [[ -t 0 && -r /dev/tty ]]; then
+    local prompt=$1 default=${2:-no} answer='' suffix=' [y/N] '
+    [[ $default != yes ]] || suffix=' [Y/n] '
+    # A caller can redirect stdio for logging while still having a real
+    # controlling terminal. Show the prompt and read from that terminal.
+    if (: </dev/tty >/dev/tty) 2>/dev/null; then
+        printf '%s%s' "$prompt" "$suffix" >/dev/tty
         read -r answer </dev/tty || return 1
     else
+        printf '%s%s' "$prompt" "$suffix" >&2
         read -r answer || return 1
     fi
     case "$answer" in
