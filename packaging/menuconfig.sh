@@ -190,8 +190,10 @@ if ((RRPK_CFG_MODEMS)); then
         MODEM_MERCURY "Mercury (adapter not yet buildable)" "$(flag MODEM_MERCURY)" \
         MODEM_DATA2G "Data2G (adapter not yet buildable)" "$(flag MODEM_DATA2G)" \
         MODEM_FMLINK "FMlink KISS RX (optional upstream Python + 48k)" "$(flag MODEM_FMLINK)" \
-        MODEM_ACARS "ACARS RX (external acarsdec + 48k)" "$(flag MODEM_ACARS)" || exit $?
-    menu_apply "$(< "$menu_choices")" MODEM_FT8 MODEM_FT4 MODEM_WEFAX MODEM_APRS MODEM_MULTIMON MODEM_RTTY MODEM_HELL MODEM_MFSK MODEM_NAVTEX MODEM_THOR MODEM_CW MODEM_TIME MODEM_SSTV MODEM_MODEM73 MODEM_MERCURY MODEM_DATA2G MODEM_FMLINK MODEM_ACARS
+        MODEM_ACARS "ACARS RX (external acarsdec + 48k)" "$(flag MODEM_ACARS)" \
+        MODEM_HFDL "HFDL IQ RX (requires future FD6 graph route)" "$(flag MODEM_HFDL)" \
+        MODEM_VDL2 "VDL2 IQ RX (requires future FD6 graph route)" "$(flag MODEM_VDL2)" || exit $?
+    menu_apply "$(< "$menu_choices")" MODEM_FT8 MODEM_FT4 MODEM_WEFAX MODEM_APRS MODEM_MULTIMON MODEM_RTTY MODEM_HELL MODEM_MFSK MODEM_NAVTEX MODEM_THOR MODEM_CW MODEM_TIME MODEM_SSTV MODEM_MODEM73 MODEM_MERCURY MODEM_DATA2G MODEM_FMLINK MODEM_ACARS MODEM_HFDL MODEM_VDL2
     menu_checklist "Modem transmit support" \
         "Experimental build intent only. Runtime TX always needs explicit authorization, wiring, lease and confirmed PTT." \
         MODEM_TX "Enable experimental modem TX build features (UNTESTED)" "$(flag MODEM_TX)" || exit $?
@@ -209,8 +211,9 @@ if ((RRPK_CFG_MODEMS_GPL3)); then
         GPL3_FSQ "FSQ (experimental RX)" "$(flag GPL3_FSQ)" \
         GPL3_RSID "RSID mode detection (experimental)" "$(flag GPL3_RSID)" \
         GPL3_PI4 "PI4 beacons (experimental RX)" "$(flag GPL3_PI4)" \
-        GPL3_WSPR "WSPR (requires external wsprd)" "$(flag GPL3_WSPR)" || exit $?
-    menu_apply "$(< "$menu_choices")" GPL3_DOMINO GPL3_CONTESTIA GPL3_THROB GPL3_OLIVIA GPL3_PSK GPL3_IFKP GPL3_FSQ GPL3_RSID GPL3_PI4 GPL3_WSPR
+        GPL3_WSPR "WSPR (requires external wsprd)" "$(flag GPL3_WSPR)" \
+        GPL3_MT63 "MT63 (optional experimental GPLv3/Node)" "$(flag GPL3_MT63)" || exit $?
+    menu_apply "$(< "$menu_choices")" GPL3_DOMINO GPL3_CONTESTIA GPL3_THROB GPL3_OLIVIA GPL3_PSK GPL3_IFKP GPL3_FSQ GPL3_RSID GPL3_PI4 GPL3_WSPR GPL3_MT63
 fi
 rrpk_config_save
 # Restore the terminal BEFORE writing instructions or asking for sudo. Keep
