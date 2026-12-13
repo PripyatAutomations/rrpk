@@ -27,11 +27,11 @@ rrpk_scope_package rustyrig-client-gtk
 ! rrpk_scope_package rustyrig-server-gpsd
 ! rrpk_scope_package rustyrig-server-hamlib
 rrpk_scope_package rustyrig-modems
-rrpk_scope_parse --with-client --with-server
+RRPK_ALLOW_LEGACY_SCOPE=1 rrpk_scope_parse --with-client --with-server
 [[ "$RRPK_SCOPE" == all ]]
-rrpk_scope_parse --with-server --with-client
+RRPK_ALLOW_LEGACY_SCOPE=1 rrpk_scope_parse --with-server --with-client
 [[ "$RRPK_SCOPE" == all ]]
-rrpk_scope_parse --all --with-server
+RRPK_ALLOW_LEGACY_SCOPE=1 rrpk_scope_parse --all --with-server
 [[ "$RRPK_SCOPE" == all ]]
 if rrpk_scope_parse --nonesuch >/dev/null 2>&1; then
     echo "Unknown scope option accepted" >&2
