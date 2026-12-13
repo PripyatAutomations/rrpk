@@ -12,6 +12,7 @@ git config --global user.email 'fixture@example.invalid'
 git config --global url."file://$tmp/remotes/".insteadOf https://github.com/PripyatAutomations/
 mkdir -p "$tmp/remotes" "$tmp/seed/scripts" "$tmp/seed/collections"
 cp "$root/scripts/"{select-published,source-refs,ci-prepare-collection}.sh "$tmp/seed/scripts/"
+cp "$root/scripts/verified-daily-releases.py" "$tmp/seed/scripts/"
 printf 'SOURCES="lib app"\nTESTDATA_BUILD="fixture"\n' > "$tmp/seed/.modules"
 for module in lib app fixture; do
     git init -q -b main "$tmp/remotes/$module.git"
@@ -34,6 +35,25 @@ done
 git clone -q --bare "$tmp/seed" "$tmp/remotes/rrpk.git"
 git clone -q "$tmp/remotes/rrpk.git" "$tmp/work"
 cd "$tmp/work"
+# Offline GitHub releases fixture: only releases with an actual package
+# tarball, matching SHA256 asset and SOURCE-REFS qualify as daily.
+export RRPK_TEST_MODE=1 RRPK_TEST_RELEASES_JSON="$tmp/releases.json"
+python3 - "$tmp/releases.json" "$prior" <<'PY'
+import json, sys
+file, prior = sys.argv[1:]
+releases = []
+for seq in (1, 2):
+    tag = f"{prior}.{seq:02d}-daily"
+    name = f"rustyrig-{tag}-trixie-amd64.tar.gz"
+    releases.append({"tag_name": tag, "draft": False,
+                     "assets": [{"name": n, "size": 123, "state": "uploaded"}
+                                for n in (name, name + ".sha256", "SOURCE-REFS")]})
+# A newer tag without a matching checksum must not become daily.
+releases.append({"tag_name": f"{prior}.99-daily", "draft": False,
+                 "assets": [{"name": f"rustyrig-{prior}.99-daily-trixie-amd64.tar.gz", "size": 123}]})
+with open(file, "w") as out:
+    json.dump(releases, out)
+PY
 [[ $(bash scripts/select-published.sh daily </dev/null) == "$prior.02-daily" ]]
 [[ $(bash scripts/select-published.sh release </dev/null) == release-v1.10.0 ]]
 [[ $(bash scripts/select-published.sh release-v1.9.0 </dev/null) == release-v1.9.0 ]]
@@ -56,6 +76,21 @@ git -C "$tmp/publisher" fetch "$tmp/work/ci-snapshot/rrpk.bundle" refs/heads/rrp
 git -C "$tmp/publisher" show "$commit:collections/$collection.refs" | cmp - ci-snapshot/SOURCE-REFS
 git -C "$tmp/publisher" push origin "$commit:refs/tags/$tag"
 [[ $(git ls-remote origin refs/heads/master | awk '{print $1}') == "$GITHUB_SHA" ]]
+# A CI-passed tag alone is not a package release; still use the prior daily.
+[[ $(bash scripts/select-published.sh daily </dev/null) == "$prior.02-daily" ]]
+# The release becomes selectable only once its binary and checksum exist.
+python3 - "$tmp/releases.json" "$tag" <<'PY'
+import json, sys
+file, tag = sys.argv[1:]
+with open(file) as src:
+    releases = json.load(src)
+name = f"rustyrig-{tag}-trixie-amd64.tar.gz"
+releases.append({"tag_name": tag, "draft": False,
+                 "assets": [{"name": n, "size": 123, "state": "uploaded"}
+                            for n in (name, name + ".sha256", "SOURCE-REFS")]})
+with open(file, "w") as out:
+    json.dump(releases, out)
+PY
 [[ $(bash scripts/select-published.sh daily </dev/null) == "$tag" ]]
 
 # A conflicting cached manifest must not silently override a release.
