@@ -7,7 +7,7 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 remote=https://github.com/PripyatAutomations/rrpk.git
 requested=${1:-}
 [[ $# == 1 ]] || { echo "Usage: select-published.sh daily|release|YYYYMMDD.NN-daily|release-vX.Y.Z" >&2; exit 2; }
-declare -A tags=()
+declare -A tags=() passed=() tag_refs=()
 case "$requested" in
     daily) pattern='refs/tags/*-daily' ;;
     release) pattern='refs/tags/v*' ;;
@@ -20,19 +20,41 @@ case "$requested" in
            exit 2
        fi ;;
 esac
-refs=$(git ls-remote --tags --refs "$remote" "$pattern")
+patterns=("$pattern")
+if [[ $requested =~ ^[0-9]{8}\.[0-9]{2}-daily$ ]]; then
+    patterns+=("refs/tags/ci-passed-$requested")
+fi
+refs=$(git ls-remote --tags --refs "$remote" "${patterns[@]}")
 while read -r sha ref extra; do
     [[ $sha =~ ^[a-f0-9]{40}$ && -z $extra && $ref == refs/tags/* ]] || continue
     tag=${ref#refs/tags/}
-    if [[ $tag =~ ^[0-9]{8}\.[0-9]{2}-daily$ || $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-        tags[$tag]=$sha
+    if [[ $tag =~ ^ci-passed-([0-9]{8}\.[0-9]{2}-daily)$ ]]; then
+        daytag=${BASH_REMATCH[1]}
+        tags[$daytag]=$sha
+        passed[$daytag]=1
+        tag_refs[$daytag]=$tag
+    elif [[ $tag =~ ^[0-9]{8}\.[0-9]{2}-daily$ || $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+        if [[ -z ${passed[$tag]:-} ]]; then
+            tags[$tag]=$sha
+            tag_refs[$tag]=$tag
+        fi
     fi
 done <<< "$refs"
 (( ${#tags[@]} > 0 )) || { echo "No published $requested tags found." >&2; exit 1; }
 mapfile -t names < <(printf '%s\n' "${!tags[@]}" | LC_ALL=C sort -Vr)
-# Daily is the last successfully packaged *release*, not merely the newest
-# snapshot tag. Tags may remain after a failed asset publication.
+# Prefer immutable CI-passed refs created only after the Debian bundle,
+# regression tests, source manifest and artifact uploads all succeed. A daily
+# Git tag or a successful compile by itself is not sufficient.
 if [[ $requested == daily || $requested =~ ^[0-9]{8}\.[0-9]{2}-daily$ ]]; then
+    tested=()
+    for item in "${names[@]}"; do
+        [[ ${passed[$item]:-} != 1 ]] || tested+=("$item")
+    done
+    if (("${#tested[@]}")); then
+        names=("${tested[@]}")
+    else
+        # Older releases predate CI-passed refs; accept only releases with
+        # a matching package archive, checksum and pinned SOURCE-REFS.
     if ! command -v python3 >/dev/null; then
         echo "Selecting packaged daily builds requires python3." >&2
         exit 2
@@ -60,9 +82,10 @@ if [[ $requested == daily || $requested =~ ^[0-9]{8}\.[0-9]{2}-daily$ ]]; then
     done
     names=("${valid[@]}")
     (("${#names[@]}")) || {
-        echo "No published daily release has both a package bundle, checksum and SOURCE-REFS." >&2
+        echo "No CI-passed daily ref or published daily release with verified assets exists." >&2
         exit 1
     }
+    fi
 fi
 tag=${names[0]}
 if [[ $requested == release && -t 0 ]]; then
@@ -75,8 +98,8 @@ if [[ $requested == release && -t 0 ]]; then
 fi
 name=$tag
 [[ $tag != v* ]] || name=release-$tag
-echo "Selecting published collection $name" >&2
-git fetch --no-tags "$remote" "refs/tags/$tag" >&2
+echo "Selecting package-tested collection $name (ref: ${tag_refs[$tag]:-$tag})" >&2
+git fetch --no-tags "$remote" "refs/tags/${tag_refs[$tag]:-$tag}" >&2
 expected=$(git rev-parse --verify "${tags[$tag]}^{commit}")
 actual=$(git rev-parse --verify 'FETCH_HEAD^{commit}')
 [[ $expected == "$actual" ]] || { echo "Published tag moved during fetch: $tag" >&2; exit 1; }

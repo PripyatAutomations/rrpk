@@ -78,6 +78,10 @@ git -C "$tmp/publisher" push origin "$commit:refs/tags/$tag"
 [[ $(git ls-remote origin refs/heads/master | awk '{print $1}') == "$GITHUB_SHA" ]]
 # A CI-passed tag alone is not a package release; still use the prior daily.
 [[ $(bash scripts/select-published.sh daily </dev/null) == "$prior.02-daily" ]]
+# Full successful package CI records a separate immutable tested ref;
+# it selects the commit even without a GitHub Release.
+git -C "$tmp/publisher" push origin "$commit:refs/tags/ci-passed-$tag"
+[[ $(bash scripts/select-published.sh daily </dev/null) == "$tag" ]]
 # The release becomes selectable only once its binary and checksum exist.
 python3 - "$tmp/releases.json" "$tag" <<'PY'
 import json, sys
@@ -105,4 +109,7 @@ bash scripts/ci-prepare-collection.sh
 . "$GITHUB_OUTPUT"
 [[ $tag == "$day.02-daily" ]]
 [[ -z $(git ls-remote --tags origin "refs/tags/$tag") ]]
+# CI-passed reference alone (without a canonical release tag) is sufficient.
+git push origin "$commit:refs/tags/ci-passed-$tag"
+[[ $(bash scripts/select-published.sh daily </dev/null) == "$tag" ]]
 echo 'PASS: published channel selection and CI candidate publication'

@@ -14,8 +14,8 @@ Failed candidates do not publish a tag. A publication failure after the tag
 push may leave a build-passed tag without binary assets; the workflow reports
 failure. Existing tags are never overwritten. The candidate commit is attached
 to the tag, not pushed to master. UTC dates and two-digit sequence numbers
-are used; daily selection rolls back to the newest earlier published build with a
-matching package archive, checksum, and SOURCE-REFS if today has none.
+are used; daily selection rolls back to the newest earlier CI-passed package build
+(or verified published release) if today has none.
 
     ./toolkit -c daily -j8
     ./toolkit -c release -j8
@@ -37,7 +37,11 @@ Maintainers can still use toolkit daily/release to publish explicitly chosen
 source collections and dispatch the same workflow. An rrpk release is not
 published by the automatic daily workflow, which only creates prereleases.
 
-For `./toolkit -c daily`, published package evidence is mandatory; a tag
-without release assets is not sufficient. The selector checks the latest 100
-GitHub Releases and requires curl and python3. If GitHub is unavailable, it
-reports an error rather than silently switching to unverified commits.
+For `./toolkit -c daily`, a package build must have passed fully. After a
+successful Debian bundle, tests, and artifact uploads, CI records an immutable
+`ci-passed-YYYYMMDD.NN-daily` tag on its exact rrpk snapshot commit. This does
+not create a public GitHub Release and never advances rrpk/master. The toolkit
+reads this tag and its pinned source manifest. For older builds without this
+marker, published release assets (archive, checksum, SOURCE-REFS) are an
+accepted fallback; that fallback requires curl and python3. Failed or
+unfinished builds cannot replace the last good daily.

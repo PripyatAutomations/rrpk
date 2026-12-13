@@ -73,6 +73,8 @@ jobs:
   debian:
     if: github.event_name == 'workflow_dispatch'
     needs: pinned-sources
+    permissions:
+      contents: write
     uses: ./.github/workflows/release-debs.yml
     with:
       collection: ${{ needs.pinned-sources.outputs.collection }}

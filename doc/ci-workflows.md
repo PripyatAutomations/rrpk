@@ -38,8 +38,8 @@ failures; they are not mislabeled as successful release binaries.
 
 ## Daily source selection
 
-`./toolkit -c daily` selects the newest immutable daily tag with an actual
-published Debian package bundle, matching SHA256 asset and SOURCE-REFS. A
-newer build-only tag or failed release publication is ignored. It uses the
-GitHub Releases API (requires curl and python3) and refuses to guess when
-publication cannot be verified.
+`./toolkit -c daily` uses the latest immutable `ci-passed-*` ref written
+after a successful Debian bundle, regression gate and artifact upload, and
+reads the source SHAs from its pinned manifest. Public GitHub Release assets
+are a verified legacy fallback only when there are no CI-passed refs.
+Unverified snapshot tags cannot be selected as daily.
