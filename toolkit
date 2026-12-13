@@ -12,9 +12,10 @@ RustyRig Packaging Toolkit (rrpk)
 
 GETTING STARTED
   1. ./toolkit menuconfig       Choose client, server and optional components.
-  2. ./toolkit deps-list        Preview build dependencies for your selection.
-  3. ./toolkit install-deps     Install any missing build dependencies.
-  4. ./toolkit reinstall       Build and install your selected packages.
+  2. ./toolkit plan             Review the exact build targets and profiles.
+  3. ./toolkit deps-list        Preview build dependencies for your selection.
+  4. ./toolkit install-deps     Install any missing build dependencies.
+  5. ./toolkit reinstall       Build and install your selected packages.
 
   Run ./toolkit menuconfig again to change the selection.
   Run ./toolkit config-show to review the saved configuration.
@@ -22,10 +23,10 @@ GETTING STARTED
   Some platform-specific features and packaging remain experimental.
 
 BUILD & INSTALL
-  build [scope] [-jN]           Build packages without installing.
-  reinstall [scope] [-jN]       Rebuild and install selected packages.
-  install [scope]               Install verified packages, or offer to build.
-  uninstall [scope]             Remove packages; preserve user state.
+  build [-jN]                   Build selected packages (Debian also installs).
+  reinstall [-jN]               Build and install the saved selection.
+  install                       Install verified packages, or offer to build.
+  uninstall                     Remove selected packages; preserve user state.
   clean-build [scope]           Build in a clean Debian environment.
   source-build [scope]          Build/install directly from source.
   source-uninstall              Uninstall direct-from-source build.
@@ -33,15 +34,16 @@ BUILD & INSTALL
 
 CONFIGURE & DEPENDENCIES
   menuconfig                    Choose components interactively.
-  config-show                   Show the current build selection.
-  deps-list [scope]             Preview required development packages.
-  install-deps [scope]          Install build dependencies.
+  config-show                   Show individual saved feature switches.
+  plan                          Show selected sources and Debian profiles.
+  deps-list                     Preview selected build dependencies.
+  install-deps                  Install selected build dependencies.
   test-deps                     Install optional testing dependencies.
   dev-deps                      Install developer tools.
 
 SOURCE SELECTION
-  fetch [scope]                 Fetch required repositories.
-  update [scope]                Update checked-out source repositories.
+  fetch                         Fetch selected repositories.
+  update                        Update selected source repositories.
   switch -b BRANCH              Switch sources without building.
   switch -t TAG                 Select a common tag without building.
   switch -c COLLECTION          Use saved/published source references.
@@ -75,7 +77,8 @@ RELEASES (MAINTAINERS)
   push [--dry-run] [--message 'text']
 
 COMMON OPTIONS
-  [scope]  --with-client | --with-server | --all
+  Targets are normally set by menuconfig, not command-line flags.
+  Legacy --with-client/--with-server/--all overrides remain for CI.
   -jN      Parallel jobs (default -j4).
   -l       Disable GNU Make load throttling; -lN sets a load limit.
   -b/-t/-c Branch, tag or named collection; --default-refs resets refs.
@@ -129,6 +132,28 @@ case "$action" in
       if ! rrpk_config_require_buildable; then
          echo 'Saved as a future v2.0 plan; current builds require FWDSP.' >&2
       fi ;;
+   plan)
+      . "$root/.modules"
+      . "$root/.package-scope.sh"
+      rrpk_scope_parse "$@" || { rc=$?; [[ $rc == 10 ]] && exit 0; exit "$rc"; }
+      rrpk_config_require_buildable || exit $?
+      echo "Saved selection: $(rrpk_config_path)"
+      printf 'Targets: %s\n' "$RRPK_SCOPE"
+      printf 'Audio backends: %s\n' "$RRPK_AUDIO_BACKENDS"
+      echo "Build order (Debian dependency layers):"
+      while IFS= read -r module; do
+         [[ -n $module ]] || continue
+         wave=$(bash -c '. packaging/build-schedule.sh; rrpk_schedule_wave "$1"' _ "$module") || exit $?
+         profiles=$(rrpk_module_build_profiles "$module")
+         printf '  wave %s  %-23s %s\n' "$wave" "$module" "${profiles:-default}"
+      done < <(rrpk_selected_build_modules)
+      echo "Optional add-on source packages (when packaging exists):"
+      while IFS= read -r module; do
+         [[ -n $module ]] || continue
+         printf '  %s\n' "$module"
+      done < <(rrpk_config_optional_modules)
+      echo "Build dependencies: ./toolkit deps-list"
+      ;;
    deps-list)
       family=$(rrpk_package_family)
       case "$family" in
