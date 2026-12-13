@@ -78,7 +78,8 @@ RELEASES (MAINTAINERS)
 
 COMMON OPTIONS
   Targets are normally set by menuconfig, not command-line flags.
-  Legacy --with-client/--with-server/--all overrides remain for CI.
+  Old --with-* / --all flags ask interactive users to use menuconfig.
+  CI retains temporary compatibility for existing automated workflows.
   -jN      Parallel jobs (default -j4).
   -l       Disable GNU Make load throttling; -lN sets a load limit.
   -b/-t/-c Branch, tag or named collection; --default-refs resets refs.
