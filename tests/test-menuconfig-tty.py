@@ -28,10 +28,10 @@ if [ "${RRPK_MOCK_CANCEL:-0}" = 1 ]; then
     exit 1
 fi
 case " $* " in
-  *"1/4: What to build"*) printf 'SERVER\nCLIENT\n' >&3 ;;
-  *"2/4: Shared / add-on modules"*) printf 'FWDSP\nPULSE\nALSA\n' >&3 ;;
-  *"3/4: Server modules"*) printf 'SERVER_HAMLIB\n' >&3 ;;
-  *"4/4: Client modules"*) printf 'CLIENT_GTK\n' >&3 ;;
+  *"1/5: What to build"*) printf 'SERVER\nCLIENT\n' >&3 ;;
+  *"2/5: Shared / add-on modules"*) printf 'FWDSP\nPULSE\nALSA\n' >&3 ;;
+  *"3/5: Server modules"*) printf 'SERVER_HAMLIB\n' >&3 ;;
+  *"4/5: Client modules"*) printf 'CLIENT_GTK\n' >&3 ;;
   *) printf 'Unexpected whiptail invocation: %s\n' "$*" >&2; exit 2 ;;
 esac
 """
