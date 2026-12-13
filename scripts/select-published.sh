@@ -30,6 +30,40 @@ while read -r sha ref extra; do
 done <<< "$refs"
 (( ${#tags[@]} > 0 )) || { echo "No published $requested tags found." >&2; exit 1; }
 mapfile -t names < <(printf '%s\n' "${!tags[@]}" | LC_ALL=C sort -Vr)
+# Daily is the last successfully packaged *release*, not merely the newest
+# snapshot tag. Tags may remain after a failed asset publication.
+if [[ $requested == daily || $requested =~ ^[0-9]{8}\.[0-9]{2}-daily$ ]]; then
+    if ! command -v python3 >/dev/null; then
+        echo "Selecting packaged daily builds requires python3." >&2
+        exit 2
+    fi
+    if [[ ${RRPK_TEST_MODE:-0} == 1 && -n ${RRPK_TEST_RELEASES_JSON:-} ]]; then
+        releases=$(cat -- "$RRPK_TEST_RELEASES_JSON") || exit
+    else
+        if ! command -v curl >/dev/null; then
+            echo "Selecting packaged daily builds requires curl (HTTP client)." >&2
+            exit 2
+        fi
+        releases=$(curl --fail --silent --show-error --location --max-time 20 \\
+            --header 'Accept: application/vnd.github+json' \\
+            'https://api.github.com/repos/PripyatAutomations/rrpk/releases?per_page=100') || {
+            echo "Unable to verify published daily package assets; not selecting an unverified tag." >&2
+            exit 1
+        }
+    fi
+    published=$(python3 scripts/verified-daily-releases.py <<< "$releases") || exit
+    valid=()
+    for item in "${names[@]}"; do
+        if grep -Fxq -- "$item" <<< "$published"; then
+            valid+=("$item")
+        fi
+    done
+    names=("${valid[@]}")
+    (("${#names[@]}")) || {
+        echo "No published daily release has both a package bundle, checksum and SOURCE-REFS." >&2
+        exit 1
+    }
+fi
 tag=${names[0]}
 if [[ $requested == release && -t 0 ]]; then
     PS3='Select release (number): '
