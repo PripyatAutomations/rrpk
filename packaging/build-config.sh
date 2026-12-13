@@ -11,6 +11,23 @@ rrpk_config_defaults() {
     RRPK_CFG_BRIDGE=1
     RRPK_CFG_MODEMS=1
     RRPK_CFG_MODEMS_GPL3=1
+    RRPK_CFG_MODEM_TX=0  # Experimental intent only: runtime TX remains gated
+    RRPK_CFG_MODEM_FT8=1
+    RRPK_CFG_MODEM_FT4=1
+    RRPK_CFG_MODEM_WEFAX=1
+    RRPK_CFG_MODEM_APRS=1
+    RRPK_CFG_MODEM_MULTIMON=1
+    RRPK_CFG_MODEM_RTTY=1
+    RRPK_CFG_MODEM_HELL=1
+    RRPK_CFG_MODEM_MFSK=1
+    RRPK_CFG_MODEM_NAVTEX=1
+    RRPK_CFG_MODEM_THOR=1
+    RRPK_CFG_MODEM_CW=1
+    RRPK_CFG_MODEM_TIME=1
+    RRPK_CFG_MODEM_SSTV=0
+    RRPK_CFG_MODEM_MODEM73=0
+    RRPK_CFG_MODEM_MERCURY=0
+    RRPK_CFG_MODEM_DATA2G=0
     RRPK_CFG_CALLSIGN=1
     RRPK_CFG_SERVER_HAMLIB=1
     RRPK_CFG_SERVER_GPSD=1
@@ -43,7 +60,8 @@ rrpk_config_defaults() {
 }
 rrpk_config_keys() {
     printf '%s\n' SERVER CLIENT ESP32 PULSE ALSA FWDSP BRIDGE MODEMS MODEMS_GPL3 CALLSIGN \
-        SERVER_HAMLIB SERVER_GPSD SERVER_UDEV SERVER_GPIO SERVER_RTLSDR SERVER_HTTP HTTP_CURL CLIENT_GTK CLIENT_CODECS CLIENT_RTLSDR
+        SERVER_HAMLIB SERVER_GPSD SERVER_UDEV SERVER_GPIO SERVER_RTLSDR SERVER_HTTP HTTP_CURL CLIENT_GTK CLIENT_CODECS CLIENT_RTLSDR \
+        MODEM_TX MODEM_FT8 MODEM_FT4 MODEM_WEFAX MODEM_APRS MODEM_MULTIMON MODEM_RTTY MODEM_HELL MODEM_MFSK MODEM_NAVTEX MODEM_THOR MODEM_CW MODEM_TIME MODEM_SSTV MODEM_MODEM73 MODEM_MERCURY MODEM_DATA2G
 }
 rrpk_config_path() {
     if [[ -n ${RRPK_CONFIG_FILE:-} ]]; then
@@ -70,7 +88,23 @@ rrpk_config_load() {
             RRPK_CFG_SERVER|RRPK_CFG_CLIENT|RRPK_CFG_ESP32|RRPK_CFG_PULSE|RRPK_CFG_ALSA|\
             RRPK_CFG_FWDSP|RRPK_CFG_BRIDGE|RRPK_CFG_MODEMS|RRPK_CFG_MODEMS_GPL3|RRPK_CFG_CALLSIGN|\
             RRPK_CFG_SERVER_HAMLIB|RRPK_CFG_SERVER_GPSD|RRPK_CFG_SERVER_UDEV|RRPK_CFG_SERVER_GPIO|\
-            RRPK_CFG_SERVER_RTLSDR|RRPK_CFG_SERVER_HTTP|RRPK_CFG_HTTP_CURL|RRPK_CFG_CLIENT_GTK|RRPK_CFG_CLIENT_CODECS|RRPK_CFG_CLIENT_RTLSDR) ;;
+            RRPK_CFG_SERVER_RTLSDR|RRPK_CFG_SERVER_HTTP|RRPK_CFG_HTTP_CURL|RRPK_CFG_CLIENT_GTK|RRPK_CFG_CLIENT_CODECS|RRPK_CFG_CLIENT_RTLSDR|\
+            RRPK_CFG_MODEM_TX|RRPK_CFG_MODEM_FT8|\
+            RRPK_CFG_MODEM_FT4|\
+            RRPK_CFG_MODEM_WEFAX|\
+            RRPK_CFG_MODEM_APRS|\
+            RRPK_CFG_MODEM_MULTIMON|\
+            RRPK_CFG_MODEM_RTTY|\
+            RRPK_CFG_MODEM_HELL|\
+            RRPK_CFG_MODEM_MFSK|\
+            RRPK_CFG_MODEM_NAVTEX|\
+            RRPK_CFG_MODEM_THOR|\
+            RRPK_CFG_MODEM_CW|\
+            RRPK_CFG_MODEM_TIME|\
+            RRPK_CFG_MODEM_SSTV|\
+            RRPK_CFG_MODEM_MODEM73|\
+            RRPK_CFG_MODEM_MERCURY|\
+            RRPK_CFG_MODEM_DATA2G) ;;
             *) echo "Unknown build setting $key in $file" >&2; return 2 ;;
         esac
         [[ $value == 0 || $value == 1 ]] || { echo "Invalid $key=$value (must be 0 or 1)" >&2; return 2; }
@@ -88,6 +122,17 @@ rrpk_config_validate() {
         echo "Select at least one build target (server or client)." >&2
         return 2
     fi
+    if ((RRPK_CFG_MODEM_TX && !RRPK_CFG_MODEMS)); then
+        echo "Experimental modem TX requires modem workers to be selected." >&2
+        return 2
+    fi
+    for key in MODEM73 MERCURY DATA2G; do
+        local name="RRPK_CFG_MODEM_$key"
+        if (("${!name}")); then
+            echo "$key is registered but has no buildable upstream adapter yet; deselect it." >&2
+            return 2
+        fi
+    done
     return 0
 }
 # FWDSP is exposed now so the v2.0 build plan has a durable toggle, but
@@ -179,6 +224,16 @@ rrpk_config_profiles() {
             ((RRPK_CFG_CLIENT_GTK)) || result+=(pkg.rustyrig.no-gtk)
             ((RRPK_CFG_CLIENT_CODECS)) || result+=(pkg.rustyrig.no-codecs)
             ((RRPK_CFG_CLIENT_RTLSDR)) || result+=(pkg.rustyrig.no-rtlsdr)
+            ;;
+        rustyrig-modems)
+            local modem key
+            for modem in ft8 ft4 wefax aprs multimon rtty hell mfsk navtex thor cw time sstv; do
+                key="RRPK_CFG_MODEM_${modem^^}"
+                (("${!key}")) || result+=("pkg.rustyrig.modem.no-$modem")
+            done
+            # A build opt-in is NOT a TX authorization grant. Runtime enforces
+            # engine review, permission, wiring, PTT lease and rig echo.
+            ((RRPK_CFG_MODEM_TX)) && result+=(pkg.rustyrig.modem.experimental-tx)
             ;;
         rustyrig-rrbridge)
             # Both applications use the same private rrsdr subprocess.
