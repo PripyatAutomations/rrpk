@@ -5,8 +5,11 @@ set -euo pipefail
 cd "$(dirname -- "$0")/.."
 . packaging/build-config.sh
 rrpk_config_load
-if [[ ! -t 0 || ! -t 2 ]]; then
-    echo "menuconfig needs a terminal. For CI, write .rrpk-build.conf with 0/1 settings." >&2
+# Interactive launchers frequently redirect stdin or stderr (tee, wrappers,
+# IDEs), even when a real controlling TTY is available. Use /dev/tty rather
+# than requiring the inherited standard streams to be terminals.
+if ! (: </dev/tty >/dev/tty) 2>/dev/null; then
+    echo "menuconfig needs a controlling terminal (/dev/tty). For CI, write .rrpk-build.conf with 0/1 settings." >&2
     exit 2
 fi
 if [[ $(uname -s) == Darwin ]] && command -v brew >/dev/null 2>&1; then
@@ -28,8 +31,8 @@ if ! command -v whiptail >/dev/null 2>&1; then
         echo "Install your distribution's whiptail/libnewt package, then rerun ./toolkit menuconfig." >&2
         exit 2
     fi
-    printf 'Install it now using %s? [y/N] ' "${install[*]}" >&2
-    read -r answer || exit 2
+    printf 'Install it now using %s? [y/N] ' "${install[*]}" >/dev/tty
+    read -r answer </dev/tty || exit 2
     case "$answer" in
         y|Y|yes|YES)
             if [[ ${install[0]} == brew ]]; then
@@ -69,11 +72,10 @@ menu_cleanup() {
     if [[ -n $menu_tty_state ]]; then
         stty "$menu_tty_state" </dev/tty 2>/dev/null || stty sane </dev/tty 2>/dev/null || :
     fi
-    if [[ -t 2 ]]; then
-        tput sgr0 >/dev/tty 2>/dev/null || :
-        tput rmcup >/dev/tty 2>/dev/null || :
-        tput cnorm >/dev/tty 2>/dev/null || :
-    fi
+    # Do not gate terminal restoration on stderr, which may be a log file.
+    tput sgr0 >/dev/tty 2>/dev/null || :
+    tput rmcup >/dev/tty 2>/dev/null || :
+    tput cnorm >/dev/tty 2>/dev/null || :
     return "$rc"
 }
 trap menu_cleanup EXIT
@@ -99,7 +101,7 @@ menu_checklist() {
     whiptail --backtitle "RustyRig rrpk build configuration" --title "$title" \
         --separate-output --output-fd 3 \
         --checklist "$prompt" "$menu_height" "$menu_width" "$menu_list_height" "$@" \
-        > /dev/tty 3>"$menu_choices"
+        </dev/tty > /dev/tty 3>"$menu_choices"
 }
 menu_apply() {
     local selected=$1
@@ -127,11 +129,11 @@ menu_checklist "1/4: What to build" \
 menu_apply "$(< "$menu_choices")" SERVER CLIENT ESP32
 if ((RRPK_CFG_ESP32)); then
     whiptail --title "ESP32 unavailable" --msgbox \
-      "rustyrig-esp32 has no firmware build system yet. The target is shown for planning, but cannot currently be selected." 11 70
+      "rustyrig-esp32 has no firmware build system yet. The target is shown for planning, but cannot currently be selected." 11 70 </dev/tty >/dev/tty
     exit 2
 fi
 if ((!RRPK_CFG_SERVER && !RRPK_CFG_CLIENT)); then
-    whiptail --title "No build targets" --msgbox "Choose server or client." 8 48
+    whiptail --title "No build targets" --msgbox "Choose server or client." 8 48 </dev/tty >/dev/tty
     exit 2
 fi
 menu_checklist "2/4: Shared / add-on modules" \
@@ -147,7 +149,7 @@ menu_checklist "2/4: Shared / add-on modules" \
 menu_apply "$(< "$menu_choices")" FWDSP PULSE ALSA HTTP_CURL BRIDGE MODEMS MODEMS_GPL3 CALLSIGN
 if ((!RRPK_CFG_FWDSP)); then
     whiptail --title "FWDSP (v2.0 planning)" --yesno \
-       "FWDSP is required by today's client and server. You may SAVE it unchecked as a future v2.0 plan, but dependency installation and building will stop with an explanation. Save it unchecked anyway?" 12 72 || exit 1
+       "FWDSP is required by today's client and server. You may SAVE it unchecked as a future v2.0 plan, but dependency installation and building will stop with an explanation. Save it unchecked anyway?" 12 72 </dev/tty >/dev/tty || exit 1
 fi
 if ((RRPK_CFG_SERVER)); then
     menu_checklist "3/4: Server modules" \

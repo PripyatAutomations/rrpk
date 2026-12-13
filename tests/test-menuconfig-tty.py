@@ -37,7 +37,7 @@ esac
 """
 
 
-def launch(env, *, interrupt=False):
+def launch(env, *, interrupt=False, redirected=False, entrypoint=False):
     master, slave = os.openpty()
     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 26, 88, 0, 0))
     prior = termios.tcgetattr(slave)
@@ -46,8 +46,19 @@ def launch(env, *, interrupt=False):
         os.setsid()
         fcntl.ioctl(0, termios.TIOCSCTTY, 0)
 
+    command = ["bash", str(ROOT / ("toolkit.sh" if entrypoint else "packaging/menuconfig.sh"))]
+    if entrypoint:
+        command.append("menuconfig")
+    if redirected:
+        # The process keeps its controlling PTY, but none of its standard
+        # streams are TTYs. Menu rendering must use /dev/tty directly.
+        command = [
+            "bash", "-c",
+            'exec "$@" </dev/null >"$RRPK_MOCK_STDOUT_FILE" 2>"$RRPK_MOCK_STDERR_FILE"',
+            "_", *command,
+        ]
     proc = subprocess.Popen(
-        ["bash", str(ROOT / "packaging/menuconfig.sh")],
+        command,
         cwd=ROOT, stdin=slave, stdout=slave, stderr=slave,
         env=env, preexec_fn=child_session,
     )
@@ -108,6 +119,17 @@ def main():
         assert "RRPK_CFG_BRIDGE=0\n" in config
         assert "RRPK_CFG_FWDSP=1\n" in config
 
+        # A real /dev/tty should work even when stdin/stdout/stderr are
+        # redirected, including through the backward-compatible toolkit.sh.
+        env["RRPK_CONFIG_FILE"] = str(work / "redirected.conf")
+        env["RRPK_MOCK_STDERR_FILE"] = str(work / "stderr.log")
+        env["RRPK_MOCK_STDOUT_FILE"] = str(work / "stdout.log")
+        status, rendered = launch(env, redirected=True, entrypoint=True)
+        assert status == 0, (status, rendered.decode(errors="replace"))
+        assert rendered.count(b"RRPK_SCREEN_DRAWN_ON_TTY") == 4, rendered
+        assert "RRPK_CFG_SERVER=1\n" in (work / "redirected.conf").read_text()
+        assert "Build configuration saved" in (work / "stdout.log").read_text()
+
         env["RRPK_CONFIG_FILE"] = str(work / "cancelled.conf")
         env["RRPK_MOCK_CANCEL"] = "1"
         status, rendered = launch(env)
@@ -120,7 +142,18 @@ def main():
         assert status != 0, (status, rendered)
         assert b"RRPK_SCREEN_DRAWN_ON_TTY" in rendered
         assert not (work / "cancelled.conf").exists()
-    print("PASS: menuconfig PTY rendering, selection, cancellation and terminal restoration")
+
+        # A truly headless subprocess has no controlling terminal: fail
+        # promptly with the intended actionable message.
+        headless = subprocess.run(
+            ["bash", str(ROOT / "packaging/menuconfig.sh")],
+            cwd=ROOT, env=env, stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            preexec_fn=os.setsid, check=False, timeout=5,
+        )
+        assert headless.returncode == 2, headless
+        assert b"needs a controlling terminal" in headless.stderr, headless
+    print("PASS: menuconfig controlling PTY, redirected stdio, cancellation and terminal restoration")
 
 
 if __name__ == "__main__":
