@@ -189,8 +189,9 @@ if ((RRPK_CFG_MODEMS)); then
         MODEM_MODEM73 "MODEM73 (adapter not yet buildable)" "$(flag MODEM_MODEM73)" \
         MODEM_MERCURY "Mercury (adapter not yet buildable)" "$(flag MODEM_MERCURY)" \
         MODEM_DATA2G "Data2G (adapter not yet buildable)" "$(flag MODEM_DATA2G)" \
-        MODEM_FMLINK "FMlink KISS RX (optional upstream Python + 48k)" "$(flag MODEM_FMLINK)" || exit $?
-    menu_apply "$(< "$menu_choices")" MODEM_FT8 MODEM_FT4 MODEM_WEFAX MODEM_APRS MODEM_MULTIMON MODEM_RTTY MODEM_HELL MODEM_MFSK MODEM_NAVTEX MODEM_THOR MODEM_CW MODEM_TIME MODEM_SSTV MODEM_MODEM73 MODEM_MERCURY MODEM_DATA2G MODEM_FMLINK
+        MODEM_FMLINK "FMlink KISS RX (optional upstream Python + 48k)" "$(flag MODEM_FMLINK)" \
+        MODEM_ACARS "ACARS RX (external acarsdec + 48k)" "$(flag MODEM_ACARS)" || exit $?
+    menu_apply "$(< "$menu_choices")" MODEM_FT8 MODEM_FT4 MODEM_WEFAX MODEM_APRS MODEM_MULTIMON MODEM_RTTY MODEM_HELL MODEM_MFSK MODEM_NAVTEX MODEM_THOR MODEM_CW MODEM_TIME MODEM_SSTV MODEM_MODEM73 MODEM_MERCURY MODEM_DATA2G MODEM_FMLINK MODEM_ACARS
     menu_checklist "Modem transmit support" \
         "Experimental build intent only. Runtime TX always needs explicit authorization, wiring, lease and confirmed PTT." \
         MODEM_TX "Enable experimental modem TX build features (UNTESTED)" "$(flag MODEM_TX)" || exit $?
