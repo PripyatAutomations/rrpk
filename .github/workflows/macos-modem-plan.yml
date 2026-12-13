@@ -1,0 +1,30 @@
+name: macOS modem build plan
+on:
+  pull_request:
+    paths:
+      - 'packaging/build-config.sh'
+      - 'scripts/macos/**'
+      - '.github/workflows/macos-modem-plan.yml'
+jobs:
+  modem-plan:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Bash syntax and Darwin defaults
+        run: |
+          bash -n packaging/build-config.sh scripts/macos/build-native.sh scripts/macos/toolkit-build.sh
+          bash -c '
+            set -e
+            . packaging/build-config.sh
+            rrpk_config_defaults
+            test "$RRPK_CFG_MODEMS" = 0
+            test "$RRPK_CFG_MODEMS_GPL3" = 0
+            for name in CW RTTY HELL MFSK NAVTEX THOR TIME WEFAX; do
+              key="RRPK_CFG_MODEM_$name"
+              test "${!key}" = 1
+            done
+            for name in FT8 FT4 APRS MULTIMON SSTV; do
+              key="RRPK_CFG_MODEM_$name"
+              test "${!key}" = 0
+            done
+          '
