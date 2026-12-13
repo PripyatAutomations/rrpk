@@ -1,11 +1,4 @@
-rrclient: Make doubleclicking a window title bring it above others (single click to focus, double to raise?)
-
-rrclient: Always on top on windows isnt working
-
-rrclient: Resource monitor improvements
-  - In window view, double click should zoom in/out on the selected cpu/ram, so we can see more detail
-  - Mousing over a block in the graph should pop up a display of the % for each category, so the user can clearly understand it
-
+rrclient: Is it possible for us to account for bandwidth used by websockets for rrbridges without huge changes? It'd be nice to make the meter for RX/TX count them if its reasonably accurate, and have mouse over show a breadown of what is using how much (again if reasonable)
 
 rrclient: On window menu, add stacking menu with send back/bring to front and raise/lower -- also add in the 4 square menu under windows, after Move To in the menu
 
