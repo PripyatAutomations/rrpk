@@ -248,17 +248,20 @@ rrpk_config_profiles() {
             ;;
         rustyrig-modems-gpl3)
             local modem key
-            for modem in domino contestia throb olivia psk ifkp fsq rsid pi4 wspr mt63; do
+            for modem in domino contestia throb olivia psk ifkp fsq rsid pi4 wspr; do
                 key="RRPK_CFG_GPL3_${modem^^}"
                 (("${!key}")) || result+=("pkg.rustyrig.gpl3.no-$modem")
             done
+            ((RRPK_CFG_GPL3_MT63)) && result+=(pkg.rustyrig.gpl3.mt63)
             ;;
         rustyrig-modems)
             local modem key
-            for modem in ft8 ft4 wefax aprs multimon rtty hell mfsk navtex thor cw time sstv fmlink acars hfdl vdl2; do
+            for modem in ft8 ft4 wefax aprs multimon rtty hell mfsk navtex thor cw time sstv fmlink acars; do
                 key="RRPK_CFG_MODEM_${modem^^}"
                 (("${!key}")) || result+=("pkg.rustyrig.modem.no-$modem")
             done
+            ((RRPK_CFG_MODEM_HFDL)) && result+=(pkg.rustyrig.modem.hfdl)
+            ((RRPK_CFG_MODEM_VDL2)) && result+=(pkg.rustyrig.modem.vdl2)
             # A build opt-in is NOT a TX authorization grant. Runtime enforces
             # engine review, permission, wiring, PTT lease and rig echo.
             ((RRPK_CFG_MODEM_TX)) && result+=(pkg.rustyrig.modem.experimental-tx)
