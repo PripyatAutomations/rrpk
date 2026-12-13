@@ -1,4 +1,4 @@
-name: Toolkit checks
+name: Common smoke tests (no packages)
 on:
   push:
     branches: [master]
@@ -13,6 +13,7 @@ on:
       - 'toolkit'
       - 'toolkit.sh'
       - '.github/workflows/clean-build-scripts.yml'
+      - 'scripts/*.py'
   pull_request:
     paths:
       - '**.sh'
@@ -26,10 +27,15 @@ on:
       - 'toolkit.sh'
       - '.github/workflows/clean-build-scripts.yml'
   workflow_dispatch:
+    inputs:
+      staging:
+        description: 'Also check cleanup against live source repositories (extra network work)'
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
-  group: toolkit-checks-${{ github.ref }}
+  group: common-smoke-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   scripts:
@@ -79,6 +85,7 @@ jobs:
         name: Shared-code audit fixture
         run: bash tests/test-audit-duplication.sh
   staging:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.staging == true }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:

@@ -1,8 +1,9 @@
 # CI layout
 
-Normal PRs and packaging edits run lightweight rrpk shell, source-ref,
-menuconfig, staging and spec validation checks. They do **not** rebuild full
-DEB/RPM/Win64/macOS packages. The RPM linter parses the Fedora spec without
+Normal PRs and packaging edits run one common smoke job: shell, source-ref,
+menuconfig and package-plan regression checks; no source clone or package build. They do **not** rebuild full
+DEB/RPM/Win64/macOS packages. A separate optional dispatch can check source staging/cleanup. The Fedora
+platform linter parses the Fedora spec without
 compiling or running rpmbuild.
 
 **Coordinated release:** use GitHub Actions > *Release all platforms
@@ -16,6 +17,9 @@ independent build jobs from the same rrpk commit and source SHAs:
 - Windows UCRT64 native client and NSIS installer (unsigned)
 - macOS native client/server and local Homebrew formulas (unsigned)
 
+Platform smoke checks run only for relevant paths. Debian compatibility
+packages are explicitly dispatched, one suite per run (testing by default;
+unstable on demand). There are no automatic full package builds on a push.
 The previously daily Debian and weekly testing/unstable package builds no longer
 run on schedules. The Windows installer job no longer runs automatically when
 Windows scripts change. Debian compatibility and shared-runtime integration
@@ -31,3 +35,11 @@ treated as production-ready. Release CI never silently selects moving
 component HEADs: all source repositories are checked out from the pinned
 collection manifest. Incomplete builds remain visible as independent job
 failures; they are not mislabeled as successful release binaries.
+
+## Daily source selection
+
+`./toolkit -c daily` selects the newest immutable daily tag with an actual
+published Debian package bundle, matching SHA256 asset and SOURCE-REFS. A
+newer build-only tag or failed release publication is ignored. It uses the
+GitHub Releases API (requires curl and python3) and refuses to guess when
+publication cannot be verified.

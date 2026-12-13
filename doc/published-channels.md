@@ -2,9 +2,9 @@
 
 rrpk stays on master. A daily build is a coordinated snapshot of exact
 remote default commits of every repository in .modules (including the optional
-testdata pin). The GitHub Actions workflow runs at 06:23 UTC every day; run
-**Coordinated Debian bundles** manually with all inputs blank for an extra daily.
-Changes to the channel/CI scripts on master also trigger this workflow.
+testdata pin). There is no scheduled package build: maintainers can run
+**Coordinated Debian bundles** manually with all inputs blank to build and
+publish a daily candidate without making every push expensive.
 
 The build takes place in a fresh Debian 13 amd64 container. Only after the
 full package build, test suite, source revision verification and checksummed
@@ -14,8 +14,8 @@ Failed candidates do not publish a tag. A publication failure after the tag
 push may leave a build-passed tag without binary assets; the workflow reports
 failure. Existing tags are never overwritten. The candidate commit is attached
 to the tag, not pushed to master. UTC dates and two-digit sequence numbers
-are used; daily selection rolls back to the newest earlier successful day if
-today has none.
+are used; daily selection rolls back to the newest earlier published build with a
+matching package archive, checksum, and SOURCE-REFS if today has none.
 
     ./toolkit -c daily -j8
     ./toolkit -c release -j8
@@ -36,3 +36,8 @@ the CI tag itself also records the exact rrpk packaging revision used in CI.
 Maintainers can still use toolkit daily/release to publish explicitly chosen
 source collections and dispatch the same workflow. An rrpk release is not
 published by the automatic daily workflow, which only creates prereleases.
+
+For `./toolkit -c daily`, published package evidence is mandatory; a tag
+without release assets is not sufficient. The selector checks the latest 100
+GitHub Releases and requires curl and python3. If GitHub is unavailable, it
+reports an error rather than silently switching to unverified commits.

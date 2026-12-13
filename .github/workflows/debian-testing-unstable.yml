@@ -1,20 +1,24 @@
-name: Debian testing and unstable packages
+name: Debian platform packages (testing / unstable)
 
 on:
   # Expensive compatibility builds are explicit, not weekly by default.
   workflow_dispatch:
+    inputs:
+      suite:
+        description: 'Target Debian suite (one full package build per invocation)'
+        required: true
+        type: choice
+        default: testing
+        options: [testing, unstable]
 
 permissions:
   contents: read
 
 jobs:
   debian:
-    runs-on: ubuntu-latest
-    container: debian:${{ matrix.suite }}
-    strategy:
-      fail-fast: false
-      matrix:
-        suite: [testing, unstable]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    container: debian:${{ inputs.suite }}
     env:
       DEBIAN_FRONTEND: noninteractive
       DEB_BUILD_OPTIONS: parallel=2
@@ -47,14 +51,14 @@ jobs:
           find deb -maxdepth 1 -name '*.deb' -print -quit | grep -q .
           for file in deb/*.deb; do dpkg-deb --info "$file" >/dev/null; done
           (cd deb && sha256sum -- *.deb > SHA256SUMS)
-          printf 'Debian suite: ${{ matrix.suite }}\nGitHub run: ${{ github.run_id }}\nRustyRig source commits:\n' > deb/BUILD-INFO.txt
+          printf 'Debian suite: ${{ inputs.suite }}\nGitHub run: ${{ github.run_id }}\nRustyRig source commits:\n' > deb/BUILD-INFO.txt
           . .modules
           for module in $SOURCES; do
             printf '%s %s\n' "$module" "$(git -C "src/$module" rev-parse HEAD)" >> deb/BUILD-INFO.txt
           done
       - uses: actions/upload-artifact@v6
         with:
-          name: rustyrig-debian-${{ matrix.suite }}-amd64
+          name: rustyrig-debian-${{ inputs.suite }}-amd64
           path: |
             deb/*.deb
             deb/*.changes

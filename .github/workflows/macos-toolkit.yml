@@ -1,9 +1,9 @@
-name: Portable toolkit host and Homebrew formula checks
+name: macOS platform toolkit smoke
 on:
   push:
     branches: [master]
     paths:
-      - 'toolkit.sh'
+      - 'toolkit'
       - 'packaging/*brew.sh'
       - 'packaging/manager.sh'
       - 'packaging/menuconfig.sh'
@@ -24,21 +24,17 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: macos-toolkit-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  host-routing:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Check shell syntax and Linux host dispatch
-        run: |
-          set -eu
-          bash -n toolkit.sh scripts/install-deps.sh packaging/{manager,build-config,menuconfig,menuconfig-setup,install-deps-brew,install-brew,reinstall-brew,uninstall-brew}.sh scripts/macos/{build-native,toolkit-build,formula-local}.sh
-          bash -c '. packaging/manager.sh; test "$(rrpk_package_family)" = deb'
-          bash -c 'RRPK_PACKAGE_FAMILY=brew; . packaging/manager.sh; test "$(rrpk_package_family)" = brew'
   homebrew:
     runs-on: macos-15
+    timeout-minutes: 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
       - name: Check macOS host defaults and Homebrew selection
         run: |
           set -eu
