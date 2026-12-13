@@ -1,0 +1,261 @@
+#!/usr/bin/env bash
+# Maintainer-only entry point; avoid presenting distro-specific scripts as
+# competing installers at the repository root.
+set -euo pipefail
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+cd "$root"
+. "$root/packaging/manager.sh"
+usage() {
+   cat <<'EOF'
+RustyRig Packaging Toolkit (rrpk)
+=================================
+
+GETTING STARTED
+  1. ./toolkit menuconfig       Choose client, server and optional components.
+  2. ./toolkit plan             Review the exact build targets and profiles.
+  3. ./toolkit deps-list        Preview build dependencies for your selection.
+  4. ./toolkit install-deps     Install any missing build dependencies.
+  5. ./toolkit reinstall       Build and install your selected packages.
+
+  Run ./toolkit menuconfig again to change the selection.
+  Run ./toolkit config-show to review the saved configuration.
+  Debian/Devuan use DEB, Fedora uses RPM, and macOS uses Homebrew.
+  Some platform-specific features and packaging remain experimental.
+
+BUILD & INSTALL
+  build [-jN]                   Build selected packages (Debian also installs).
+  reinstall [-jN]               Build and install the saved selection.
+  install                       Install verified packages, or offer to build.
+  uninstall                     Remove selected packages; preserve user state.
+  clean-build [-jN]            Build in a clean Debian environment.
+  source-build [-jN]           Build/install directly from source.
+  source-uninstall              Uninstall direct-from-source build.
+  restore                       Restore last known-good Debian packages.
+
+CONFIGURE & DEPENDENCIES
+  menuconfig                    Choose components interactively.
+  config-show                   Show individual saved feature switches.
+  plan                          Show selected sources and Debian profiles.
+  deps-list                     Preview selected build dependencies.
+  install-deps                  Install selected build dependencies.
+  test-deps                     Install optional testing dependencies.
+  dev-deps                      Install developer tools.
+
+SOURCE SELECTION
+  git-check                     Show status of checked-out source repositories.
+  fetch                         Fetch selected repositories.
+  update                        Update selected source repositories.
+  switch -b BRANCH              Switch sources without building.
+  switch -t TAG                 Select a common tag without building.
+  switch -c COLLECTION          Use saved/published source references.
+  switch --default-refs         Restore upstream default branches.
+  build -b BRANCH               Build from a named branch.
+  build -t TAG                  Build a common tag.
+  build -c COLLECTION           Build a collection (daily/release supported).
+  collection list|status        Browse locally saved collections.
+  collection show NAME          Inspect a collection.
+  collection save NAME          Save current exact source commits.
+  collection set NAME REPO branch|tag|commit REF
+  collection set NAME REPO default
+  collection use NAME           Switch to a collection without building.
+  collection delete NAME        Delete a local collection.
+
+TESTS & MAINTENANCE
+  test [--with-testdata]        Run project test suite.
+  indent [--check|--self-test]  Format/check tracked first-party C sources.
+  cleanup                       Clean packages and build objects.
+  distclean                     Force a full rebuild next time.
+  chroot                        Create/update clean Debian build chroot.
+  repair-callsign [version]     Repair legacy r31 package ownership.
+  countlines | codeql | rtl-sdr | debug
+
+RELEASES (MAINTAINERS)
+  daily [--dry-run] [--no-build]
+  release [--patch|--minor|--major] [--dry-run] [--no-build]
+  release-all                   Show all-platform release workflow URL.
+  bundle NAME                   Package verified local DEB/RPM artifacts.
+  bump [--patch|--minor|--major] [--dry-run] [--no-release]
+  push [--dry-run] [--message 'text']
+
+COMMON OPTIONS
+  Targets are normally set by menuconfig, not command-line flags.
+  Old --with-* / --all flags ask interactive users to use menuconfig.
+  CI retains temporary compatibility for existing automated workflows.
+  -jN      Parallel jobs (default -j4).
+  -l       Disable GNU Make load throttling; -lN sets a load limit.
+  -b/-t/-c Branch, tag or named collection; --default-refs resets refs.
+
+  Short form: ./toolkit -c daily -j8 or ./toolkit -c release -j8
+  More: README.txt | NEEDS-TESTING | ./toolkit help
+EOF
+}
+# Building requires an explicit saved selection. CI uses historical defaults.
+rrpk_toolkit_require_menuconfig() {
+   local conf=${RRPK_CONFIG_FILE:-$root/.rrpk-build.conf}
+   if [[ -f $conf && -r $conf ]]; then
+      return 0
+   fi
+   if [[ ${CI:-} == true || ${RRPK_CI_EPHEMERAL:-0} == 1 || ${RRPK_ALLOW_UNCONFIGURED:-0} == 1 ]]; then
+      return 0
+   fi
+   echo 'RustyRig build configuration has not been saved yet.' >&2
+   echo 'Before building, run: ./toolkit menuconfig' >&2
+   echo 'Then retry your build command.' >&2
+   return 2
+}
+if [[ ${0##*/} == reinstall.sh ]]; then
+   action=reinstall
+else
+   action=${1:-help}
+case "$action" in
+   -b|-t|-c|--branch|--branch=*|--tag|--tag=*|--collection|--collection=*|--default-refs|-j*|--jobs|--jobs=*|-l*|--load-average|--load-average=*|--max-load|--max-load=*|--all|--with-server|--with-client)
+      action=build ;;
+   *) [[ $# -eq 0 ]] || shift ;;
+esac
+fi
+# Reject old target selectors consistently across all platform dispatchers.
+# Automated CI retains its historical explicit scopes during migration.
+if [[ ${CI:-} != true && ${RRPK_ALLOW_LEGACY_SCOPE:-0} != 1 ]]; then
+   for option in "$@"; do
+      case "$option" in
+         --with-server|--with-client|--all)
+            printf 'The %s option is obsolete. Please use ./toolkit menuconfig instead.\n' "$option" >&2
+            echo 'Then rerun the same command without that option.' >&2
+            exit 2 ;;
+      esac
+   done
+fi
+case "$action" in
+   build|reinstall|install|clean-build|source-build)
+      rrpk_toolkit_require_menuconfig || exit $? ;;
+esac
+case "$action" in
+   install-deps) exec bash "$root/scripts/install-deps.sh" "$@" ;;
+   reinstall) rrpk_package_dispatch reinstall "$@" ;;
+   install) rrpk_package_dispatch install "$@" ;;
+   help|-h|--help) usage ;;
+   menuconfig) exec bash "$root/packaging/menuconfig.sh" "$@" ;;
+   config-show)
+      . "$root/packaging/build-config.sh"
+      rrpk_config_load
+      printf 'Config: %s\n' "$(rrpk_config_path)"
+      for key in $(rrpk_config_keys); do
+         var="RRPK_CFG_$key"
+         printf '  %-24s %s\n' "$key" "${!var}"
+      done
+      if ! rrpk_config_require_buildable; then
+         echo 'Saved as a future v2.0 plan; current builds require FWDSP.' >&2
+      fi ;;
+   plan)
+      . "$root/.modules"
+      . "$root/.package-scope.sh"
+      rrpk_scope_parse "$@" || { rc=$?; [[ $rc == 10 ]] && exit 0; exit "$rc"; }
+      rrpk_config_require_buildable || exit $?
+      echo "Saved selection: $(rrpk_config_path)"
+      printf 'Targets: %s\n' "$RRPK_SCOPE"
+      printf 'Audio backends: %s\n' "$RRPK_AUDIO_BACKENDS"
+      echo "Build order (Debian dependency layers):"
+      while IFS= read -r module; do
+         [[ -n $module ]] || continue
+         wave=$(bash -c '. packaging/build-schedule.sh; rrpk_schedule_wave "$1"' _ "$module") || exit $?
+         profiles=$(rrpk_module_build_profiles "$module")
+         printf '  wave %s  %-23s %s\n' "$wave" "$module" "${profiles:-default}"
+      done < <(rrpk_selected_build_modules)
+      echo "Optional add-on source packages (when packaging exists):"
+      while IFS= read -r module; do
+         [[ -n $module ]] || continue
+         printf '  %s\n' "$module"
+      done < <(rrpk_config_optional_modules)
+      echo "Build dependencies: ./toolkit deps-list"
+      ;;
+   deps-list)
+      family=$(rrpk_package_family)
+      case "$family" in
+         brew) exec bash "$root/packaging/install-deps-brew.sh" --list-missing "$@" ;;
+         deb) exec bash "$root/packaging/install-deps-deb.sh" --list "$@" ;;
+         rpm) exec bash "$root/packaging/install-deps-rpm.sh" --list "$@" ;;
+         *) echo "Dependency preview not implemented for $family" >&2; exit 2 ;;
+      esac ;;
+   release-all)
+      echo "Run the 'Release all platforms' GitHub Actions workflow with an existing pinned release tag."
+      echo "https://github.com/PripyatAutomations/rrpk/actions/workflows/release-all-platforms.yml" ;;
+   build)
+      family=$(rrpk_package_family)
+      case "$family" in
+         brew) exec bash "$root/scripts/macos/toolkit-build.sh" "$@" ;;
+         deb) exec bash "$root/packaging/build-debs.sh" "$@" ;;
+         rpm) exec bash "$root/packaging/build-rpms.sh" "$@" ;;
+         *) echo "Package build is not implemented for $family" >&2; exit 1 ;;
+      esac ;;
+   clean-build)
+      if [[ $(rrpk_package_family) == brew ]]; then
+         work=${RRPK_MACOS_WORK:-"$root/build/macos"}
+         rm -rf -- "$work/prefix"
+         exec bash "$root/scripts/macos/toolkit-build.sh" "$@"
+      fi
+      exec bash "$root/packaging/build-clean-debs.sh" "$@" ;;
+   source-build)
+      if [[ $(rrpk_package_family) == brew ]]; then
+         exec bash "$root/scripts/macos/toolkit-build.sh" "$@"
+      fi
+      exec bash "$root/packaging/build-nopkg.sh" "$@" ;;
+   cleanup|distclean)
+      if [[ $(rrpk_package_family) == brew ]]; then
+         work=${RRPK_MACOS_WORK:-"$root/build/macos"}
+         # Retain checked-out sources and user's Homebrew installation.
+         rm -rf -- "$work/prefix" "$work/homebrew"
+         echo "Cleared temporary native build staging; sources and Homebrew keg preserved."
+         exit 0
+      fi
+      exec bash "$root/packaging/cleanup.sh" "$@" ;;
+   chroot) exec bash "$root/packaging/setup-clean-chroot.sh" "$@" ;;
+   test-deps|dev-deps)
+      if [[ $(rrpk_package_family) == brew ]]; then
+         exec bash "$root/packaging/install-deps-brew.sh" "$@"
+      fi
+      if [[ $action == test-deps ]]; then
+         exec bash "$root/packaging/install-deb-test-deps.sh" "$@"
+      fi
+      exec bash "$root/packaging/dev-deps.sh" "$@" ;;
+   git-check)
+      shopt -s nullglob
+      found=0
+      for dir in "$root"/src/*; do
+         [[ -d $dir ]] || continue
+         if git -C "$dir" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+            found=1
+            printf '\n=== %s ===\n' "${dir##*/}"
+            git -C "$dir" status
+         fi
+      done
+      (( found )) || echo "No git checkouts under src/."
+      ;;
+   fetch) exec bash "$root/scripts/fetch-all.sh" "$@" ;;
+   switch)
+      . "$root/.modules"
+      . "$root/.package-scope.sh"
+      rrpk_scope_parse "$@" || { rc=$?; [[ $rc == 10 ]] && exit 0; exit "$rc"; }
+      [[ -n $RRPK_REF_MODE ]] || { echo "switch requires a reference selection" >&2; exit 2; }
+      exec bash "$root/scripts/fetch-all.sh" "$@" ;;
+   collection|collections) exec bash "$root/scripts/collections.sh" "$@" ;;
+   update) exec bash "$root/scripts/update-all.sh" "$@" ;;
+   test) exec bash "$root/scripts/test-all.sh" "$@" ;;
+   indent) exec bash "$root/scripts/indent-all.sh" "$@" ;;
+   restore) exec bash "$root/packaging/restore-last-good.sh" "$@" ;;
+   repair-callsign) exec bash "$root/hotfix/repair-callsign-overlap.sh" "$@" ;;
+   uninstall) rrpk_package_dispatch uninstall "$@" ;;
+   source-uninstall) exec bash "$root/packaging/uninstall-nopkg.sh" "$@" ;;
+   daily|release) exec bash "$root/scripts/publish-collection.sh" "$action" "$@" ;;
+   bundle)
+      if [[ $(rrpk_package_family) == brew ]]; then
+         exec bash "$root/scripts/macos/formula-local.sh" "${1:-both}"
+      fi
+      exec bash "$root/packaging/bundle-debs.sh" "$@" ;;
+   bump) exec bash "$root/scripts/bump-version.sh" "$@" ;;
+   push) exec bash "$root/scripts/git-push-all.sh" "$@" ;;
+   countlines) exec bash "$root/scripts/countlines.sh" "$@" ;;
+   codeql) exec bash "$root/scripts/codeql-init.sh" "$@" ;;
+   rtl-sdr) exec bash "$root/tests/rtlsdr.sh" "$@" ;;
+   debug) exec bash "$root/debug/debug-it.sh" "$@" ;;
+   *) echo "Unknown toolkit command: $action" >&2; usage >&2; exit 2 ;;
+esac
