@@ -121,7 +121,7 @@ menu_apply() {
     done <<< "$selected"
 }
 flag() { local key="RRPK_CFG_$1"; if ((${!key})); then printf ON; else printf OFF; fi; }
-menu_checklist "1/4: What to build" \
+menu_checklist "1/5: What to build" \
     "Select the targets. Space toggles; Tab moves to Next/Cancel." \
     SERVER "Native RustyRig server" "$(flag SERVER)" \
     CLIENT "GTK/TUI RustyRig client" "$(flag CLIENT)" \
@@ -136,7 +136,7 @@ if ((!RRPK_CFG_SERVER && !RRPK_CFG_CLIENT)); then
     whiptail --title "No build targets" --msgbox "Choose server or client." 8 48 </dev/tty >/dev/tty
     exit 2
 fi
-menu_checklist "2/4: Shared / add-on modules" \
+menu_checklist "2/5: Shared / add-on modules" \
     "Select add-ons. FWDSP OFF is saved for v2.0 but cannot build on 1.x." \
     FWDSP "DSP worker (REQUIRED for current client/server)" "$(flag FWDSP)" \
     PULSE "PulseAudio/PipeWire-Pulse backend" "$(flag PULSE)" \
@@ -152,7 +152,7 @@ if ((!RRPK_CFG_FWDSP)); then
        "FWDSP is required by today's client and server. You may SAVE it unchecked as a future v2.0 plan, but dependency installation and building will stop with an explanation. Save it unchecked anyway?" 12 72 </dev/tty >/dev/tty || exit 1
 fi
 if ((RRPK_CFG_SERVER)); then
-    menu_checklist "3/4: Server modules" \
+    menu_checklist "3/5: Server modules" \
         "Server add-ons: unchecked modules do not need their development SDKs." \
         SERVER_HAMLIB "Hamlib CAT rig backend" "$(flag SERVER_HAMLIB)" \
         SERVER_GPSD "GPSD provider" "$(flag SERVER_GPSD)" \
@@ -163,12 +163,37 @@ if ((RRPK_CFG_SERVER)); then
     menu_apply "$(< "$menu_choices")" SERVER_HAMLIB SERVER_GPSD SERVER_UDEV SERVER_GPIO SERVER_RTLSDR SERVER_HTTP
 fi
 if ((RRPK_CFG_CLIENT)); then
-    menu_checklist "4/4: Client modules" \
+    menu_checklist "4/5: Client modules" \
         "TUI is part of the core client. GTK and local RTL-SDR are optional." \
         CLIENT_GTK "GTK desktop frontend and gmatrix" "$(flag CLIENT_GTK)" \
         CLIENT_CODECS "Optional FLAC/Ogg recording codec module" "$(flag CLIENT_CODECS)" \
         CLIENT_RTLSDR "RTL-SDR worker in optional bridge package" "$(flag CLIENT_RTLSDR)" || exit $?
     menu_apply "$(< "$menu_choices")" CLIENT_GTK CLIENT_CODECS CLIENT_RTLSDR
+fi
+if ((RRPK_CFG_MODEMS)); then
+    menu_checklist "5/5: Modem workers" \
+        "Select individual workers. Unavailable packet adapters cannot be enabled yet." \
+        MODEM_FT8 "FT8 decoder" "$(flag MODEM_FT8)" \
+        MODEM_FT4 "FT4 decoder" "$(flag MODEM_FT4)" \
+        MODEM_WEFAX "WEFAX fax" "$(flag MODEM_WEFAX)" \
+        MODEM_APRS "APRS / KISS" "$(flag MODEM_APRS)" \
+        MODEM_MULTIMON "Multimon NG wrapper" "$(flag MODEM_MULTIMON)" \
+        MODEM_RTTY "RTTY" "$(flag MODEM_RTTY)" \
+        MODEM_HELL "Hellschreiber" "$(flag MODEM_HELL)" \
+        MODEM_MFSK "MFSK" "$(flag MODEM_MFSK)" \
+        MODEM_NAVTEX "NAVTEX / SITOR-B" "$(flag MODEM_NAVTEX)" \
+        MODEM_THOR "THOR" "$(flag MODEM_THOR)" \
+        MODEM_CW "CW decoder" "$(flag MODEM_CW)" \
+        MODEM_TIME "WWV / time" "$(flag MODEM_TIME)" \
+        MODEM_SSTV "SSTV (upstream license required)" "$(flag MODEM_SSTV)" \
+        MODEM_MODEM73 "MODEM73 (adapter not yet buildable)" "$(flag MODEM_MODEM73)" \
+        MODEM_MERCURY "Mercury (adapter not yet buildable)" "$(flag MODEM_MERCURY)" \
+        MODEM_DATA2G "Data2G (adapter not yet buildable)" "$(flag MODEM_DATA2G)"  || exit $?
+    menu_apply "$(< "$menu_choices")" MODEM_FT8 MODEM_FT4 MODEM_WEFAX MODEM_APRS MODEM_MULTIMON MODEM_RTTY MODEM_HELL MODEM_MFSK MODEM_NAVTEX MODEM_THOR MODEM_CW MODEM_TIME MODEM_SSTV MODEM_MODEM73 MODEM_MERCURY MODEM_DATA2G
+    menu_checklist "Modem transmit support" \
+        "Experimental build intent only. Runtime TX always needs explicit authorization, wiring, lease and confirmed PTT." \
+        MODEM_TX "Enable experimental modem TX build features (UNTESTED)" "$(flag MODEM_TX)" || exit $?
+    menu_apply "$(< "$menu_choices")" MODEM_TX
 fi
 rrpk_config_save
 # Restore the terminal BEFORE writing instructions or asking for sudo. Keep
