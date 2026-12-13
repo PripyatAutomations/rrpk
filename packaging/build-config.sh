@@ -11,6 +11,16 @@ rrpk_config_defaults() {
     RRPK_CFG_BRIDGE=1
     RRPK_CFG_MODEMS=1
     RRPK_CFG_MODEMS_GPL3=1
+    RRPK_CFG_GPL3_DOMINO=1
+    RRPK_CFG_GPL3_CONTESTIA=1
+    RRPK_CFG_GPL3_THROB=1
+    RRPK_CFG_GPL3_OLIVIA=1
+    RRPK_CFG_GPL3_PSK=1
+    RRPK_CFG_GPL3_IFKP=1
+    RRPK_CFG_GPL3_FSQ=1
+    RRPK_CFG_GPL3_RSID=1
+    RRPK_CFG_GPL3_PI4=1
+    RRPK_CFG_GPL3_WSPR=1
     RRPK_CFG_MODEM_TX=0  # Experimental intent only: runtime TX remains gated
     RRPK_CFG_MODEM_FT8=1
     RRPK_CFG_MODEM_FT4=1
@@ -61,6 +71,7 @@ rrpk_config_defaults() {
 rrpk_config_keys() {
     printf '%s\n' SERVER CLIENT ESP32 PULSE ALSA FWDSP BRIDGE MODEMS MODEMS_GPL3 CALLSIGN \
         SERVER_HAMLIB SERVER_GPSD SERVER_UDEV SERVER_GPIO SERVER_RTLSDR SERVER_HTTP HTTP_CURL CLIENT_GTK CLIENT_CODECS CLIENT_RTLSDR \
+        GPL3_DOMINO GPL3_CONTESTIA GPL3_THROB GPL3_OLIVIA GPL3_PSK GPL3_IFKP GPL3_FSQ GPL3_RSID GPL3_PI4 GPL3_WSPR \
         MODEM_TX MODEM_FT8 MODEM_FT4 MODEM_WEFAX MODEM_APRS MODEM_MULTIMON MODEM_RTTY MODEM_HELL MODEM_MFSK MODEM_NAVTEX MODEM_THOR MODEM_CW MODEM_TIME MODEM_SSTV MODEM_MODEM73 MODEM_MERCURY MODEM_DATA2G
 }
 rrpk_config_path() {
@@ -89,6 +100,8 @@ rrpk_config_load() {
             RRPK_CFG_FWDSP|RRPK_CFG_BRIDGE|RRPK_CFG_MODEMS|RRPK_CFG_MODEMS_GPL3|RRPK_CFG_CALLSIGN|\
             RRPK_CFG_SERVER_HAMLIB|RRPK_CFG_SERVER_GPSD|RRPK_CFG_SERVER_UDEV|RRPK_CFG_SERVER_GPIO|\
             RRPK_CFG_SERVER_RTLSDR|RRPK_CFG_SERVER_HTTP|RRPK_CFG_HTTP_CURL|RRPK_CFG_CLIENT_GTK|RRPK_CFG_CLIENT_CODECS|RRPK_CFG_CLIENT_RTLSDR|\
+            RRPK_CFG_GPL3_DOMINO|RRPK_CFG_GPL3_CONTESTIA|RRPK_CFG_GPL3_THROB|RRPK_CFG_GPL3_OLIVIA|RRPK_CFG_GPL3_PSK|\
+            RRPK_CFG_GPL3_IFKP|RRPK_CFG_GPL3_FSQ|RRPK_CFG_GPL3_RSID|RRPK_CFG_GPL3_PI4|RRPK_CFG_GPL3_WSPR|\
             RRPK_CFG_MODEM_TX|RRPK_CFG_MODEM_FT8|\
             RRPK_CFG_MODEM_FT4|\
             RRPK_CFG_MODEM_WEFAX|\
@@ -224,6 +237,13 @@ rrpk_config_profiles() {
             ((RRPK_CFG_CLIENT_GTK)) || result+=(pkg.rustyrig.no-gtk)
             ((RRPK_CFG_CLIENT_CODECS)) || result+=(pkg.rustyrig.no-codecs)
             ((RRPK_CFG_CLIENT_RTLSDR)) || result+=(pkg.rustyrig.no-rtlsdr)
+            ;;
+        rustyrig-modems-gpl3)
+            local modem key
+            for modem in domino contestia throb olivia psk ifkp fsq rsid pi4 wspr; do
+                key="RRPK_CFG_GPL3_${modem^^}"
+                (("${!key}")) || result+=("pkg.rustyrig.gpl3.no-$modem")
+            done
             ;;
         rustyrig-modems)
             local modem key
