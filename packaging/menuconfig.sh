@@ -212,8 +212,10 @@ if ((RRPK_CFG_MODEMS_GPL3)); then
         GPL3_RSID "RSID mode detection (experimental)" "$(flag GPL3_RSID)" \
         GPL3_PI4 "PI4 beacons (experimental RX)" "$(flag GPL3_PI4)" \
         GPL3_WSPR "WSPR (requires external wsprd)" "$(flag GPL3_WSPR)" \
-        GPL3_MT63 "MT63 (optional experimental GPLv3/Node)" "$(flag GPL3_MT63)" || exit $?
-    menu_apply "$(< "$menu_choices")" GPL3_DOMINO GPL3_CONTESTIA GPL3_THROB GPL3_OLIVIA GPL3_PSK GPL3_IFKP GPL3_FSQ GPL3_RSID GPL3_PI4 GPL3_WSPR GPL3_MT63
+        GPL3_MT63 "MT63 (optional experimental GPLv3/Node)" "$(flag GPL3_MT63)" \
+        GPL3_PSKR "PSKR via fldigi GPLv3 WASM (optional)" "$(flag GPL3_PSKR)" \
+        GPL3_PSK8 "8PSK via fldigi GPLv3 WASM (optional)" "$(flag GPL3_PSK8)" || exit $?
+    menu_apply "$(< "$menu_choices")" GPL3_DOMINO GPL3_CONTESTIA GPL3_THROB GPL3_OLIVIA GPL3_PSK GPL3_IFKP GPL3_FSQ GPL3_RSID GPL3_PI4 GPL3_WSPR GPL3_MT63 GPL3_PSKR GPL3_PSK8
 fi
 rrpk_config_save
 # Restore the terminal BEFORE writing instructions or asking for sudo. Keep
