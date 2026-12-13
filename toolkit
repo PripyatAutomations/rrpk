@@ -7,64 +7,81 @@ cd "$root"
 . "$root/packaging/manager.sh"
 usage() {
    cat <<'EOF'
-RustyRig rrpk maintainer toolkit
+RustyRig Packaging Toolkit (rrpk)
+=================================
 
-  ./toolkit menuconfig                    Select build targets/modules (whiptail)
-  macOS: build/install/reinstall/uninstall use native Homebrew; no sudo.
-  ./toolkit config-show                   Print saved build plan
-  ./toolkit build [--with-server|--with-client|--all] [-j4]
-  ./toolkit -b semantic-actions -j8        Shortcut for build
-  ./toolkit build -t TAG [-jN]            Select a common tag (strict)
-  ./toolkit build -c COLLECTION [-jN]     Select named mixed refs
-  ./toolkit -c daily [-jN]                Latest successful daily build (UTC)
-  ./toolkit -c release [-jN]              Choose a published release (latest without a terminal)
-  ./toolkit -c release-vX.Y.Z [-jN]       Select an exact published release
-  ./toolkit build --default-refs [-jN]    Return to remote defaults
-  ./toolkit switch -b BRANCH|-t TAG|-c NAME|--default-refs
-      Select sources without building; rrpk itself stays on master
-  ./toolkit collection list|status|show NAME
-  ./toolkit collection save NAME          Save exact current commits
-  ./toolkit collection set NAME REPO branch|tag|commit REF
-  ./toolkit collection set NAME REPO default
-  ./toolkit collection use NAME           Switch without building
-  ./toolkit collection delete NAME        Delete a local collection
-  ./toolkit clean-build [same options]     Clean Debian chroot packages
-  ./toolkit source-build [same options]    Unpackaged source install
-  ./toolkit cleanup [same options]         Clean packages and source objects
-  ./toolkit distclean [same options]       Same, force a full rebuild next time
-  ./toolkit chroot                         Create/update clean Debian chroot
-  ./toolkit deps-list [scope options]     Preview required build SDKs
-  ./toolkit install-deps [scope options]  Install selected build SDKs
-  ./toolkit test-deps                      Install optional test dependencies
-  ./toolkit dev-deps                       Install developer tooling
-  ./toolkit fetch [same options]           Fetch source checkouts
-  ./toolkit update [same options]          Update source checkouts
-  ./toolkit test [--with-testdata]          Run rrpk tests
-  ./toolkit indent [--self-test | --check] [--file src/repo/path/file.c]
-      Format tracked first-party C files across all local source repos
-  ./toolkit restore                        Restore last known-good Debian .debs
-  ./toolkit repair-callsign [version]      Repair legacy r31 .deb ownership
-  ./toolkit reinstall [same options]       Rebuild and install packages
-  ./toolkit install [--with-server|--with-client|--all]
-      Offer verified current .debs, or rebuild and install
-  ./toolkit uninstall [--with-server|--with-client|--all]
-      Remove selected application packages, preserving user state
-  ./toolkit source-uninstall              Uninstall unpackaged source build
-  ./toolkit daily [--dry-run] [--no-build]
-  ./toolkit release [--patch|--minor|--major] [--dry-run] [--no-build]
-      Publish a coordinated daily snapshot or release and request Debian bundles
-  ./toolkit bundle NAME       Archive verified local packages (DEB or RPM)
-  ./toolkit release-all       Publish/dispatch all-platform release builds (GitHub UI)
-  ./toolkit bump [--patch|--minor|--major] [--dry-run] [--no-release]
-      Version-only commits and GitHub releases for source repositories
-  ./toolkit push [--dry-run] [--message 'text']
-      Commit/push all first-party source working-tree changes
-  ./toolkit countlines|codeql|rtl-sdr|debug
-  ./toolkit help
+GETTING STARTED
+  1. ./toolkit menuconfig       Choose client, server and optional components.
+  2. ./toolkit deps-list        Preview build dependencies for your selection.
+  3. ./toolkit install-deps     Install any missing build dependencies.
+  4. ./toolkit reinstall       Build and install your selected packages.
 
-Use ./toolkit install-deps, ./toolkit reinstall and ./toolkit uninstall.
-Build concurrency defaults to -j4, override with -jN.
-Use -l to disable GNU Make load throttling, or -lN to set a limit.
+  Run ./toolkit menuconfig again to change the selection.
+  Run ./toolkit config-show to review the saved configuration.
+  Debian/Devuan use DEB, Fedora uses RPM, and macOS uses Homebrew.
+  Some platform-specific features and packaging remain experimental.
+
+BUILD & INSTALL
+  build [scope] [-jN]           Build packages without installing.
+  reinstall [scope] [-jN]       Rebuild and install selected packages.
+  install [scope]               Install verified packages, or offer to build.
+  uninstall [scope]             Remove packages; preserve user state.
+  clean-build [scope]           Build in a clean Debian environment.
+  source-build [scope]          Build/install directly from source.
+  source-uninstall              Uninstall direct-from-source build.
+  restore                       Restore last known-good Debian packages.
+
+CONFIGURE & DEPENDENCIES
+  menuconfig                    Choose components interactively.
+  config-show                   Show the current build selection.
+  deps-list [scope]             Preview required development packages.
+  install-deps [scope]          Install build dependencies.
+  test-deps                     Install optional testing dependencies.
+  dev-deps                      Install developer tools.
+
+SOURCE SELECTION
+  fetch [scope]                 Fetch required repositories.
+  update [scope]                Update checked-out source repositories.
+  switch -b BRANCH              Switch sources without building.
+  switch -t TAG                 Select a common tag without building.
+  switch -c COLLECTION          Use saved/published source references.
+  switch --default-refs         Restore upstream default branches.
+  build -b BRANCH               Build from a named branch.
+  build -t TAG                  Build a common tag.
+  build -c COLLECTION           Build a collection (daily/release supported).
+  collection list|status        Browse locally saved collections.
+  collection show NAME          Inspect a collection.
+  collection save NAME          Save current exact source commits.
+  collection set NAME REPO branch|tag|commit REF
+  collection set NAME REPO default
+  collection use NAME           Switch to a collection without building.
+  collection delete NAME        Delete a local collection.
+
+TESTS & MAINTENANCE
+  test [--with-testdata]        Run project test suite.
+  indent [--check|--self-test]  Format/check tracked first-party C sources.
+  cleanup [scope]               Clean packages and build objects.
+  distclean [scope]             Force a full rebuild next time.
+  chroot                        Create/update clean Debian build chroot.
+  repair-callsign [version]     Repair legacy r31 package ownership.
+  countlines | codeql | rtl-sdr | debug
+
+RELEASES (MAINTAINERS)
+  daily [--dry-run] [--no-build]
+  release [--patch|--minor|--major] [--dry-run] [--no-build]
+  release-all                   Show all-platform release workflow URL.
+  bundle NAME                   Package verified local DEB/RPM artifacts.
+  bump [--patch|--minor|--major] [--dry-run] [--no-release]
+  push [--dry-run] [--message 'text']
+
+COMMON OPTIONS
+  [scope]  --with-client | --with-server | --all
+  -jN      Parallel jobs (default -j4).
+  -l       Disable GNU Make load throttling; -lN sets a load limit.
+  -b/-t/-c Branch, tag or named collection; --default-refs resets refs.
+
+  Short form: ./toolkit -c daily -j8 or ./toolkit -c release -j8
+  More: README.txt | NEEDS-TESTING | ./toolkit help
 EOF
 }
 # Building requires an explicit saved selection. CI uses historical defaults.
