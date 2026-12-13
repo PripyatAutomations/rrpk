@@ -39,6 +39,7 @@ rrpk_config_defaults() {
     RRPK_CFG_MODEM_MERCURY=0
     RRPK_CFG_MODEM_DATA2G=0
     RRPK_CFG_MODEM_FMLINK=0  # Optional Python/MIT adapter, never automatic
+    RRPK_CFG_MODEM_ACARS=0  # Optional external acarsdec wrapper
     RRPK_CFG_CALLSIGN=1
     RRPK_CFG_SERVER_HAMLIB=1
     RRPK_CFG_SERVER_GPSD=1
@@ -73,7 +74,7 @@ rrpk_config_keys() {
     printf '%s\n' SERVER CLIENT ESP32 PULSE ALSA FWDSP BRIDGE MODEMS MODEMS_GPL3 CALLSIGN \
         SERVER_HAMLIB SERVER_GPSD SERVER_UDEV SERVER_GPIO SERVER_RTLSDR SERVER_HTTP HTTP_CURL CLIENT_GTK CLIENT_CODECS CLIENT_RTLSDR \
         GPL3_DOMINO GPL3_CONTESTIA GPL3_THROB GPL3_OLIVIA GPL3_PSK GPL3_IFKP GPL3_FSQ GPL3_RSID GPL3_PI4 GPL3_WSPR \
-        MODEM_TX MODEM_FT8 MODEM_FT4 MODEM_WEFAX MODEM_APRS MODEM_MULTIMON MODEM_RTTY MODEM_HELL MODEM_MFSK MODEM_NAVTEX MODEM_THOR MODEM_CW MODEM_TIME MODEM_SSTV MODEM_MODEM73 MODEM_MERCURY MODEM_DATA2G MODEM_FMLINK
+        MODEM_TX MODEM_FT8 MODEM_FT4 MODEM_WEFAX MODEM_APRS MODEM_MULTIMON MODEM_RTTY MODEM_HELL MODEM_MFSK MODEM_NAVTEX MODEM_THOR MODEM_CW MODEM_TIME MODEM_SSTV MODEM_MODEM73 MODEM_MERCURY MODEM_DATA2G MODEM_FMLINK MODEM_ACARS
 }
 rrpk_config_path() {
     if [[ -n ${RRPK_CONFIG_FILE:-} ]]; then
@@ -119,7 +120,8 @@ rrpk_config_load() {
             RRPK_CFG_MODEM_MODEM73|\
             RRPK_CFG_MODEM_MERCURY|\
             RRPK_CFG_MODEM_DATA2G|\
-            RRPK_CFG_MODEM_FMLINK) ;;
+            RRPK_CFG_MODEM_FMLINK|\
+            RRPK_CFG_MODEM_ACARS) ;;
             *) echo "Unknown build setting $key in $file" >&2; return 2 ;;
         esac
         [[ $value == 0 || $value == 1 ]] || { echo "Invalid $key=$value (must be 0 or 1)" >&2; return 2; }
@@ -249,7 +251,7 @@ rrpk_config_profiles() {
             ;;
         rustyrig-modems)
             local modem key
-            for modem in ft8 ft4 wefax aprs multimon rtty hell mfsk navtex thor cw time sstv fmlink; do
+            for modem in ft8 ft4 wefax aprs multimon rtty hell mfsk navtex thor cw time sstv fmlink acars; do
                 key="RRPK_CFG_MODEM_${modem^^}"
                 (("${!key}")) || result+=("pkg.rustyrig.modem.no-$modem")
             done
