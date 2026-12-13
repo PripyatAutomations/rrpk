@@ -185,7 +185,7 @@ if ((RRPK_CFG_MODEMS)); then
         MODEM_THOR "THOR" "$(flag MODEM_THOR)" \
         MODEM_CW "CW decoder" "$(flag MODEM_CW)" \
         MODEM_TIME "WWV / time" "$(flag MODEM_TIME)" \
-        MODEM_SSTV "SSTV (upstream license required)" "$(flag MODEM_SSTV)" \
+        MODEM_SSTV "SSTV decoder" "$(flag MODEM_SSTV)" \
         MODEM_MODEM73 "MODEM73 (adapter not yet buildable)" "$(flag MODEM_MODEM73)" \
         MODEM_MERCURY "Mercury (adapter not yet buildable)" "$(flag MODEM_MERCURY)" \
         MODEM_DATA2G "Data2G (adapter not yet buildable)" "$(flag MODEM_DATA2G)" \
