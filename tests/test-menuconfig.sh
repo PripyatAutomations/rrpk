@@ -35,6 +35,12 @@ RRPK_CFG_MODEMS=0
 RRPK_CFG_MODEMS_GPL3=0
 RRPK_CFG_CALLSIGN=0
 rrpk_config_save
+# SSTV is a normal opt-in worker in menuconfig; missing upstream licensing
+# metadata is not a separate selection gate or a required user input.
+grep -Fq 'MODEM_SSTV "SSTV decoder"' packaging/menuconfig.sh
+if grep -Fq 'SSTV (upstream license required)' packaging/menuconfig.sh; then
+    echo 'Obsolete SSTV license-required menu label survived' >&2; exit 1
+fi
 # The config is data; it must not execute arbitrary shell content.
 grep -qx 'RRPK_CFG_CLIENT_GTK=0' "$RRPK_CONFIG_FILE"
 rrpk_config_load
