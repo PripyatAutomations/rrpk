@@ -1,3 +1,6 @@
+rrpk: Add this as 'git-check' in toolkit:
+  for i in src/*; do [ ! -d $i ] && continue; git -C $i status; done
+
 rrclient: Is it possible for us to account for bandwidth used by websockets for rrbridges without huge changes? It'd be nice to make the meter for RX/TX count them if its reasonably accurate, and have mouse over show a breadown of what is using how much (again if reasonable)
 
 modems: External runtimes need installation? Huh? we should make those modems optional and  use our ext mechanism to pull in source when enabled and build.  if its something packaged by the host os, we should perhaps try to pull in a package instead if usable.
