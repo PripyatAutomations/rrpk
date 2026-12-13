@@ -27,8 +27,8 @@ BUILD & INSTALL
   reinstall [-jN]               Build and install the saved selection.
   install                       Install verified packages, or offer to build.
   uninstall                     Remove selected packages; preserve user state.
-  clean-build [scope]           Build in a clean Debian environment.
-  source-build [scope]          Build/install directly from source.
+  clean-build [-jN]            Build in a clean Debian environment.
+  source-build [-jN]           Build/install directly from source.
   source-uninstall              Uninstall direct-from-source build.
   restore                       Restore last known-good Debian packages.
 
@@ -62,8 +62,8 @@ SOURCE SELECTION
 TESTS & MAINTENANCE
   test [--with-testdata]        Run project test suite.
   indent [--check|--self-test]  Format/check tracked first-party C sources.
-  cleanup [scope]               Clean packages and build objects.
-  distclean [scope]             Force a full rebuild next time.
+  cleanup                       Clean packages and build objects.
+  distclean                     Force a full rebuild next time.
   chroot                        Create/update clean Debian build chroot.
   repair-callsign [version]     Repair legacy r31 package ownership.
   countlines | codeql | rtl-sdr | debug
@@ -111,6 +111,18 @@ case "$action" in
       action=build ;;
    *) [[ $# -eq 0 ]] || shift ;;
 esac
+fi
+# Reject old target selectors consistently across all platform dispatchers.
+# Automated CI retains its historical explicit scopes during migration.
+if [[ ${CI:-} != true && ${RRPK_ALLOW_LEGACY_SCOPE:-0} != 1 ]]; then
+   for option in "$@"; do
+      case "$option" in
+         --with-server|--with-client|--all)
+            printf 'The %s option is obsolete. Please use ./toolkit menuconfig instead.\n' "$option" >&2
+            echo 'Then rerun the same command without that option.' >&2
+            exit 2 ;;
+      esac
+   done
 fi
 case "$action" in
    build|reinstall|install|clean-build|source-build)
