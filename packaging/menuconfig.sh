@@ -195,6 +195,21 @@ if ((RRPK_CFG_MODEMS)); then
         MODEM_TX "Enable experimental modem TX build features (UNTESTED)" "$(flag MODEM_TX)" || exit $?
     menu_apply "$(< "$menu_choices")" MODEM_TX
 fi
+if ((RRPK_CFG_MODEMS_GPL3)); then
+    menu_checklist "GPLv3 modem workers" \
+        "Select individually installed GPLv3 workers. TX capability remains controlled by host authorization." \
+        GPL3_DOMINO "DominoEX" "$(flag GPL3_DOMINO)" \
+        GPL3_CONTESTIA "Contestia" "$(flag GPL3_CONTESTIA)" \
+        GPL3_THROB "Throb / ThrobX (experimental RX)" "$(flag GPL3_THROB)" \
+        GPL3_OLIVIA "Olivia RX / host-gated TX" "$(flag GPL3_OLIVIA)" \
+        GPL3_PSK "PSK RX / host-gated TX" "$(flag GPL3_PSK)" \
+        GPL3_IFKP "IFKP (experimental RX)" "$(flag GPL3_IFKP)" \
+        GPL3_FSQ "FSQ (experimental RX)" "$(flag GPL3_FSQ)" \
+        GPL3_RSID "RSID mode detection (experimental)" "$(flag GPL3_RSID)" \
+        GPL3_PI4 "PI4 beacons (experimental RX)" "$(flag GPL3_PI4)" \
+        GPL3_WSPR "WSPR (requires external wsprd)" "$(flag GPL3_WSPR)" || exit $?
+    menu_apply "$(< "$menu_choices")" GPL3_DOMINO GPL3_CONTESTIA GPL3_THROB GPL3_OLIVIA GPL3_PSK GPL3_IFKP GPL3_FSQ GPL3_RSID GPL3_PI4 GPL3_WSPR
+fi
 rrpk_config_save
 # Restore the terminal BEFORE writing instructions or asking for sudo. Keep
 # APT output outside ncurses and never leave a blue screen on interruption.
