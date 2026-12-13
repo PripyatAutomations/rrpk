@@ -1,6 +1,7 @@
 # NEEDS-TESTING — RustyRig hands-on validation backlog
 
 Last reviewed: 2026-12-12
+Format: one short WHAT / PROCEDURE / PASS / FAIL section per test.
 Owner: community / maintainers / hardware testers
 Status: candidates for **manual validation**, not a list of confirmed defects.
 This is intentionally separate from `TODO` (features not necessarily implemented) and CI (automated checks).
@@ -9,118 +10,535 @@ This is intentionally separate from `TODO` (features not necessarily implemented
 
 - Check an item only after testing on a current build; note the build commit/tag, OS, rig/SDR, server(s), result, and any issue/PR link.
 - For failures, attach a bug-report bundle and sanitized logs (never passwords, private keys, tokens, recovery codes or personally identifying data).
-- `[ ]` needs testing; `[x]` verified by a human; `[~]` is not a valid Markdown checkbox, so retain `[ ]` and add **BLOCKED** or **N/A** where appropriate.
+- Change `[ ]` to `[x]` only after a human PASS; otherwise record **FAIL**, **BLOCKED**, or **N/A** with the test result.
 - Prefer two-device/two-user and cross-server tests for networking, permissions, media, and authentication.
 - **P0**: security, accidental TX, data loss, loss of access, crashes; **P1**: core functional regressions; **P2**: UI polish / lower-risk behavior.
 - Items marked **experimental**, **planned**, or **if present** must only be tested once the implementation is available. They do not imply the feature is complete.
 - Keep release blockers distinct from functionality intentionally disabled by default.
 
+**Safety:** Use disposable accounts/hosts for auth-recovery, privileges and failure injection; use receive-only or dummy load for TX/CW tests. Never test transmission without authorization.
+
 ## P0 — Authentication, account recovery and trust
 
-- [ ] **P0** Default behavior: `security.prefer-cert-auth = false` on **both** rrserver and rrclient; existing TLS password logins work unchanged, including after upgrades/restarts.
-- [ ] **P0** Confirm the feature gate on mixed versions/settings (old client/new server; new client/old server; server true/client false; server false/client true), without automatic enrollment or account lockout.
-- [ ] **P0** Explicit opt-in (`security.prefer-cert-auth = true` at both ends): complete first password login, required password rotation, device-key enrollment, signed confirmation, then automatic disable of password login.
-- [ ] **P0** Reconnect with enrolled key after restart; validate nonce/token binding, replay rejection, forged/modified signatures, wrong account/key IDs, and missing/disabled/revoked keys.
-- [ ] **P0** Confirm user can explicitly **Enable Password Login** via Admin > Users; cancellation must not change the setting; server must reject unconfirmed or unauthorized re-enablement.
-- [ ] **P0** Recover via administrator temporary password reset; confirm expiration/mandatory change, admin/owner permissions, logged audit events and no secret leakage.
-- [ ] **P0** Disable-password safety: no disable before verified usable key; last verified key cannot be revoked while password login is disabled; enrollment retry/ACK loss and interrupted confirmation must not strand account.
-- [ ] **P0** Password rules enforced at all entry points (self-service, administrator, bootstrap/reset): 12–256 characters, 3 character classes, exclude username; check short/long/unicode/whitespace/bad characters, and helpful error messages.
-- [ ] **P0** Existing accounts, guest account and privileged admin/owner accounts retain intended compatibility and recoverability after SQLite migration.
-- [ ] **P0** Check key files' ownership/modes, per-user/per-server isolation, symlink and file-permission defenses, backups/migration, missing/unwritable configuration directory, and new-device enrollment.
-- [ ] **P0** Windows client remains on password login until native secure key storage is supported; macOS/Linux key persistence, signing, and permissions work on real systems.
-- [ ] **P0** Authenticated TLS required; SPKI pinning/TOFU prompts and mismatch handling; changing server/domain requires deliberate trust reset. Test expired/reissued certs and rejected untrusted peers.
-- [ ] **P0** Auth rate limiting, concurrent-session limits, expiration, lock/unlock/revoke behavior; active sessions after account or permissions changes; no credentials in notices/debug/bundles.
-- [ ] **P0** User/admin hierarchy: protected owner/admin accounts; `admin`, `owner`, `elmer`, `tx`, `rx`, `remote-admin`, `media.source`, `bridge.*`, `websdr.*`, `serial.*`, files permissions; no privilege escalation across mesh.
-- [ ] **P0** Mesh enrollment, trust/revocation, cross-site account identities, cross-server admin actions; failure and reconnect behavior with untrusted peers.
+#### WHAT — [ ] **P0** Default behavior: `security.prefer-cert-auth = false` on **both** rrserver and rrclient; existing TLS password logins work unchanged, including after upgrades/restarts.
+
+**PROCEDURE:** Start with both flags unset/false; log in with password, then restart both services and repeat.
+
+**PASS:** Password works; no enrollment prompt or password shutdown.  
+**FAIL:** Login blocked, unexpected enrollment, or password silently disabled. Record steps, logs and issue.
+#### WHAT — [ ] **P0** Confirm the feature gate on mixed versions/settings (old client/new server; new client/old server; server true/client false; server false/client true), without automatic enrollment or account lockout.
+
+**PROCEDURE:** Test the four older/newer client/server combinations on disposable users.
+
+**PASS:** Password access remains available whenever preference is off; no lockouts.  
+**FAIL:** Login fails or key enrollment is triggered unexpectedly. Record steps, logs and issue.
+#### WHAT — [ ] **P0** Explicit opt-in (`security.prefer-cert-auth = true` at both ends): complete first password login, required password rotation, device-key enrollment, signed confirmation, then automatic disable of password login.
+
+**PROCEDURE:** On a disposable Linux account, enable the preference at both ends; sign in, rotate password if prompted, reconnect.
+
+**PASS:** Key enrolled/confirmed; next login uses key; password login disabled.  
+**FAIL:** Missing enrollment, password still accepted after confirmation, or unable to reconnect. Record steps, logs and issue.
+#### WHAT — [ ] **P0** Reconnect with enrolled key after restart; validate nonce/token binding, replay rejection, forged/modified signatures, wrong account/key IDs, and missing/disabled/revoked keys.
+
+**PROCEDURE:** After key enrollment, reconnect; then test a revoked key and altered key proofs in a test environment.
+
+**PASS:** Good signature logs in; revoked/forged/replayed proofs rejected.  
+**FAIL:** Invalid proof accepted or legitimate verified key rejected. Record steps, logs and issue.
+#### WHAT — [ ] **P0** Confirm user can explicitly **Enable Password Login** via Admin > Users; cancellation must not change the setting; server must reject unconfirmed or unauthorized re-enablement.
+
+**PROCEDURE:** In Admin > Users, toggle Password Login on; cancel once, then confirm; repeat as unauthorized user.
+
+**PASS:** Cancel does nothing; authorized confirmation enables; unauthorized request denied.  
+**FAIL:** Unconfirmed or unauthorized toggle succeeds. Record steps, logs and issue.
+#### WHAT — [ ] **P0** Recover via administrator temporary password reset; confirm expiration/mandatory change, admin/owner permissions, logged audit events and no secret leakage.
+
+**PROCEDURE:** Reset a disposable user's password as authorized admin; sign in with temporary secret and rotate it.
+
+**PASS:** Temporary login works once per policy; audit records changes without secrets.  
+**FAIL:** Recovery blocked, expired secret accepted, or secret appears in logs. Record steps, logs and issue.
+#### WHAT — [ ] **P0** Disable-password safety: no disable before verified usable key; last verified key cannot be revoked while password login is disabled; enrollment retry/ACK loss and interrupted confirmation must not strand account.
+
+**PROCEDURE:** Interrupt first enrollment/confirmation; reconnect and revoke the last key in a test account.
+
+**PASS:** Password stays available until proof succeeds; final usable key can't be revoked.  
+**FAIL:** Account locked out or key revocation strands user. Record steps, logs and issue.
+#### WHAT — [ ] **P0** Password rules enforced at all entry points (self-service, administrator, bootstrap/reset): 12–256 characters, 3 character classes, exclude username; check short/long/unicode/whitespace/bad characters, and helpful error messages.
+
+**PROCEDURE:** Try short, long, username-containing and weak passwords via UI, self-service and admin paths.
+
+**PASS:** Weak values rejected; compliant 12–256 character password accepted.  
+**FAIL:** Any weak value accepted or compliant value rejected. Record steps, logs and issue.
+#### WHAT — [ ] **P0** Existing accounts, guest account and privileged admin/owner accounts retain intended compatibility and recoverability after SQLite migration.
+
+**PROCEDURE:** Upgrade a copy of an old SQLite database; log in as existing user, admin and guest as applicable.
+
+**PASS:** Migration preserves accounts and permissions; recovery works.  
+**FAIL:** Lost accounts, changed roles, or lockout. Record steps, logs and issue.
+#### WHAT — [ ] **P0** Check key files' ownership/modes, per-user/per-server isolation, symlink and file-permission defenses, backups/migration, missing/unwritable configuration directory, and new-device enrollment.
+
+**PROCEDURE:** On a disposable OS account, inspect key paths and permissions; try second server and unsafe file paths.
+
+**PASS:** Keys isolated by user/server and permission checks reject unsafe storage.  
+**FAIL:** Secret accessible to other users or account/server mix-up. Record steps, logs and issue.
+#### WHAT — [ ] **P0** Windows client remains on password login until native secure key storage is supported; macOS/Linux key persistence, signing, and permissions work on real systems.
+
+**PROCEDURE:** Try Windows password login; separately opt-in on Linux/macOS test hosts.
+
+**PASS:** Windows remains usable with password; supported systems save/reuse keys.  
+**FAIL:** Windows unexpected key-only lockout or POSIX key loss. Record steps, logs and issue.
+#### WHAT — [ ] **P0** Authenticated TLS required; SPKI pinning/TOFU prompts and mismatch handling; changing server/domain requires deliberate trust reset. Test expired/reissued certs and rejected untrusted peers.
+
+**PROCEDURE:** Connect to pinned server, then intentionally use untrusted/reissued cert in test environment.
+
+**PASS:** Trusted TLS accepted; mismatch rejected or explicit trust reset required.  
+**FAIL:** Untrusted TLS silently accepted. Record steps, logs and issue.
+#### WHAT — [ ] **P0** Auth rate limiting, concurrent-session limits, expiration, lock/unlock/revoke behavior; active sessions after account or permissions changes; no credentials in notices/debug/bundles.
+
+**PROCEDURE:** Test repeated failures, session limit, lock, expiry and privilege change with two clients.
+
+**PASS:** Limits enforced; sessions updated; logs omit credentials.  
+**FAIL:** Bypass, stale privileged access, or leaked secrets. Record steps, logs and issue.
+#### WHAT — [ ] **P0** User/admin hierarchy: protected owner/admin accounts; `admin`, `owner`, `elmer`, `tx`, `rx`, `remote-admin`, `media.source`, `bridge.*`, `websdr.*`, `serial.*`, files permissions; no privilege escalation across mesh.
+
+**PROCEDURE:** With test accounts of each role, attempt permitted and forbidden actions locally and across mesh.
+
+**PASS:** Only assigned roles succeed; protected accounts remain protected.  
+**FAIL:** Any role escalation or valid action incorrectly blocked. Record steps, logs and issue.
+#### WHAT — [ ] **P0** Mesh enrollment, trust/revocation, cross-site account identities, cross-server admin actions; failure and reconnect behavior with untrusted peers.
+
+**PROCEDURE:** Pair two test servers, revoke trust, restart and try cross-site actions.
+
+**PASS:** Trusted links work; revoked peers cannot gain access.  
+**FAIL:** Unauthorized peer or stale permission succeeds. Record steps, logs and issue.
 
 ## P0 — RF TX, CW and rig safety
 
-- [ ] **P0** FT-891 direct Yaesu serial backend and hamlib backend: 38400 8N1, CAT read/write, split/VFO support detection, power/mode/frequency readback; always PTT OFF after reconnect/restart/crash.
-- [ ] **P0** FT-991A via rigctld: VFO changes, supported/unsupported operations, reconnect and device loss.
-- [ ] **P0** Tune from memory, VFO widget, RF waterfall/spectrum, CAT, and remote UI: physical/remote receiver and displayed VFO must always agree; rapid tuning/race/stale state tests.
-- [ ] **P0** TX permissions and talk-control ownership: rig PTT vs voice-room PTT must remain separate; unauthorized users cannot TX; PTT drops on disconnect, loss of privileges, or worker exit.
-- [ ] **P0** CW KEY pins on rig backends and virtual rigs: KEY IN/OUT vs PTT behavior, CW mode routing, manual/keyer activation, de-key on errors/disconnect.
-- [ ] **P0** Tone detector DETECT boolean, threshold/frequency/tolerance, signal indication and KEY wiring; verify no spurious key-down with noise or disconnected audio (when live graph integration is available).
-- [ ] **P0** Server routing changes under active PTT/KEY, including disabled/invalid graphs, never leave transmitter keyed.
-- [ ] **P0** Multi-rig and multi-user use: no cross-rig CAT/PTT leakage, correct VFO/rig-room association, peer reconnects and permissions.
+#### WHAT — [ ] **P0** FT-891 direct Yaesu serial backend and hamlib backend: 38400 8N1, CAT read/write, split/VFO support detection, power/mode/frequency readback; always PTT OFF after reconnect/restart/crash.
+
+**PROCEDURE:** With safe dummy-load/receive-only setup, change FT-891 CAT settings and reconnect each backend.
+
+**PASS:** Frequency/mode/power agree; unsupported VFO handled; PTT idle.  
+**FAIL:** Incorrect CAT readback or unexpected transmission. Record steps, logs and issue.
+#### WHAT — [ ] **P0** FT-991A via rigctld: VFO changes, supported/unsupported operations, reconnect and device loss.
+
+**PROCEDURE:** Connect FT-991A via rigctld, tune supported VFO and disconnect/reconnect rigctl.
+
+**PASS:** Valid operations synchronize; unsupported ones fail cleanly.  
+**FAIL:** Stale VFO or CAT lockup. Record steps, logs and issue.
+#### WHAT — [ ] **P0** Tune from memory, VFO widget, RF waterfall/spectrum, CAT, and remote UI: physical/remote receiver and displayed VFO must always agree; rapid tuning/race/stale state tests.
+
+**PROCEDURE:** Tune rapidly via memories, waterfall, CAT and VFO control on same receiver.
+
+**PASS:** Every display and receiver settle to identical frequency.  
+**FAIL:** Display remains stale or tuning conflicts. Record steps, logs and issue.
+#### WHAT — [ ] **P0** TX permissions and talk-control ownership: rig PTT vs voice-room PTT must remain separate; unauthorized users cannot TX; PTT drops on disconnect, loss of privileges, or worker exit.
+
+**PROCEDURE:** Using dummy load/no antenna, try TX with authorized and unauthorized users; disconnect during PTT.
+
+**PASS:** Only permitted rig PTT works; dekeys on loss/disconnect; voice PTT independent.  
+**FAIL:** Unauthorized or stuck PTT. Record steps, logs and issue.
+#### WHAT — [ ] **P0** CW KEY pins on rig backends and virtual rigs: KEY IN/OUT vs PTT behavior, CW mode routing, manual/keyer activation, de-key on errors/disconnect.
+
+**PROCEDURE:** In dummy-load environment, wire CW KEY separately and test toggle/disconnect.
+
+**PASS:** KEY activates only in intended CW path and releases safely.  
+**FAIL:** KEY remains asserted or wrong PTT toggles. Record steps, logs and issue.
+#### WHAT — [ ] **P0** Tone detector DETECT boolean, threshold/frequency/tolerance, signal indication and KEY wiring; verify no spurious key-down with noise or disconnected audio (when live graph integration is available).
+
+**PROCEDURE:** Feed known tone/noise/disconnect to detector and route output to test indicator/KEY (dummy load).
+
+**PASS:** DETECT follows tone threshold; silence/noise don't key rig.  
+**FAIL:** False key-down, missed tone or stuck signal. Record steps, logs and issue.
+#### WHAT — [ ] **P0** Server routing changes under active PTT/KEY, including disabled/invalid graphs, never leave transmitter keyed.
+
+**PROCEDURE:** With dummy load, edit/disable graph while test PTT/KEY active.
+
+**PASS:** TX immediately fails safe, no latched output.  
+**FAIL:** Transmitter remains keyed. Record steps, logs and issue.
+#### WHAT — [ ] **P0** Multi-rig and multi-user use: no cross-rig CAT/PTT leakage, correct VFO/rig-room association, peer reconnects and permissions.
+
+**PROCEDURE:** Connect two rigs and two clients; issue distinct tune and PTT actions.
+
+**PASS:** Only designated rig/user affected.  
+**FAIL:** Cross-rig tuning or transmit leakage. Record steps, logs and issue.
 
 ## P0/P1 — Audio and graph execution
 
-- [ ] **P0** Client/server routing graphs: save/apply/restart preserves graph; invalid or disconnected pins fail safely, no unintended TX; undo/redo cannot corrupt active graph.
-- [ ] **P1** ALSA and PulseAudio backends; Windows native audio; macOS native audio (when available); missing device, hotplug, sample-rate mismatch, desktop session/DBus and headless server.
-- [ ] **P1** 16 kHz server bus and 44.1/48 kHz HQ bus: resampling only as needed; stereo/mono L/R wiring, gain 25–200%, idle clocks, live rewire, underruns/feedback.
-- [ ] **P1** FM-DX/SDR 44.1/48 kHz source path, AF waterfall adapting to source sample rates, `local.sdr.*.hq`, recording playback and synchronized output.
-- [ ] **P1** Local SDR audio accepted by primary mixer (including `local.sdr.A` / `route=M`); verify PCM counters, audible output and recovery.
-- [ ] **P1** Audio block matrix: resampler, mixer, gain, filters (low/band/high-pass), COS/squelch, noise gate, CNG, oscillator, autonotch/Beep Buster, split/junction, and trunk pairs.
-- [ ] **P1** Server/client routing editor parity: identical behavior for pin addressing (`rx.mix/input.left`), pin types (mono wires labeled AUDIO), wire branches, joins and crossed cables.
-- [ ] **P1** Live SrvRouting graph: subscribe, editable/read-only history, Apply semantics, Add availability, handling of invalid `trunk.0`, recovery from stalled loading.
-- [ ] **P1** Magnetic docking/rig groups: drag in/out resistance, push/shove, full-group drag, docking settings, snap/layout persistence and undo/redo.
-- [ ] **P1** Rackbay/patchbay: multiple pages, reorder/delete, block placement, alignment/distribution, send-connected-blocks-to-page, rack-unit snapping and cross-page trunk labels.
-- [ ] **P1** Pan/zoom redraw stress: schematic remains intact after panning, wires/junctions don't glitch, selection/movement/keyboard pan and auto-pan work at HiDPI.
-- [ ] **P1** Audio recordings: RX/TX capture, TX-only while keyed, multi-rig separation, file lifecycle, codec workers and playback.
+#### WHAT — [ ] **P0** Client/server routing graphs: save/apply/restart preserves graph; invalid or disconnected pins fail safely, no unintended TX; undo/redo cannot corrupt active graph.
+
+**PROCEDURE:** Save graph, restart, undo/redo edits, and attempt invalid wire connection.
+
+**PASS:** Graph restored and invalid changes rejected without TX.  
+**FAIL:** Lost graph, crash, or unsafe output. Record steps, logs and issue.
+#### WHAT — [ ] **P1** ALSA and PulseAudio backends; Windows native audio; macOS native audio (when available); missing device, hotplug, sample-rate mismatch, desktop session/DBus and headless server.
+
+**PROCEDURE:** Test each available backend, unplug/replug device and swap sample rate.
+
+**PASS:** Audio returns with readable error/recovery.  
+**FAIL:** Crash, stale handle or silent stuck output. Record steps, logs and issue.
+#### WHAT — [ ] **P1** 16 kHz server bus and 44.1/48 kHz HQ bus: resampling only as needed; stereo/mono L/R wiring, gain 25–200%, idle clocks, live rewire, underruns/feedback.
+
+**PROCEDURE:** Route 16k and 48k streams with mono/stereo and gain changes; watch counters/listen.
+
+**PASS:** Correct channel map, speed and levels without persistent underruns.  
+**FAIL:** Swapped/missing channel, pitch or stream loss. Record steps, logs and issue.
+#### WHAT — [ ] **P1** FM-DX/SDR 44.1/48 kHz source path, AF waterfall adapting to source sample rates, `local.sdr.*.hq`, recording playback and synchronized output.
+
+**PROCEDURE:** Connect FM-DX/HQ receiver; change input rate and play recording.
+
+**PASS:** Waterfall and playback track source at correct rate.  
+**FAIL:** Bad pitch, drift or frozen waterfall. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Local SDR audio accepted by primary mixer (including `local.sdr.A` / `route=M`); verify PCM counters, audible output and recovery.
+
+**PROCEDURE:** Route local SDR to primary mix and watch accepted PCM counters.
+
+**PASS:** Nonzero accepted samples and audible RX.  
+**FAIL:** Incoming samples rejected or no output. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Audio block matrix: resampler, mixer, gain, filters (low/band/high-pass), COS/squelch, noise gate, CNG, oscillator, autonotch/Beep Buster, split/junction, and trunk pairs.
+
+**PROCEDURE:** Connect sample source through each supported block and compare bypass/output.
+
+**PASS:** Expected transformations with clean wires.  
+**FAIL:** No signal, incorrect polarity/branch or feedback. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Server/client routing editor parity: identical behavior for pin addressing (`rx.mix/input.left`), pin types (mono wires labeled AUDIO), wire branches, joins and crossed cables.
+
+**PROCEDURE:** Open same routing concept in client and server editors; inspect pins, junctions and names.
+
+**PASS:** Pin identifiers and mono AUDIO behavior consistent.  
+**FAIL:** Mismatched names or invalid junctions. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Live SrvRouting graph: subscribe, editable/read-only history, Apply semantics, Add availability, handling of invalid `trunk.0`, recovery from stalled loading.
+
+**PROCEDURE:** Subscribe to live graph, edit/apply, then inspect snapshots and a malformed trunk.
+
+**PASS:** Editing works when permitted; read-only history and errors behave.  
+**FAIL:** Stuck loading, corrupt graph or unauthorized editing. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Magnetic docking/rig groups: drag in/out resistance, push/shove, full-group drag, docking settings, snap/layout persistence and undo/redo.
+
+**PROCEDURE:** Dock/undock blocks using slow/fast drags; move group; undo/restart.
+
+**PASS:** Expected resistance, whole-group motion and persistence.  
+**FAIL:** Unintended detachment, drift or lost state. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Rackbay/patchbay: multiple pages, reorder/delete, block placement, alignment/distribution, send-connected-blocks-to-page, rack-unit snapping and cross-page trunk labels.
+
+**PROCEDURE:** Create/reorder pages and trunks; align, distribute, delete, restore.
+
+**PASS:** Connections and page positions maintained correctly.  
+**FAIL:** Dangling wires or wrong page/block moved. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Pan/zoom redraw stress: schematic remains intact after panning, wires/junctions don't glitch, selection/movement/keyboard pan and auto-pan work at HiDPI.
+
+**PROCEDURE:** Repeatedly pan/zoom/resize schematic, especially at high DPI.
+
+**PASS:** Wires, labels, junctions remain intact.  
+**FAIL:** Corrupted or missing drawing. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Audio recordings: RX/TX capture, TX-only while keyed, multi-rig separation, file lifecycle, codec workers and playback.
+
+**PROCEDURE:** Record RX then controlled TX on dummy load, stop and replay both.
+
+**PASS:** Files valid, correctly labeled; TX captured only on PTT.  
+**FAIL:** Missing playback, corrupt file or wrong TX window. Record steps, logs and issue.
 
 ## P1 — SDR directory, waterfall and remote receivers
 
-- [ ] **P1** Global server catalog is preferred when online; no local upstream requests during startup; SDR Directory opens trigger refresh **only if stale**; offline last-good catalog/cache works.
-- [ ] **P1** Provider parsing, availability and deduplication: Kiwi/Aether, CQDX, ReceiverBook, OpenWebRX, SpyServer, UberSDR, FM-DX, SDRList, SDRx (if enabled), local/cluster receivers.
-- [ ] **P1** Directory filters: Favorites-only, random and sequential connections, Show Web-only, Show unreachable, hide rate-limited, recents, provider selection; ensure favorites aren't reduced to one after toggling filters.
-- [ ] **P1** TLS/SSL errors for directory providers: clear errors, proxy settings, retries/backoff, no stale-data erasure, remote server cache efficiency.
-- [ ] **P1** Kiwi native tuning/mode acknowledgments, RF waterfall and audio, directory vs map Connect parity, disconnected/unavailable receiver handling.
-- [ ] **P1** RF waterfall zoom persists per waterfall across restart/SDR switching; spectrum clicks and VFO frequency remain synchronized; tuning under high latency.
-- [ ] **P1** Offline map tiles, place labels/gridsquare overlays, multi-site markers and map popup controls; HiDPI layout and right-click connect/favorite.
-- [ ] **P1** rrbridge / rrsdbridge remote receiver startup, media/control separation, port selection and worker termination/reconnect; direct USB RTL-SDR bypasses rrbridge on supported hosts.
-- [ ] **P1** Source failover, unreachable marking, reconnect loops, duplicate room cleanup and pending → FAILED state after retries.
+#### WHAT — [ ] **P1** Global server catalog is preferred when online; no local upstream requests during startup; SDR Directory opens trigger refresh **only if stale**; offline last-good catalog/cache works.
+
+**PROCEDURE:** Observe network at startup; open Directory online/offline with stale/fresh cache.
+
+**PASS:** Only expected upstream refresh; last-good data survives outages.  
+**FAIL:** Premature fetch or directory empties on outage. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Provider parsing, availability and deduplication: Kiwi/Aether, CQDX, ReceiverBook, OpenWebRX, SpyServer, UberSDR, FM-DX, SDRList, SDRx (if enabled), local/cluster receivers.
+
+**PROCEDURE:** Enable providers one at a time, compare entries and duplicate receiver identities.
+
+**PASS:** Valid parsed entries, canonical dedup and provider attribution.  
+**FAIL:** Malformed endpoint, missing data or duplicate listing. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Directory filters: Favorites-only, random and sequential connections, Show Web-only, Show unreachable, hide rate-limited, recents, provider selection; ensure favorites aren't reduced to one after toggling filters.
+
+**PROCEDURE:** Populate favorites; apply filters, random/sequential connect and reopen directory.
+
+**PASS:** Favorites and filters stable across sessions.  
+**FAIL:** Favorites collapse, incorrect selection or filter bypass. Record steps, logs and issue.
+#### WHAT — [ ] **P1** TLS/SSL errors for directory providers: clear errors, proxy settings, retries/backoff, no stale-data erasure, remote server cache efficiency.
+
+**PROCEDURE:** Temporarily block provider or use proxy; refresh directory and inspect warnings.
+
+**PASS:** Readable errors, bounded retries and intact last-good cache.  
+**FAIL:** Lost cache or retry storm. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Kiwi native tuning/mode acknowledgments, RF waterfall and audio, directory vs map Connect parity, disconnected/unavailable receiver handling.
+
+**PROCEDURE:** Connect Kiwi through Directory and Map; change mode/frequency; disconnect.
+
+**PASS:** Spectrum, audio and tuning agree on both routes.  
+**FAIL:** Stale VFO, silence or broken reconnect. Record steps, logs and issue.
+#### WHAT — [ ] **P1** RF waterfall zoom persists per waterfall across restart/SDR switching; spectrum clicks and VFO frequency remain synchronized; tuning under high latency.
+
+**PROCEDURE:** Set RF zoom, change SDR, restart and return; click spectrum repeatedly.
+
+**PASS:** Per-waterfall zoom retained; VFO reflects tune.  
+**FAIL:** Zoom resets or stale VFO. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Offline map tiles, place labels/gridsquare overlays, multi-site markers and map popup controls; HiDPI layout and right-click connect/favorite.
+
+**PROCEDURE:** Use offline map and HiDPI screen; use marker actions.
+
+**PASS:** Locations/labels visible and actions select correct SDR.  
+**FAIL:** Blank map, wrong marker or tiny labels. Record steps, logs and issue.
+#### WHAT — [ ] **P1** rrbridge / rrsdbridge remote receiver startup, media/control separation, port selection and worker termination/reconnect; direct USB RTL-SDR bypasses rrbridge on supported hosts.
+
+**PROCEDURE:** Start remote SDR through bridge, kill/restart worker and test direct RTL-SDR.
+
+**PASS:** Proper worker lifecycle and reconnect; direct path bypasses bridge where supported.  
+**FAIL:** Orphan process or receiver stuck. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Source failover, unreachable marking, reconnect loops, duplicate room cleanup and pending → FAILED state after retries.
+
+**PROCEDURE:** Connect unreachable receiver, recover network and retry.
+
+**PASS:** Failure state shown, room cleaned and reconnect works.  
+**FAIL:** Permanent pending state or duplicate room. Record steps, logs and issue.
 
 ## P1 — Voice/chat/mesh and administration
 
-- [ ] **P1** Voice chat in ordinary rooms (not rig/SDR rooms): microphone mute, room-specific PTT, per-room mixer, sound devices, mute while codec changes.
-- [ ] **P1** Negotiate best common voice codec/bandwidth; add/remove low-capability user, no unnecessary transcoding, clear codec-change notice, no raw PCM16 voice fallback.
-- [ ] **P1** Room modes: `+m`, `+v`, `+o`, `+i`, `+s`, `+b`, `+k`, `+H`; test persistence, invitations (`/invite #room USER`), secret visibility, regex ban/quiet behavior and privilege boundaries.
-- [ ] **P1** Room browser across connected rrservers: dropdown selection consistent on every Admin tab; privileged ban/delete/invite/join on remote servers, rejection when unauthorized.
-- [ ] **P1** Rejoin custom rooms on reconnect, exclude auto-voice setup in rig/SDR rooms; remote mesh room propagation without ghost rooms.
-- [ ] **P1** Admin Users: create/edit/reset/set password, full-rig access, privileges, max sessions, expiry/change-required, password-login flag and confirmations across selected servers.
-- [ ] **P1** Admin Rooms/Logs/Audit/Sessions/Quotas: layout, pagination, permission propagation, server chooser, cross-site actions, timestamp and cursor correctness.
-- [ ] **P1** Remote files: permission checks, upload/download, path traversal rejection, interrupted transfers, ownership, large files and stale dialogs.
-- [ ] **P1** Client voice/chat reliability under slow peers; backpressure / transport status -4, queue drain/retry, memory growth, reconnect while speaking.
+#### WHAT — [ ] **P1** Voice chat in ordinary rooms (not rig/SDR rooms): microphone mute, room-specific PTT, per-room mixer, sound devices, mute while codec changes.
+
+**PROCEDURE:** Join ordinary room with two clients; mute/unmute mic and use room PTT.
+
+**PASS:** Only room audio affected; no rig TX; no unintended audio in rig rooms.  
+**FAIL:** Voice leaks, rig keys or mute ineffective. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Negotiate best common voice codec/bandwidth; add/remove low-capability user, no unnecessary transcoding, clear codec-change notice, no raw PCM16 voice fallback.
+
+**PROCEDURE:** Join lower-codec-capability client then remove it; inspect announcements.
+
+**PASS:** Common codec selected and restored without unwanted transcoding.  
+**FAIL:** Audio breakage, unsupported codec or raw PCM16 fallback. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Room modes: `+m`, `+v`, `+o`, `+i`, `+s`, `+b`, `+k`, `+H`; test persistence, invitations (`/invite #room USER`), secret visibility, regex ban/quiet behavior and privilege boundaries.
+
+**PROCEDURE:** As owner and regular user, set room modes, invite, ban/quiet and reconnect.
+
+**PASS:** Modes persist; privileges enforced; secret rooms hidden as designed.  
+**FAIL:** Unauthorized changes or lost mode state. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Room browser across connected rrservers: dropdown selection consistent on every Admin tab; privileged ban/delete/invite/join on remote servers, rejection when unauthorized.
+
+**PROCEDURE:** Select different rrservers in each Admin page, edit remote room as authorized user.
+
+**PASS:** Actions target selected server and respect permissions.  
+**FAIL:** Wrong-server mutation or permission bypass. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Rejoin custom rooms on reconnect, exclude auto-voice setup in rig/SDR rooms; remote mesh room propagation without ghost rooms.
+
+**PROCEDURE:** Join custom room, reconnect and inspect rig/SDR rooms and mesh listing.
+
+**PASS:** Custom rooms rejoin; no ghost rooms or unintended voice blocks.  
+**FAIL:** Lost room or duplicate/ghost room. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Admin Users: create/edit/reset/set password, full-rig access, privileges, max sessions, expiry/change-required, password-login flag and confirmations across selected servers.
+
+**PROCEDURE:** Create test user, edit roles, expiry and password controls, then inspect reload.
+
+**PASS:** Edits persist with confirmations and correct permissions.  
+**FAIL:** Wrong account modified or unsaved change. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Admin Rooms/Logs/Audit/Sessions/Quotas: layout, pagination, permission propagation, server chooser, cross-site actions, timestamp and cursor correctness.
+
+**PROCEDURE:** Page through each Admin table, switch servers and verify session/audit rows.
+
+**PASS:** Correct server, order, fields and cursor pagination.  
+**FAIL:** Wrong/stale entries or missing pages. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Remote files: permission checks, upload/download, path traversal rejection, interrupted transfers, ownership, large files and stale dialogs.
+
+**PROCEDURE:** Transfer authorized files; interrupt a large transfer; try invalid paths as test user.
+
+**PASS:** Only allowed paths work; partial transfer handled.  
+**FAIL:** Traversal, improper access or corrupt file. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Client voice/chat reliability under slow peers; backpressure / transport status -4, queue drain/retry, memory growth, reconnect while speaking.
+
+**PROCEDURE:** Simulate slow client/loss while voice and chat are active, then reconnect.
+
+**PASS:** Queues drain and media recovers with bounded resource use.  
+**FAIL:** Persistent -4 spam, freeze or memory growth. Record steps, logs and issue.
 
 ## P1/P2 — Modems, terminal, scripting, UI
 
-- [ ] **P1** Real on-air or recorded-signal decoding: FT8, APRS 1200/9600, WEFAX, SSTV RX, NAVTEX/SITOR-B, AMTOR-B, MFSK32/64, DominoEX and multimon-ng wrapper.
-- [ ] **P1** Decoders at 16/48 kHz including resampling, multiple parallel modem tabs, no stream starvation, proper off-frequency information and source persistence.
-- [ ] **P1** Terminal decoder-tab close options: Disable Source Block / Delete Source Block / Clear Decodes / Cancel; no accidental deletion or stale tab state.
-- [ ] **P1** Watches/callsign highlighting, CQ filter, regex watch, time/frequency labels; modem receive behavior in inactive tabs.
-- [ ] **P1** WWV/WWVB time decoders and CAP_SYS_TIME helper (if implemented): privileged system clock change confirmation, never silently change time.
-- [ ] **P1** RustyScript: execution permissions, script blocks and pins, script editor Validate/Indent/debugger, HTTP module/backend selection, per-script SQLite isolation and UI callbacks.
-- [ ] **P1** Macro recorder, hotkeys, scope/filter and conflicts across tabs; script autoload/SIGHUP reload and errors without crashes (if implemented).
-- [ ] **P1** Client top panel resize: Chat/Status/room views retain complete text-entry/send bar at small window sizes and HiDPI.
-- [ ] **P1** Floating windows: roll-up to toolbar, restore geometry, debug/log/recordings/script manager toggle, shrinkwrap, resize/position and no overflow beyond client window.
-- [ ] **P1** Resource meter: per-process/worker and per-thread bars, distinct theme-aware colors, correctly scaled CPU/RAM, window resizing and drill-down/full-history graph; long-press/right-click popup.
-- [ ] **P2** Ctrl-Left/Right tab navigation consistency across Config, Routing and Admin; toolbar/menu consistency; light/dark/GTK theme chooser and font readability on Windows.
-- [ ] **P2** Patchbay/rackbay menu organization, magnetic docking submenu, schematic menu, keyboard movement, pin/wire legends and tooltips.
-- [ ] **P2** Bug report workflow: collect logs/screenshots with user consent, produce valid `.tgz`, show copyable save path, scrub credentials and avoid excessive/private data.
+#### WHAT — [ ] **P1** Real on-air or recorded-signal decoding: FT8, APRS 1200/9600, WEFAX, SSTV RX, NAVTEX/SITOR-B, AMTOR-B, MFSK32/64, DominoEX and multimon-ng wrapper.
+
+**PROCEDURE:** Decode known recordings for each supported modem; compare expected sample output.
+
+**PASS:** Correct decodes and timestamps.  
+**FAIL:** Unexpected empty/garbled decode or crash. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Decoders at 16/48 kHz including resampling, multiple parallel modem tabs, no stream starvation, proper off-frequency information and source persistence.
+
+**PROCEDURE:** Run two decoders at different sample rates; switch tabs and restart source.
+
+**PASS:** Both decode correctly and retain source config.  
+**FAIL:** Decoder starvation or wrong offset. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Terminal decoder-tab close options: Disable Source Block / Delete Source Block / Clear Decodes / Cancel; no accidental deletion or stale tab state.
+
+**PROCEDURE:** Close decoder tab and select each menu action in turn.
+
+**PASS:** Only requested clear/disable/delete occurs; Cancel preserves tab.  
+**FAIL:** Unintended source deletion. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Watches/callsign highlighting, CQ filter, regex watch, time/frequency labels; modem receive behavior in inactive tabs.
+
+**PROCEDURE:** Set callsign, regex watch and CQ filter; replay mixed decodes.
+
+**PASS:** Expected lines highlighted/filtered with correct timing.  
+**FAIL:** False match or missing expected decode. Record steps, logs and issue.
+#### WHAT — [ ] **P1** WWV/WWVB time decoders and CAP_SYS_TIME helper (if implemented): privileged system clock change confirmation, never silently change time.
+
+**PROCEDURE:** Use reference time signal; inspect synchronization and clock-change prompt.
+
+**PASS:** Accurate display; system clock unchanged without approval.  
+**FAIL:** Silent time change or incorrect decode. Record steps, logs and issue.
+#### WHAT — [ ] **P1** RustyScript: execution permissions, script blocks and pins, script editor Validate/Indent/debugger, HTTP module/backend selection, per-script SQLite isolation and UI callbacks.
+
+**PROCEDURE:** Run sample scripts with allowed/denied capabilities and own SQLite data.
+
+**PASS:** Only permitted operations work; errors surfaced; scripts isolated.  
+**FAIL:** Unauthorized execution or shared script data. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Macro recorder, hotkeys, scope/filter and conflicts across tabs; script autoload/SIGHUP reload and errors without crashes (if implemented).
+
+**PROCEDURE:** Record shortcut/macros and switch tabs; trigger reloading and syntax errors.
+
+**PASS:** Expected action in correct scope; no crash.  
+**FAIL:** Wrong tab intercept or hung script. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Client top panel resize: Chat/Status/room views retain complete text-entry/send bar at small window sizes and HiDPI.
+
+**PROCEDURE:** Expand top panel and shrink window with Chat/Status open.
+
+**PASS:** Send field/button fully visible and usable.  
+**FAIL:** Composer clipped offscreen. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Floating windows: roll-up to toolbar, restore geometry, debug/log/recordings/script manager toggle, shrinkwrap, resize/position and no overflow beyond client window.
+
+**PROCEDURE:** Open each floating panel; roll up/down and resize near edges.
+
+**PASS:** Geometry restored and remains inside client window.  
+**FAIL:** Panel stuck, unresizable or offscreen. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Resource meter: per-process/worker and per-thread bars, distinct theme-aware colors, correctly scaled CPU/RAM, window resizing and drill-down/full-history graph; long-press/right-click popup.
+
+**PROCEDURE:** Watch resource graphs idle/load; resize and double-click history; test context menu.
+
+**PASS:** Colors, scales and detail view accurate; resize works.  
+**FAIL:** Blank graph, broken popup or fixed width. Record steps, logs and issue.
+#### WHAT — [ ] **P2** Ctrl-Left/Right tab navigation consistency across Config, Routing and Admin; toolbar/menu consistency; light/dark/GTK theme chooser and font readability on Windows.
+
+**PROCEDURE:** Navigate tabs by keyboard; change GTK theme and inspect fonts on Windows.
+
+**PASS:** Shortcuts consistent and text readable.  
+**FAIL:** Shortcut ignored or invisible text. Record steps, logs and issue.
+#### WHAT — [ ] **P2** Patchbay/rackbay menu organization, magnetic docking submenu, schematic menu, keyboard movement, pin/wire legends and tooltips.
+
+**PROCEDURE:** Inspect Patchbay/Rackbay menu and use controls/legend.
+
+**PASS:** Items in expected submenus and live settings apply.  
+**FAIL:** Duplicated/missing entries or no effect. Record steps, logs and issue.
+#### WHAT — [ ] **P2** Bug report workflow: collect logs/screenshots with user consent, produce valid `.tgz`, show copyable save path, scrub credentials and avoid excessive/private data.
+
+**PROCEDURE:** Create bug report with screenshot/logs then inspect tarball and copy path.
+
+**PASS:** Archive opens, path copies, secrets redacted.  
+**FAIL:** Invalid archive, missing location or sensitive data. Record steps, logs and issue.
 
 ## P1 — Packaging, upgrades and platforms
 
-- [ ] **P1** `./toolkit` on Debian/Devuan trixie: menuconfig (no corrupted terminal on Ctrl-C), fetch-before-menu, dependency preview/install prompt, sudo handling, build/reinstall/uninstall/clean, cache behavior.
-- [ ] **P1** Source branch/collection switching and daily/release snapshots: reproducible revisions, no forced source-tree changes, no unnecessary rebuild for rrpk metadata/CI-only changes.
-- [ ] **P1** Optional module packaging: headless/minimal rrserver without optional curl/hamlib/gpiod/fwdsp/SDR workers where supported; no missing shared dependencies or silent feature loss.
-- [ ] **P1** Debian .debs install in proper order, upgrades from pre-split v1.x and post-split, system service startup, auth database migration, retained conffiles and clean removal.
-- [ ] **P1** Fedora RPM install/upgrade/remove, service and dependency boundaries on a real Fedora host; rpm release archive and manifest checks.
-- [ ] **P1** Windows x64 NSIS client: install/start without distracting console, GTK themes/fonts, user data paths/SQLite persistence, native sound, uninstall/reinstall.
-- [ ] **P1** macOS host detection/dependencies and native build/install/launch, optional missing modules, sound/UI, package/Homebrew artifacts and real-machine validation.
-- [ ] **P1** Coordinated release assets: **one tarball per distro/platform** containing all packages plus checksums/manifest, no ZIP-wrapped tar; Windows installer directly; no accidental mixing across platforms/versions.
-- [ ] **P1** Verify release automation packages only at release (not every CI push), correct signatures/checksums, successful extraction, and no stale build artifacts.
-- [ ] **P1** Verify CMake/Make parallel and load limits, colored build logs preserved via tee, failure stops entire build; package-debug symbols and package boundaries.
-- [ ] **P2** Test user-facing installation documentation across fresh, upgraded, offline, low-permission and minimal hosts.
+#### WHAT — [ ] **P1** `./toolkit` on Debian/Devuan trixie: menuconfig (no corrupted terminal on Ctrl-C), fetch-before-menu, dependency preview/install prompt, sudo handling, build/reinstall/uninstall/clean, cache behavior.
+
+**PROCEDURE:** On clean trixie VM run toolkit menuconfig/deps/build/reinstall/uninstall; interrupt menu.
+
+**PASS:** Useful prompts, repeatable builds and terminal resets cleanly.  
+**FAIL:** Corrupt terminal, unhelpful dependency loop or broken uninstall. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Source branch/collection switching and daily/release snapshots: reproducible revisions, no forced source-tree changes, no unnecessary rebuild for rrpk metadata/CI-only changes.
+
+**PROCEDURE:** Switch pinned branch/collection, rebuild and compare source refs; edit CI-only metadata.
+
+**PASS:** Pinned builds reproducible; unnecessary rebuild avoided.  
+**FAIL:** Wrong branch or needless compilation. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Optional module packaging: headless/minimal rrserver without optional curl/hamlib/gpiod/fwdsp/SDR workers where supported; no missing shared dependencies or silent feature loss.
+
+**PROCEDURE:** Build minimal server without optional dependencies, then build feature-complete host.
+
+**PASS:** Core installs with correct modules and no accidental dynamic deps.  
+**FAIL:** Unexpected hard dependency or broken module load. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Debian .debs install in proper order, upgrades from pre-split v1.x and post-split, system service startup, auth database migration, retained conffiles and clean removal.
+
+**PROCEDURE:** On disposable Debian host upgrade old package/db, restart service and uninstall.
+
+**PASS:** Settings/database retained, service starts and packages cleanly removed.  
+**FAIL:** Migration failure or lost settings. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Fedora RPM install/upgrade/remove, service and dependency boundaries on a real Fedora host; rpm release archive and manifest checks.
+
+**PROCEDURE:** Install RPM tar bundle on fresh Fedora, upgrade, inspect service and remove.
+
+**PASS:** Dependencies resolve and service lifecycle works.  
+**FAIL:** Missing RPM/dep or service error. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Windows x64 NSIS client: install/start without distracting console, GTK themes/fonts, user data paths/SQLite persistence, native sound, uninstall/reinstall.
+
+**PROCEDURE:** Install NSIS on fresh Windows x64, launch, use audio/theme and uninstall.
+
+**PASS:** No console, readable GTK, persistent settings and clean removal.  
+**FAIL:** Missing DLL, unreadable UI or wrong database path. Record steps, logs and issue.
+#### WHAT — [ ] **P1** macOS host detection/dependencies and native build/install/launch, optional missing modules, sound/UI, package/Homebrew artifacts and real-machine validation.
+
+**PROCEDURE:** Build/install on supported macOS system, run audio/UI and inspect Homebrew archive.
+
+**PASS:** Native launch succeeds and missing options degrade gracefully.  
+**FAIL:** Unusable formula or failed binary startup. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Coordinated release assets: **one tarball per distro/platform** containing all packages plus checksums/manifest, no ZIP-wrapped tar; Windows installer directly; no accidental mixing across platforms/versions.
+
+**PROCEDURE:** Inspect published release artifacts and extract each platform bundle.
+
+**PASS:** One correct tar per platform, expected manifest/checksums; Windows installer direct.  
+**FAIL:** Mixed versions, nested ZIP or missing packages. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Verify release automation packages only at release (not every CI push), correct signatures/checksums, successful extraction, and no stale build artifacts.
+
+**PROCEDURE:** Run ordinary CI then tagged release in controlled repo; compare published assets.
+
+**PASS:** CI avoids unnecessary package publication; release publishes validated assets.  
+**FAIL:** Unintended CI release or stale/unchecked package. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Verify CMake/Make parallel and load limits, colored build logs preserved via tee, failure stops entire build; package-debug symbols and package boundaries.
+
+**PROCEDURE:** Build with -j and load limit; inject compile failure and examine tee logs.
+
+**PASS:** Honors limits, logs readable and stops at first failure.  
+**FAIL:** Hidden compiler error or incorrectly successful result. Record steps, logs and issue.
+#### WHAT — [ ] **P2** Test user-facing installation documentation across fresh, upgraded, offline, low-permission and minimal hosts.
+
+**PROCEDURE:** Follow published instructions on fresh VM, upgrade host and limited account.
+
+**PASS:** Commands work with accurate prerequisites.  
+**FAIL:** Missing step or privilege assumption. Record steps, logs and issue.
 
 ## P1 — Stability, resource use and hardware edge cases
 
-- [ ] **P1** rrclient memory/CPU baseline for 30–120 minutes idle, repeated SDR Directory open/filter/close, repeated connect/disconnect, room switching and many waterfalls; identify slow leaks vs normal growth.
-- [ ] **P1** Large graph, many users/rooms/receivers, weak hardware and high latency/loss; verify responsiveness and queue backpressure.
-- [ ] **P1** Subprocess crashes: rrbridge, rrsdbridge, fwdsp, LV2/modem processes; restart/reaping, no orphan devices or dangling PCM wires.
-- [ ] **P1** Server lifecycle: restart with active media and users, DB VACUUM/maintenance, disk full, corrupt SQLite/cache, permissions on state directories and recovery.
-- [ ] **P1** Sound/CAT device hotplug and system suspend/resume, link failures and TLS reconnect across server changes.
-- [ ] **P2** Light/dark/high-DPI, desktop and small-screen accessibility: keyboard-only navigation, selected state, readable block labels and clear error/confirmation dialogs.
+#### WHAT — [ ] **P1** rrclient memory/CPU baseline for 30–120 minutes idle, repeated SDR Directory open/filter/close, repeated connect/disconnect, room switching and many waterfalls; identify slow leaks vs normal growth.
+
+**PROCEDURE:** Measure RSS/CPU idle then repeat Directory/connect cycles for an hour.
+
+**PASS:** Resource usage reaches stable baseline after activity.  
+**FAIL:** Unbounded growth or idle CPU spike. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Large graph, many users/rooms/receivers, weak hardware and high latency/loss; verify responsiveness and queue backpressure.
+
+**PROCEDURE:** Use large graph/multiple clients and artificial latency on test network.
+
+**PASS:** UI stays operable and queues recover.  
+**FAIL:** Lockup or sustained backlog. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Subprocess crashes: rrbridge, rrsdbridge, fwdsp, LV2/modem processes; restart/reaping, no orphan devices or dangling PCM wires.
+
+**PROCEDURE:** Terminate each worker during safe receive-only operation and reconnect.
+
+**PASS:** Workers reaped; affected routes recover without dangling state.  
+**FAIL:** Zombie process, crash or stuck device. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Server lifecycle: restart with active media and users, DB VACUUM/maintenance, disk full, corrupt SQLite/cache, permissions on state directories and recovery.
+
+**PROCEDURE:** On disposable server, test restart, vacuum and simulated storage errors.
+
+**PASS:** Clean restart and documented recovery; data remains consistent.  
+**FAIL:** DB corruption or unrecoverable service. Record steps, logs and issue.
+#### WHAT — [ ] **P1** Sound/CAT device hotplug and system suspend/resume, link failures and TLS reconnect across server changes.
+
+**PROCEDURE:** Unplug audio/CAT and suspend/resume host; reconnect TLS server.
+
+**PASS:** Device returns or clear recoverable error shown.  
+**FAIL:** Permanent failure or unsafe PTT. Record steps, logs and issue.
+#### WHAT — [ ] **P2** Light/dark/high-DPI, desktop and small-screen accessibility: keyboard-only navigation, selected state, readable block labels and clear error/confirmation dialogs.
+
+**PROCEDURE:** Review light/dark/high-DPI and keyboard-only flow at small window sizes.
+
+**PASS:** Controls focusable, readable and accessible.  
+**FAIL:** Clipped dialog or unreachable action. Record steps, logs and issue.
 
 ## Recommended first field-test matrix
 
