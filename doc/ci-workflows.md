@@ -43,3 +43,14 @@ after a successful Debian bundle, regression gate and artifact upload, and
 reads the source SHAs from its pinned manifest. Public GitHub Release assets
 are a verified legacy fallback only when there are no CI-passed refs.
 Unverified snapshot tags cannot be selected as daily.
+
+## Split repository CI
+
+- `librustyaxe`: one automatic Linux smoke and one consolidated macOS smoke; all former per-feature probes remain manually dispatchable.
+- `librustyrig`: fast Linux DSP and combined macOS native checks; complete Debian build must be explicitly dispatched.
+- `rustyrig-client`, `rustyrig-rrserver`, `rustyrig-rrbridge`: fast automatic component regressions; full Debian package integration is manual.
+- `librrprotocol`: targeted Linux bridge IPC and macOS native checks.
+
+Run full integration before a release or when a PR touches cross-repository
+ABIs/auth/media. Automatic smoke checks are **not** a substitute for a
+successful full package build or the manual `NEEDS-TESTING` matrix.
