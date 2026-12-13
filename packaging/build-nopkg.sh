@@ -42,7 +42,16 @@ for x in "${source_modules[@]}"; do
         rustyrig-client)
             if ((!RRPK_CFG_CLIENT_GTK)); then extras+=(USE_GTK=false); fi
             if ((!RRPK_CFG_CLIENT_RTLSDR)); then extras+=(USE_RTLSDR=false); fi ;;
-        rustyrig-modems) extras+=("WITH_SSTV=${WITH_SSTV:-no}") ;;
+        rustyrig-modems)
+            # Follow the same saved modem choice as Debian packaging.
+            # Explicit WITH_SSTV still supports opt-out for local/CI builds.
+            if [[ -n ${WITH_SSTV+x} ]]; then
+                extras+=("WITH_SSTV=$WITH_SSTV")
+            elif ((RRPK_CFG_MODEM_SSTV)); then
+                extras+=(WITH_SSTV=yes)
+            else
+                extras+=(WITH_SSTV=no)
+            fi ;;
     esac
     make -C "$dir" -j"$jobs" world "${extras[@]}"
 

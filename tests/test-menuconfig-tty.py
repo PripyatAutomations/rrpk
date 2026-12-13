@@ -29,7 +29,18 @@ if [ "${RRPK_MOCK_CANCEL:-0}" = 1 ]; then
 fi
 case " $* " in
   *"1/5: What to build"*) printf 'SERVER\nCLIENT\n' >&3 ;;
-  *"2/5: Shared / add-on modules"*) printf 'FWDSP\nPULSE\nALSA\n' >&3 ;;
+  *"2/5: Shared / add-on modules"*)
+    printf 'FWDSP\nPULSE\nALSA\n' >&3
+    if [ "${RRPK_MOCK_MODEMS:-0}" = 1 ]; then
+      printf 'MODEMS\nMODEMS_GPL3\n' >&3
+    fi ;;
+  *"5/5: Modem workers"*)
+    case " $* " in
+      *MODEM_SSTV*GPL3_DOMINO*GPLv3+*) ;;
+      *) echo 'Expected SSTV and GPLv3 workers together, with license labels' >&2; exit 2 ;;
+    esac
+    printf 'MODEM_SSTV\nGPL3_DOMINO\n' >&3 ;;
+  *"Modem transmit support"*) : ;;
   *"3/5: Server modules"*) printf 'SERVER_HAMLIB\n' >&3 ;;
   *"4/5: Client modules"*) printf 'CLIENT_GTK\n' >&3 ;;
   *) printf 'Unexpected whiptail invocation: %s\n' "$*" >&2; exit 2 ;;
@@ -118,6 +129,21 @@ def main():
         assert "RRPK_CFG_CLIENT=1\n" in config
         assert "RRPK_CFG_BRIDGE=0\n" in config
         assert "RRPK_CFG_FWDSP=1\n" in config
+
+        # Both modem packages use one worker checklist, not separate
+        # GPLv3 screen. Selections persist under their existing keys.
+        env["RRPK_MOCK_MODEMS"] = "1"
+        env["RRPK_CONFIG_FILE"] = str(work / "modems.conf")
+        status, rendered = launch(env)
+        assert status == 0, (status, rendered.decode(errors="replace"))
+        assert rendered.count(b"RRPK_SCREEN_DRAWN_ON_TTY") == 6, rendered
+        modem_config = (work / "modems.conf").read_text()
+        assert "RRPK_CFG_MODEMS=1\n" in modem_config
+        assert "RRPK_CFG_MODEMS_GPL3=1\n" in modem_config
+        assert "RRPK_CFG_MODEM_SSTV=1\n" in modem_config
+        assert "RRPK_CFG_GPL3_DOMINO=1\n" in modem_config
+        assert "RRPK_CFG_GPL3_CONTESTIA=0\n" in modem_config
+        env.pop("RRPK_MOCK_MODEMS")
 
         # A real /dev/tty should work even when stdin/stdout/stderr are
         # redirected, including through the backward-compatible toolkit.sh.

@@ -24,6 +24,7 @@ grep -Fq 'Unknown RRPK_PACKAGE_FAMILY' "$tmp/ci.log"
 . .modules
 . .package-scope.sh
 rrpk_config_defaults
+[[ $RRPK_CFG_MODEM_SSTV == 1 ]]
 RRPK_CFG_SERVER=0
 RRPK_CFG_CLIENT=1
 RRPK_CFG_CLIENT_GTK=0
@@ -35,12 +36,27 @@ RRPK_CFG_MODEMS=0
 RRPK_CFG_MODEMS_GPL3=0
 RRPK_CFG_CALLSIGN=0
 rrpk_config_save
-# SSTV is a normal opt-in worker in menuconfig; missing upstream licensing
-# metadata is not a separate selection gate or a required user input.
-grep -Fq 'MODEM_SSTV "SSTV decoder"' packaging/menuconfig.sh
+# SSTV starts enabled in new configurations; existing saved OFF survives.
+# Its third-party reference's license is undocumented, so avoid inventing
+# a license label while showing all known licenses beside worker names.
+grep -Fq 'modem_add MODEM_SSTV "SSTV decoder"' packaging/menuconfig.sh
+grep -Fq 'modem_add MODEM_APRS "APRS / KISS (GPLv2)"' packaging/menuconfig.sh
+grep -Fq 'modem_add GPL3_DOMINO "DominoEX (GPLv3+)"' packaging/menuconfig.sh
+grep -Fq 'modem_add MODEM_FMLINK "FMlink KISS RX (MIT' packaging/menuconfig.sh
 if grep -Fq 'SSTV (upstream license required)' packaging/menuconfig.sh; then
     echo 'Obsolete SSTV license-required menu label survived' >&2; exit 1
 fi
+if grep -Fq 'menu_checklist "GPLv3 modem workers"' packaging/menuconfig.sh; then
+    echo 'GPLv3 workers still have a separate page' >&2; exit 1
+fi
+RRPK_CFG_MODEM_SSTV=0
+rrpk_config_save
+rrpk_config_load
+[[ $RRPK_CFG_MODEM_SSTV == 0 ]]
+RRPK_CFG_MODEM_SSTV=1
+rrpk_config_save
+rrpk_config_load
+[[ $RRPK_CFG_MODEM_SSTV == 1 ]]
 # The config is data; it must not execute arbitrary shell content.
 grep -qx 'RRPK_CFG_CLIENT_GTK=0' "$RRPK_CONFIG_FILE"
 rrpk_config_load
