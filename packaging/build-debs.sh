@@ -20,15 +20,24 @@ rrpk_build_authenticate
 build_started=$SECONDS
 RRPK_REPORT_STAGE="initialization"
 rrpk_note step CONFIG "Debian package selection: $RRPK_SCOPE (audio-backends: $RRPK_AUDIO_BACKENDS; headless-audio: $RRPK_HEADLESS_AUDIO)"
-# The external SSTV reference source has no declared redistribution license.
-# Standalone modem packages default to SSTV disabled; builders may explicitly
-# opt into a local build with WITH_SSTV=yes after reviewing the license.
-export WITH_SSTV="${WITH_SSTV:-no}"
-case "$WITH_SSTV" in
-    yes|no|true|false|1|0) ;;
-    *) echo "Invalid WITH_SSTV=$WITH_SSTV (expected yes or no)" >&2; exit 2 ;;
-esac
-rrpk_note step CONFIG "SSTV decoder packaging: WITH_SSTV=$WITH_SSTV"
+# Default to the modem page's saved SSTV selection. An explicit
+# WITH_SSTV override (used by distribution/CI builds) still wins and must
+# also change the build profile's worker allowlist, not just the Make flag.
+if [[ ${WITH_SSTV+x} ]]; then
+    case "$WITH_SSTV" in
+        yes|true|1) RRPK_CFG_MODEM_SSTV=1 ;;
+        no|false|0) RRPK_CFG_MODEM_SSTV=0 ;;
+        *) echo "Invalid WITH_SSTV=$WITH_SSTV (expected yes or no)" >&2; exit 2 ;;
+    esac
+else
+    if ((RRPK_CFG_MODEMS && RRPK_CFG_MODEM_SSTV)); then
+        WITH_SSTV=yes
+    else
+        WITH_SSTV=no
+    fi
+fi
+export WITH_SSTV
+rrpk_note step CONFIG "SSTV decoder build: WITH_SSTV=$WITH_SSTV"
 
 mkdir -p deb
 # Only completed, checksum-verified builds may replace last-good/.
