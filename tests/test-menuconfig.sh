@@ -42,6 +42,29 @@ rrpk_config_save
 grep -Fq 'modem_add MODEM_SSTV "SSTV decoder"' packaging/menuconfig.sh
 grep -Fq 'modem_add MODEM_APRS "APRS / KISS (GPLv2)"' packaging/menuconfig.sh
 grep -Fq 'modem_add GPL3_DOMINO "DominoEX (GPLv3+)"' packaging/menuconfig.sh
+for worker in MT63 PSKR PSK8; do
+    grep -Fq "modem_add GPL3_${worker} " packaging/menuconfig.sh
+done
+rrpk_config_defaults
+[[ $RRPK_CFG_GPL3_MT63 == 0 && $RRPK_CFG_GPL3_PSKR == 0 && $RRPK_CFG_GPL3_PSK8 == 0 ]]
+RRPK_CFG_GPL3_MT63=1
+RRPK_CFG_GPL3_PSKR=1
+RRPK_CFG_GPL3_PSK8=1
+profile=$(rrpk_config_profiles rustyrig-modems-gpl3)
+[[ " $profile " == *' pkg.rustyrig.gpl3.mt63 '* ]]
+[[ " $profile " == *' pkg.rustyrig.gpl3.pskr '* ]]
+[[ " $profile " == *' pkg.rustyrig.gpl3.psk8 '* ]]
+rrpk_config_save
+rrpk_config_load
+[[ $RRPK_CFG_GPL3_MT63 == 1 && $RRPK_CFG_GPL3_PSKR == 1 && $RRPK_CFG_GPL3_PSK8 == 1 ]]
+RRPK_CFG_GPL3_MT63=0
+RRPK_CFG_GPL3_PSKR=0
+RRPK_CFG_GPL3_PSK8=0
+profile=$(rrpk_config_profiles rustyrig-modems-gpl3)
+[[ " $profile " != *' pkg.rustyrig.gpl3.mt63 '* ]]
+[[ " $profile " != *' pkg.rustyrig.gpl3.pskr '* ]]
+[[ " $profile " != *' pkg.rustyrig.gpl3.psk8 '* ]]
+
 grep -Fq 'modem_add MODEM_FMLINK "FMlink KISS RX (MIT' packaging/menuconfig.sh
 if grep -Fq 'SSTV (upstream license required)' packaging/menuconfig.sh; then
     echo 'Obsolete SSTV license-required menu label survived' >&2; exit 1
