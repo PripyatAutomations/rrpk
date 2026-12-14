@@ -1,9 +1,8 @@
 name: Release all platforms (DEB, RPM, Win64, macOS)
 on:
   workflow_dispatch:
-    inputs:
-      release_tag:
-        description: 'Existing immutable rrpk release tag (vX.Y.Z or YYYYMMDD.NN-daily)'
+
+Z or YYYYMMDD.NN-daily)'
         required: true
         type: string
   release:

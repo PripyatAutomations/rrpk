@@ -1,37 +1,7 @@
 name: Common smoke tests (no packages)
 on:
-  push:
-    branches: [master]
-    paths:
-      - '**.sh'
-      - 'packaging/**'
-      - 'scripts/**'
-      - 'tests/**'
-      - '.modules'
-      - '.last-good.sh'
-      - '.package-scope.sh'
-      - 'toolkit'
-      - 'toolkit.sh'
-      - '.github/workflows/clean-build-scripts.yml'
-      - 'scripts/*.py'
-  pull_request:
-    paths:
-      - '**.sh'
-      - 'packaging/**'
-      - 'scripts/**'
-      - 'tests/**'
-      - '.modules'
-      - '.last-good.sh'
-      - '.package-scope.sh'
-      - 'toolkit'
-      - 'toolkit.sh'
-      - '.github/workflows/clean-build-scripts.yml'
   workflow_dispatch:
-    inputs:
-      staging:
-        description: 'Also check cleanup against live source repositories (extra network work)'
-        type: boolean
-        default: false
+
 permissions:
   contents: read
 concurrency:

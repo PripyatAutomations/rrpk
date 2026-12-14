@@ -1,11 +1,7 @@
 name: macOS native client/server release artifacts
 on:
-  workflow_call:
-    inputs:
-      collection: {required: true, type: string}
-      release_tag: {required: true, type: string}
-      rrpk_commit: {required: true, type: string}
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

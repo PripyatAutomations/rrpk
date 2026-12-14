@@ -1,15 +1,7 @@
 name: Debian platform packages (testing / unstable)
 
 on:
-  # Expensive compatibility builds are explicit, not weekly by default.
   workflow_dispatch:
-    inputs:
-      suite:
-        description: 'Target Debian suite (one full package build per invocation)'
-        required: true
-        type: choice
-        default: testing
-        options: [testing, unstable]
 
 permissions:
   contents: read

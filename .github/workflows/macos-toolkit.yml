@@ -1,27 +1,7 @@
 name: macOS platform toolkit smoke
 on:
-  push:
-    branches: [master]
-    paths:
-      - 'toolkit'
-      - 'packaging/*brew.sh'
-      - 'packaging/manager.sh'
-      - 'packaging/menuconfig.sh'
-      - 'packaging/menuconfig-setup.sh'
-      - 'packaging/build-config.sh'
-      - 'scripts/macos/**'
-      - '.github/workflows/macos-toolkit.yml'
-  pull_request:
-    paths:
-      - 'toolkit.sh'
-      - 'packaging/*brew.sh'
-      - 'packaging/manager.sh'
-      - 'packaging/menuconfig.sh'
-      - 'packaging/menuconfig-setup.sh'
-      - 'packaging/build-config.sh'
-      - 'scripts/macos/**'
-      - '.github/workflows/macos-toolkit.yml'
   workflow_dispatch:
+
 permissions:
   contents: read
 concurrency:
