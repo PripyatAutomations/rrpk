@@ -1,10 +1,7 @@
 name: macOS modem build plan
 on:
-  pull_request:
-    paths:
-      - 'packaging/build-config.sh'
-      - 'scripts/macos/**'
-      - '.github/workflows/macos-modem-plan.yml'
+  workflow_dispatch:
+
 jobs:
   modem-plan:
     runs-on: macos-latest

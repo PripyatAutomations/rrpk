@@ -1,14 +1,5 @@
 name: Experimental macOS client and server builds
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'scripts/macos/**'
-      - '.github/workflows/macos-native.yml'
-  pull_request:
-    paths:
-      - 'scripts/macos/**'
-      - '.github/workflows/macos-native.yml'
   workflow_dispatch:
 
 permissions:

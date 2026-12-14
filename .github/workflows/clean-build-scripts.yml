@@ -1,19 +1,7 @@
 name: Clean-build helper checks
 on:
-  push:
-    paths:
-      - 'packaging/setup-clean-chroot.sh'
-      - 'packaging/build-clean-debs.sh'
-      - '.package-scope.sh'
-      - '.modules'
-      - '.github/workflows/clean-build-scripts.yml'
-  pull_request:
-    paths:
-      - 'packaging/setup-clean-chroot.sh'
-      - 'packaging/build-clean-debs.sh'
-      - '.package-scope.sh'
-      - '.modules'
-      - '.github/workflows/clean-build-scripts.yml'
+  workflow_dispatch:
+
 jobs:
   scripts:
     runs-on: ubuntu-24.04

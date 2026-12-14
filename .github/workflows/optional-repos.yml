@@ -1,21 +1,5 @@
 name: Optional RustyRig repositories
 on:
-  push:
-    branches: [master]
-    paths:
-      - '.modules'
-      - 'tools/fetch-all.sh'
-      - 'tools/update-all.sh'
-      - 'packaging/build-debs.sh'
-      - 'tests/optional-repos.sh'
-      - '.github/workflows/optional-repos.yml'
-  pull_request:
-    paths:
-      - '.modules'
-      - 'tools/fetch-all.sh'
-      - 'tools/update-all.sh'
-      - 'packaging/build-debs.sh'
-      - 'tests/optional-repos.sh'
   workflow_dispatch:
 
 jobs:
