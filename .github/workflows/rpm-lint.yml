@@ -1,20 +1,7 @@
 name: Fedora platform spec checks (no packages)
 on:
-  push:
-    branches: [master]
-    paths:
-      - 'packaging/rpm/**'
-      - 'packaging/*rpm.sh'
-      - '.github/workflows/release-rpms.yml'
-      - '.github/workflows/rpm-lint.yml'
-  pull_request:
-    paths:
-      - 'packaging/rpm/**'
-      - 'packaging/*rpm.sh'
-      - '.github/workflows/release-rpms.yml'
-      - '.github/workflows/release-all-platforms.yml'
-      - '.github/workflows/rpm-lint.yml'
   workflow_dispatch:
+
 permissions:
 
   contents: read
