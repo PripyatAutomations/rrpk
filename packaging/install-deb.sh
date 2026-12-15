@@ -55,6 +55,7 @@ if [[ -e deb/.rrpk-deferred-install ]]; then
     }
     pending_scope='' pending_config=''
     packages=()
+    artifacts=()
     module_count=0
     while IFS= read -r line; do
         case "$line" in
@@ -81,12 +82,19 @@ if [[ -e deb/.rrpk-deferred-install ]]; then
                 }
                 packages+=("./deb/$name")
                 ;;
+            artifact=*)
+                name=${line#artifact=}
+                [[ $name =~ ^[A-Za-z0-9][A-Za-z0-9.+_~:%-]*\.deb$ && -f deb/$name ]] || {
+                    echo "Invalid or missing built artifact: $name" >&2; exit 1;
+                }
+                artifacts+=("$name")
+                ;;
             *) echo "Invalid pending install entry" >&2; exit 1 ;;
         esac
     done < deb/.rrpk-deferred-install
     [[ $pending_scope == "$RRPK_SCOPE" &&
        $pending_config == "$(rrpk_config_signature)" ]] &&
-       ((module_count && ${#packages[@]})) || {
+       ((module_count && ${#packages[@]} && ${#artifacts[@]})) || {
         echo "Pending install selection differs from the current build configuration." >&2
         exit 1
     }
@@ -143,8 +151,19 @@ if [[ -e deb/.rrpk-deferred-install ]]; then
     [[ -z $("${root[@]}" dpkg --audit) ]] || {
         echo "dpkg reports unfinished configuration. Run dpkg --audit." >&2; exit 1;
     }
+    rrpk_finalize_debs "$PWD" "${artifacts[@]}"
+    # Publish freshness only when no source checkout changed since the
+    # saved build and the complete set was configured successfully.
+    snapshot=$(mktemp "deb/.rrpk-install-state.tmp.XXXXXXXX")
+    {
+        printf 'scope=%s\n' "$RRPK_SCOPE"
+        printf 'config=%s\n' "$(rrpk_config_signature)"
+        printf 'rrpk=%s\n' "$(git rev-parse HEAD 2>/dev/null || echo unknown)"
+        grep '^module=' deb/.rrpk-deferred-install
+    } > "$snapshot"
+    mv -f -- "$snapshot" deb/.rrpk-install-state
     rm -f -- deb/.rrpk-deferred-install deb/.rrpk-deferred-install.sha256
-    echo "Deferred application installation complete."
+    echo "Deferred application installation complete; verified packages recorded."
     exit 0
 fi
 
