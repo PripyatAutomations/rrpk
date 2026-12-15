@@ -161,6 +161,11 @@ if ((RRPK_CFG_SERVER)); then
         SERVER_RTLSDR "RTL-SDR worker in optional bridge package" "$(flag SERVER_RTLSDR)" \
         SERVER_HTTP "Server catalog fetch and optional mesh enrollment" "$(flag SERVER_HTTP)" || exit $?
     menu_apply "$(< "$menu_choices")" SERVER_HAMLIB SERVER_GPSD SERVER_UDEV SERVER_GPIO SERVER_RTLSDR SERVER_HTTP
+    # GLib GMarkup is the default; use libxml2 only when explicitly selected.
+    menu_checklist "flrig XML parser" \
+        "Default GLib GMarkup needs no additional development package." \
+        SERVER_FLRIG_LIBXML2 "Use libxml2 instead of GLib parser (optional)" "$(flag SERVER_FLRIG_LIBXML2)" || exit $?
+    menu_apply "$(< "$menu_choices")" SERVER_FLRIG_LIBXML2
 fi
 if ((RRPK_CFG_CLIENT)); then
     menu_checklist "4/5: Client modules" \
@@ -199,6 +204,7 @@ if ((RRPK_CFG_MODEMS || RRPK_CFG_MODEMS_GPL3)); then
         modem_add MODEM_MODEM73 "MODEM73 (adapter not yet buildable)"
         modem_add MODEM_MERCURY "Mercury (adapter not yet buildable)"
         modem_add MODEM_DATA2G "Data2G (adapter not yet buildable)"
+        modem_add MODEM_FMLINK "FMlink KISS RX (MIT; optional Python + 48k)"
         modem_add MODEM_ACARS "ACARS RX (GPLv2; external acarsdec)"
     fi
     if ((RRPK_CFG_MODEMS_GPL3)); then
@@ -212,6 +218,9 @@ if ((RRPK_CFG_MODEMS || RRPK_CFG_MODEMS_GPL3)); then
         modem_add GPL3_RSID "RSID mode detection (GPLv3+)"
         modem_add GPL3_PI4 "PI4 beacons experimental RX (GPLv3+)"
         modem_add GPL3_WSPR "WSPR external wsprd (GPLv3+)"
+        modem_add GPL3_MT63 "MT63 RX (GPLv3+; optional Node @hamstudy/mt63)"
+        modem_add GPL3_PSKR "PSK Robust RX (GPLv3+; optional fldigi-web WASM)"
+        modem_add GPL3_PSK8 "8PSK RX (GPLv3+; optional fldigi-web WASM)"
     fi
     menu_checklist "5/5: Modem workers" \
         "Choose workers from the enabled modem packages; known licenses are in ()." \
