@@ -1,14 +1,15 @@
-These maybe fixed already:
+rrclient: Simple RustyScript games over HF using modems
+  - Checkers, Tic Tac Toe, Chess, Blackjack, Poker, Minesweeper
 
-modems: External runtimes need installation? Huh? we should make those modems optional and  use our ext mechanism to pull in source when enabled and build.  if its something packaged by the host os, we should perhaps try to pull in a package instead if usable.
+---------
+
+These maybe fixed already:
 
 rrclient: *STILL* having problems with chat views losing their input bar instead of shrinking the text area when top or bottom panels are expanded.
 
 rrclient: Waterfalls -- move snapshot button to top left. Move the -/+ for zoom ABOVE the legend bar in the bottom right
 
 rrclient: Can't plumb inactive local.src.dsp0.hq to AF Waterfalls?
-
-rrclient: Did we fix virtual rig sound devices having flipped names? mic was on vrig0-rx in pavucontrol??
 
 ------------
 Future stuff

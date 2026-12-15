@@ -7,10 +7,13 @@ https://github.com/PripyatAutomations/rustyrig-doc/blob/main/handbook/01-getting
 The rrpk-specific packaging and maintainer instructions below remain in
 this repository as source references.
 
-For users: run these commands from the rrpk directory.
 The first interactive build offers a feature menu; reopen it at any time with:
+ ./toolkit menuconfig
 
+
+For users: run these commands from the rrpk directory.
   ./toolkit menuconfig                   Choose client/server and optional plugins
+
   ./toolkit config-show                  Show saved selection
   ./toolkit deps-list                    Preview build-only dependencies
 
@@ -42,27 +45,11 @@ in packaging/, not the repository root. Compilation defaults to -j4; pass
 -jN to override. Build individual source projects in dependency order, not
 concurrently against a shared checkout.
 
-Independent worker source packages
-----------------------------------
-
-rrpk now checks out and packages rustyrig-rrbridge and rustyrig-modems
-separately, after librustyrig installs rustyrig-dev. Native application
-changes no longer implicitly compile receiver transports or modem workers. Each worker
-repository has its own .gitignore, Makefile, Debian control and changelog.
-
-Worker package build-cache keys depend on their source revision, shared
-library dependencies and the installed worker-facing SDK headers. Changes
-to unrelated native application implementation files do not force recompilation.
-A public SDK header change invalidates the corresponding worker cache.
-
-SSTV's optional reference implementation is not licensed for redistribution.
-It is excluded from the Debian package by default. For a locally reviewed
-build only, set WITH_SSTV=yes when running a packaging command.
-
 Working with source branches, tags and collections
 -------------------------------------------------
+The toolkit uses 'collections' to ensure all subprojects are checked out at
+src/ with the right version to build together.
 
-rrpk itself stays on master. The toolkit selects the source repositories
 under src/ so that coordinated development branches can be built together.
 
   ./toolkit -c dev -j8                 Rolling development (main)
@@ -164,14 +151,9 @@ https://github.com/PripyatAutomations/rrpk/releases
 The first supported binary target is Debian 13 (trixie) amd64.
 Each archive contains all selected .debs, SHA256SUMS, INSTALL.txt and
 the pinned source manifest. Dailies are prereleases. A failed package
-build does not publish a binary release. Local toolkit bundle requires
-a successful checksum-verified deb/ build and writes into dist/.
+build does not publish a binary release. 
 
 See doc/source-collections.md and doc/release-workflow.md for details.
 
 
 See packaging/README.md and the doc/ documentation files.
-
-Utility scripts (source fetch/update/test, release management and diagnostics)
-are located in scripts/. Use ./toolkit help to find them.
-The old ./toolkit.sh command remains a symlink for existing scripts.
