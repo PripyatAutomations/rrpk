@@ -7,11 +7,13 @@ cd "$(dirname "$0")/.."
 . .package-scope.sh
 rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$status"; }
 
-# A scoped clean must not discard .deb files belonging to the other side.
-# The projects share build objects, so distclean still cleans each source.
+# A full cleanup leaves deb/ completely empty, including hidden cache
+# metadata and package byproducts. Preserve deb/ itself for the next build.
+# Scoped clean keeps unrelated packages intact.
 rm -f -- src/*.{deb,udeb,buildinfo,changes}
 if [[ "$RRPK_SCOPE" == all ]]; then
-    rm -f -- deb/*.{deb,udeb,buildinfo,changes}
+    mkdir -p -- deb
+    find deb -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
 else
     for deb in deb/*.deb; do
         package=$(dpkg-deb -f "$deb" Package)
@@ -19,13 +21,10 @@ else
             rm -f -- "$deb"
         fi
     done
+    # A partially cleaned deb/ is no longer a validated complete build.
+    rm -f -- deb/.rrpk-good.sha256
+    rm -rf -- deb/.rrpk-build-cache
 fi
-
-# A partially cleaned deb/ is not a validated complete build. Keep the
-# independent last-good/ snapshot untouched.
-rm -f -- deb/.rrpk-good.sha256
-# Distclean also invalidates previously verified incremental build inputs.
-rm -rf -- deb/.rrpk-build-cache
 
 # Repositories in the split tree do not all implement distclean.
 # Detect their supported targets without running make: even make -qp
