@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 . .package-scope.sh
 . .last-good.sh
+. ./packaging/rebuild-state.sh
 rrpk_scope_parse "$@" || { rc=$?; [[ $rc == 10 ]] && exit 0; exit "$rc"; }
 rrpk_config_require_buildable || exit $?
 
@@ -56,6 +57,7 @@ if [[ -e deb/.rrpk-deferred-install ]]; then
     pending_scope='' pending_config=''
     packages=()
     artifacts=()
+    deferred_modules=()
     module_count=0
     while IFS= read -r line; do
         case "$line" in
@@ -74,6 +76,13 @@ if [[ -e deb/.rrpk-deferred-install ]]; then
                     exit 1
                 }
                 module_count=$((module_count+1))
+                ;;
+            deferred-module=*)
+                mod=${line#deferred-module=}
+                [[ $mod == rustyrig-rrserver || $mod == rustyrig-client ]] || {
+                    echo "Invalid deferred module $mod" >&2; exit 1;
+                }
+                deferred_modules+=("$mod")
                 ;;
             package=*)
                 name=${line#package=}
@@ -94,7 +103,7 @@ if [[ -e deb/.rrpk-deferred-install ]]; then
     done < deb/.rrpk-deferred-install
     [[ $pending_scope == "$RRPK_SCOPE" &&
        $pending_config == "$(rrpk_config_signature)" ]] &&
-       ((module_count && ${#packages[@]} && ${#artifacts[@]})) || {
+       ((module_count && ${#packages[@]} && ${#artifacts[@]} && ${#deferred_modules[@]})) || {
         echo "Pending install selection differs from the current build configuration." >&2
         exit 1
     }
@@ -151,6 +160,9 @@ if [[ -e deb/.rrpk-deferred-install ]]; then
     [[ -z $("${root[@]}" dpkg --audit) ]] || {
         echo "dpkg reports unfinished configuration. Run dpkg --audit." >&2; exit 1;
     }
+    for mod in "${deferred_modules[@]}"; do
+        rrpk_rebuild_complete "$mod" "deb.$RRPK_SCOPE"
+    done
     rrpk_finalize_debs "$PWD" "${artifacts[@]}"
     # Publish freshness only when no source checkout changed since the
     # saved build and the complete set was configured successfully.
