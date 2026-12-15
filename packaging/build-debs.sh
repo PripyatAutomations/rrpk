@@ -748,12 +748,13 @@ if (("${#deferred_app_debs[@]}")); then
         for package in "${deferred_app_debs[@]}"; do
             printf 'package=%s\n' "${package#./deb/}"
         done
+        for artifact in "${current_build_debs[@]}"; do
+            printf 'artifact=%s\n' "$artifact"
+        done
     } > "$pending"
     (
         cd deb
-        for package in "${deferred_app_debs[@]}"; do
-            sha256sum -- "${package#./deb/}"
-        done
+        sha256sum -- "${current_build_debs[@]}"
     ) > "$checksums"
     mv -f -- "$checksums" deb/.rrpk-deferred-install.sha256
     mv -f -- "$pending" deb/.rrpk-deferred-install
