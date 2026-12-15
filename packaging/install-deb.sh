@@ -40,6 +40,114 @@ fresh_debs() {
     done
 }
 
+# A redirected build stops before installing the debconf-driven application
+# packages. This is a distinct state from a fully installed/verified build.
+# Never silently rebuild a pending set: install exactly the binaries recorded.
+if [[ -e deb/.rrpk-deferred-install ]]; then
+    if [[ ! -t 0 || ! -t 1 || ! -t 2 ]]; then
+        echo "Server/client configuration requires an interactive terminal." >&2
+        echo "Run ./toolkit install directly, without tee or redirection." >&2
+        exit 2
+    fi
+    [[ -s deb/.rrpk-deferred-install.sha256 ]] || {
+        echo "Missing pending-install checksums; refusing unverified packages." >&2
+        exit 1
+    }
+    pending_scope='' pending_config=''
+    packages=()
+    module_count=0
+    while IFS= read -r line; do
+        case "$line" in
+            scope=*) pending_scope=${line#scope=} ;;
+            config=*) pending_config=${line#config=} ;;
+            module=*)
+                details=${line#module=}
+                mod=${details%% *}
+                sha=${details#* }
+                [[ $details == *' '* && $mod =~ ^[a-zA-Z0-9_-]+$ &&
+                   $sha =~ ^[a-f0-9]{40}$ &&
+                   -d src/$mod &&
+                   $(git -C "src/$mod" rev-parse HEAD) == "$sha" &&
+                   -z $(git -C "src/$mod" status --porcelain --untracked-files=normal) ]] || {
+                    echo "Source tree changed since the deferred build: $mod" >&2
+                    exit 1
+                }
+                module_count=$((module_count+1))
+                ;;
+            package=*)
+                name=${line#package=}
+                [[ $name =~ ^[A-Za-z0-9][A-Za-z0-9.+_~:%-]*\.deb$ && -f deb/$name ]] || {
+                    echo "Invalid or missing deferred package: $name" >&2; exit 1;
+                }
+                packages+=("./deb/$name")
+                ;;
+            *) echo "Invalid pending install entry" >&2; exit 1 ;;
+        esac
+    done < deb/.rrpk-deferred-install
+    [[ $pending_scope == "$RRPK_SCOPE" &&
+       $pending_config == "$(rrpk_config_signature)" ]] &&
+       ((module_count && ${#packages[@]})) || {
+        echo "Pending install selection differs from the current build configuration." >&2
+        exit 1
+    }
+    (cd deb && sha256sum --check --status .rrpk-deferred-install.sha256) || {
+        echo "Deferred package checksum mismatch. Refusing installation." >&2
+        exit 1
+    }
+    for package in "${packages[@]}"; do
+        name=$(dpkg-deb -f "$package" Package) || exit 1
+        arch=$(dpkg-deb -f "$package" Architecture) || exit 1
+        rrpk_scope_package "$name" || exit 1
+        [[ $arch == all || $arch == "$(dpkg --print-architecture)" ]] || exit 1
+    done
+    if ((EUID == 0)); then apt=(apt-get); root=(); else apt=(sudo apt-get); root=(sudo); fi
+    # APT's dependency preflight must be safe before starting debconf.
+    simulation=$(LC_ALL=C "${apt[@]}" --assume-no --no-install-recommends --simulate install -- "${packages[@]}") || {
+        echo "APT cannot resolve the pending package set. No installation attempted." >&2; exit 1;
+    }
+    if grep -Eq '^(Remv |Purg )' <<< "$simulation"; then
+        echo "APT would remove installed packages; refusing deferred install." >&2
+        grep -E '^(Remv |Purg )' <<< "$simulation" >&2
+        exit 1
+    fi
+    server_package=''
+    for package in "${packages[@]}"; do
+        if [[ $(dpkg-deb -f "$package" Package) == rustyrig-server ]]; then
+            server_package=$package
+            break
+        fi
+    done
+    if [[ -n $server_package ]]; then
+        # Explicitly collect the station name/domain and service mode before
+        # allowing APT to unpack or start the server. APT also runs debconf
+        # during installation, but only *after* this separate preflight.
+        command -v dpkg-preconfigure >/dev/null || {
+            echo "Install debconf (dpkg-preconfigure) before configuring rrserver." >&2; exit 1;
+        }
+        echo "Configuring rrserver identity and startup mode before installation."
+        "${root[@]}" env DEBIAN_FRONTEND=readline dpkg-preconfigure --frontend=readline "$server_package" || {
+            echo "Server debconf configuration failed. Nothing was installed." >&2; exit 1;
+        }
+    fi
+    "${root[@]}" env DEBIAN_FRONTEND=readline apt-get install -y --no-remove --no-install-recommends -- "${packages[@]}"
+    for package in "${packages[@]}"; do
+        name=$(dpkg-deb -f "$package" Package)
+        arch=$(dpkg-deb -f "$package" Architecture)
+        version=$(dpkg-deb -f "$package" Version)
+        query=$name
+        [[ $arch == all ]] || query="$name:$arch"
+        [[ $(dpkg-query -W -f='${Status} ${Version}' "$query" 2>/dev/null || true) == "install ok installed $version" ]] || {
+            echo "Package not fully configured: $name ($version)" >&2; exit 1;
+        }
+    done
+    [[ -z $("${root[@]}" dpkg --audit) ]] || {
+        echo "dpkg reports unfinished configuration. Run dpkg --audit." >&2; exit 1;
+    }
+    rm -f -- deb/.rrpk-deferred-install deb/.rrpk-deferred-install.sha256
+    echo "Deferred application installation complete."
+    exit 0
+fi
+
 # Explicit source selection must not install a cached package set from
 # a different collection before resolving the requested remote channel.
 if [[ -z $RRPK_REF_MODE ]] && fresh_debs; then
