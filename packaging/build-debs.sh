@@ -167,6 +167,11 @@ if ! audit=$(rrpk_as_root dpkg --audit); then
     exit 1
 fi
 if [[ -n "$audit" ]]; then
+    if ((defer_app_install)); then
+        printf 'Unfinished dpkg operations require a real terminal:\n%s\n' "$audit" >&2
+        echo "Stop before dpkg --configure -a; repair interactively before rebuilding." >&2
+        exit 2
+    fi
     printf 'Unfinished dpkg operations found; attempting dpkg --configure -a:\n%s\n' "$audit" >&2
     if ! rrpk_as_root dpkg --configure -a; then
         echo "dpkg could not finish configuration. Checking for an interrupted RustyRig version upgrade..." >&2
