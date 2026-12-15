@@ -45,6 +45,11 @@ mkdir -p deb
 rrpk_last_good_backup "$PWD"
 rm -f -- deb/.rrpk-good.sha256 deb/.rrpk-sources.refs
 current_build_debs=()
+# Redirected/piped builds must not launch debconf-driven application installs.
+defer_app_install=0
+if [[ ! -t 0 || ! -t 1 || ! -t 2 ]]; then defer_app_install=1; fi
+deferred_app_debs=()
+rm -f -- deb/.rrpk-deferred-install deb/.rrpk-deferred-install.sha256
 new_count=0
 reused_count=0
 RRPK_REPORT_STAGE="package database and build preparation"
@@ -475,6 +480,12 @@ rrpk_install_module() {
     fi
     printf '  %s\n' "${packages[@]}"
 
+    if ((defer_app_install)) && [[ $x == rustyrig-rrserver || $x == rustyrig-client ]]; then
+        deferred_app_debs+=("${packages[@]}")
+        rrpk_note warn DEFER "$source: saved packages; terminal configuration required via ./toolkit install"
+        return 0
+    fi
+
     RRPK_REPORT_STAGE="installing $source"
     rrpk_note step INSTALL "[$module_index/$module_total] $source: ${#packages[@]} packages"
     # Shared SDK upgrades can make APT propose removing an installed
@@ -720,6 +731,38 @@ for wave in 0 1 2 3; do
     done
 done
 
+
+# Building through tee or redirected output must never run an interactive
+# server/client debconf transaction. Publish checksummed pending binaries
+# instead of falsely marking an incomplete installation as successful.
+if (("${#deferred_app_debs[@]}")); then
+    RRPK_REPORT_STAGE="awaiting interactive server/client configuration"
+    pending=$(mktemp "deb/.rrpk-deferred-install.tmp.XXXXXXXX")
+    checksums=$(mktemp "deb/.rrpk-deferred-install.sha256.tmp.XXXXXXXX")
+    {
+        printf 'scope=%s\n' "$RRPK_SCOPE"
+        printf 'config=%s\n' "$(rrpk_config_signature)"
+        for x in "${selected_modules[@]}"; do
+            printf 'module=%s %s\n' "$x" "$(git -C "src/$x" rev-parse HEAD)"
+        done
+        for package in "${deferred_app_debs[@]}"; do
+            printf 'package=%s\n' "${package#./deb/}"
+        done
+    } > "$pending"
+    (
+        cd deb
+        for package in "${deferred_app_debs[@]}"; do
+            sha256sum -- "${package#./deb/}"
+        done
+    ) > "$checksums"
+    mv -f -- "$checksums" deb/.rrpk-deferred-install.sha256
+    mv -f -- "$pending" deb/.rrpk-deferred-install
+    rrpk_banner warn "BUILD COMPLETE — INTERACTIVE INSTALL REQUIRED" \
+        "Application packages were built, not installed." \
+        "Server identity MUST be configured before its service starts." \
+        "Run directly in a terminal: ./toolkit install"
+    exit 0
+fi
 
 # Publish a success marker only after the *entire* selected build and all APT
 # installs have succeeded. Retain only this run's .debs in deb/. last-good/
