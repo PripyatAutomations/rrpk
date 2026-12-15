@@ -1,15 +1,16 @@
-rrclient: Simple RustyScript games over HF using modems
-  - Checkers, Tic Tac Toe, Chess, Blackjack, Poker, Minesweeper
-
----------
-
-These maybe fixed already:
-
-rrclient: *STILL* having problems with chat views losing their input bar instead of shrinking the text area when top or bottom panels are expanded.
-
 rrclient: Waterfalls -- move snapshot button to top left. Move the -/+ for zoom ABOVE the legend bar in the bottom right
 
-rrclient: Can't plumb inactive local.src.dsp0.hq to AF Waterfalls?
+*: If someone else sends TX audio into the VFO, we want to hear it.
+  - We don't need to hear our talk-back audio but its not end of world if we do.
+
+- tone detector with muting & DETECT output pin
+  - let it support muting through path audio pins while raising a 10V (boolean true) output on DETECT pin
+    - no need to use output audio pin
+  - pin to set freq (or property) and width
+
+
+rrclient: Simple RustyScript games over HF using modems
+  - Checkers, Tic Tac Toe, Chess, Blackjack, Poker, Minesweeper
 
 ------------
 Future stuff
@@ -22,10 +23,6 @@ rrclient: support multiple displays, with different sizes!
 
 * can we make something who generates gstreamer pipelines intelligently???!
 
-- tone detector with muting & DETECT
-  - let it support muting through path audio pins while raising a 10V (boolean true) output on DETECT pin
-    - no need to use output audio pin
-  - pin to set freq (or property) and width
 
 SrvRouting: Cross server connections for 'stuff'
 
@@ -33,9 +30,6 @@ SrvRouting: Cross server connections for 'stuff'
    - waterfalls
    - reduce update rates on less important widgets
      - maybe we can introduce a priority level there so they polled at (rate * priority * 50ms) interval or smthg
-
-*: If someone else sends TX audio into the VFO, we want to hear it.
-  - We don't need to hear our talk-back audio but its not end of world if we do.
 
 rrclient: Add support for using kermit/x/z-modem, etc (down|up)load to the terminal
   - Pluggable so we can support various file transfer modes for experiments over top of HF ;)
