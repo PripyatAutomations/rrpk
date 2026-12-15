@@ -496,10 +496,13 @@ rrpk_install_module() {
     fi
     printf '  %s\n' "${packages[@]}"
 
-    # Client setup questions are optional and can use the noninteractive
-    # defaults. Only a server that has not yet completed site setup or DB
-    # bootstrap requires a terminal; normal upgrades should keep moving.
-    if ((defer_app_install)) && [[ $x == rustyrig-rrserver ]] && rrpk_server_needs_debconf; then
+    # Client-only installations can run noninteractively. When an included
+    # server needs first-time setup, defer BOTH apps as a coordinated set:
+    # an upgraded client may depend on the not-yet-installed server SDK.
+    # Configured server upgrades and independent client builds proceed.
+    if ((defer_app_install)) && [[ $RRPK_SCOPE != client ]] &&
+       [[ $x == rustyrig-rrserver || $x == rustyrig-client ]] &&
+       rrpk_server_needs_debconf; then
         deferred_app_debs+=("${packages[@]}")
         deferred_app_modules+=("$x")
         rrpk_note warn DEFER "$source: first-time site setup required; run ./toolkit install without redirection"
