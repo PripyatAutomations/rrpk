@@ -7,6 +7,7 @@ cd "$(dirname "$0")/.."
 . .package-scope.sh
 . .last-good.sh
 . ./packaging/rebuild-state.sh
+. ./packaging/debconf-gate.sh
 . packaging/report.sh
 . packaging/optional-removals.sh
 rrpk_report_begin 'DEBIAN BUILD'
@@ -495,10 +496,13 @@ rrpk_install_module() {
     fi
     printf '  %s\n' "${packages[@]}"
 
-    if ((defer_app_install)) && [[ $x == rustyrig-rrserver || $x == rustyrig-client ]]; then
+    # Client setup questions are optional and can use the noninteractive
+    # defaults. Only a server that has not yet completed site setup or DB
+    # bootstrap requires a terminal; normal upgrades should keep moving.
+    if ((defer_app_install)) && [[ $x == rustyrig-rrserver ]] && rrpk_server_needs_debconf; then
         deferred_app_debs+=("${packages[@]}")
         deferred_app_modules+=("$x")
-        rrpk_note warn DEFER "$source: saved packages; terminal configuration required via ./toolkit install"
+        rrpk_note warn DEFER "$source: first-time site setup required; run ./toolkit install without redirection"
         return 0
     fi
 
