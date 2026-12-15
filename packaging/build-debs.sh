@@ -777,7 +777,7 @@ if (("${#deferred_app_debs[@]}")); then
     ) > "$checksums"
     mv -f -- "$checksums" deb/.rrpk-deferred-install.sha256
     mv -f -- "$pending" deb/.rrpk-deferred-install
-    rrpk_banner warn "BUILD COMPLETE — INTERACTIVE INSTALL REQUIRED" \
+    rrpk_banner restart "BUILD COMPLETE — INTERACTIVE INSTALL REQUIRED" \
         "Application packages were built, not installed." \
         "Server identity MUST be configured before its service starts." \
         "Run directly in a terminal: ./toolkit install"
