@@ -86,7 +86,16 @@ rrpk_note step CONFIG "Debian build parallelism: -j$jobs (DEB_BUILD_OPTIONS=$DEB
 # generated files owned by the invoking user. A root invocation works even
 # on minimal hosts without sudo installed.
 rrpk_as_root() {
-    if (( EUID == 0 )); then
+    # SDK packages (notably rustyrig-common's optional map download
+    # question) must never invoke debconf's interactive frontend while
+    # stdout/stderr is redirected. Application packages are deferred below.
+    if ((defer_app_install)); then
+        if (( EUID == 0 )); then
+            env DEBIAN_FRONTEND=noninteractive "$@"
+        else
+            sudo -- env DEBIAN_FRONTEND=noninteractive "$@"
+        fi
+    elif (( EUID == 0 )); then
         "$@"
     else
         sudo -- "$@"
