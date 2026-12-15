@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 . .package-scope.sh
 . .last-good.sh
 . ./packaging/rebuild-state.sh
+. ./packaging/debconf-gate.sh
 rrpk_scope_parse "$@" || { rc=$?; [[ $rc == 10 ]] && exit 0; exit "$rc"; }
 rrpk_config_require_buildable || exit $?
 
@@ -45,8 +46,8 @@ fresh_debs() {
 # packages. This is a distinct state from a fully installed/verified build.
 # Never silently rebuild a pending set: install exactly the binaries recorded.
 if [[ -e deb/.rrpk-deferred-install ]]; then
-    if [[ ! -t 0 || ! -t 1 || ! -t 2 ]]; then
-        echo "Server/client configuration requires an interactive terminal." >&2
+    if [[ ! -t 0 || ! -t 1 || ! -t 2 ]] && rrpk_server_needs_debconf; then
+        echo "First-time server configuration requires an interactive terminal." >&2
         echo "Run ./toolkit install directly, without tee or redirection." >&2
         exit 2
     fi
@@ -134,19 +135,28 @@ if [[ -e deb/.rrpk-deferred-install ]]; then
             break
         fi
     done
-    if [[ -n $server_package ]]; then
-        # Explicitly collect the station name/domain and service mode before
-        # allowing APT to unpack or start the server. APT also runs debconf
-        # during installation, but only *after* this separate preflight.
-        command -v dpkg-preconfigure >/dev/null || {
-            echo "Install debconf (dpkg-preconfigure) before configuring rrserver." >&2; exit 1;
-        }
-        echo "Configuring rrserver identity and startup mode before installation."
-        "${root[@]}" env DEBIAN_FRONTEND=readline dpkg-preconfigure --frontend=readline "$server_package" || {
-            echo "Server debconf configuration failed. Nothing was installed." >&2; exit 1;
-        }
+    # Preconfigure from the local .deb when the Debian helper is installed.
+    # On many distributions /usr/sbin is missing from ordinary user PATH.
+    # The server postinst independently rejects a fresh unconfigured identity
+    # before DB creation or service activation even if debconf is unavailable.
+    if [[ -n $server_package ]] && rrpk_server_needs_debconf; then
+        dpkg_preconfigure=$(command -v dpkg-preconfigure || true)
+        if [[ -z $dpkg_preconfigure && -x /usr/sbin/dpkg-preconfigure ]]; then
+            dpkg_preconfigure=/usr/sbin/dpkg-preconfigure
+        fi
+        if [[ -n $dpkg_preconfigure ]]; then
+            echo "Collecting rrserver identity and service settings before unpacking."
+            "${root[@]}" env DEBIAN_FRONTEND=readline "$dpkg_preconfigure" --frontend=readline "$server_package" || {
+                echo "Server debconf configuration failed. Nothing was installed." >&2; exit 1;
+            }
+        else
+            echo "dpkg-preconfigure unavailable; APT will run debconf during installation."
+            echo "rrserver will not bootstrap or start without a configured identity."
+        fi
     fi
-    "${root[@]}" env DEBIAN_FRONTEND=readline apt-get install -y --no-remove --no-install-recommends -- "${packages[@]}"
+    frontend=readline
+    if [[ ! -t 0 || ! -t 1 || ! -t 2 ]]; then frontend=noninteractive; fi
+    "${root[@]}" env DEBIAN_FRONTEND="$frontend" apt-get install -y --no-remove --no-install-recommends -- "${packages[@]}"
     for package in "${packages[@]}"; do
         name=$(dpkg-deb -f "$package" Package)
         arch=$(dpkg-deb -f "$package" Architecture)
