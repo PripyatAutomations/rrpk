@@ -22,6 +22,9 @@ rrpk_config_defaults() {
     RRPK_CFG_GPL3_PI4=1
     RRPK_CFG_GPL3_WSPR=1
     # Extra upstream runtimes are not part of the base GPLv3 package.
+    RRPK_CFG_GPL3_MT63=0
+    RRPK_CFG_GPL3_PSKR=0
+    RRPK_CFG_GPL3_PSK8=0
     RRPK_CFG_MODEM_TX=0  # Experimental intent only: runtime TX remains gated
     RRPK_CFG_MODEM_FT8=1
     RRPK_CFG_MODEM_FT4=1
@@ -39,9 +42,11 @@ rrpk_config_defaults() {
     RRPK_CFG_MODEM_MODEM73=0
     RRPK_CFG_MODEM_MERCURY=0
     RRPK_CFG_MODEM_DATA2G=0
+    RRPK_CFG_MODEM_FMLINK=0  # Optional Python/MIT adapter, never automatic
     RRPK_CFG_MODEM_ACARS=0  # Optional external acarsdec wrapper
     RRPK_CFG_CALLSIGN=1
     RRPK_CFG_SERVER_HAMLIB=1
+    RRPK_CFG_SERVER_FLRIG_LIBXML2=0
     RRPK_CFG_SERVER_GPSD=1
     RRPK_CFG_SERVER_UDEV=1
     RRPK_CFG_SERVER_GPIO=0
@@ -68,20 +73,13 @@ rrpk_config_defaults() {
         RRPK_CFG_MODEMS=0
         RRPK_CFG_MODEMS_GPL3=0
         RRPK_CFG_CALLSIGN=0
-        # Darwin's initial worker target supports the standalone C decoder
-        # subset. Do not enable optional/unported upstreams by default.
-        RRPK_CFG_MODEM_FT8=0
-        RRPK_CFG_MODEM_FT4=0
-        RRPK_CFG_MODEM_APRS=0
-        RRPK_CFG_MODEM_MULTIMON=0
-        RRPK_CFG_MODEM_SSTV=0
     fi
 }
 rrpk_config_keys() {
     printf '%s\n' SERVER CLIENT ESP32 PULSE ALSA FWDSP BRIDGE MODEMS MODEMS_GPL3 CALLSIGN \
-        SERVER_HAMLIB SERVER_GPSD SERVER_UDEV SERVER_GPIO SERVER_RTLSDR SERVER_HTTP HTTP_CURL CLIENT_GTK CLIENT_CODECS CLIENT_RTLSDR \
-        GPL3_DOMINO GPL3_CONTESTIA GPL3_THROB GPL3_OLIVIA GPL3_PSK GPL3_IFKP GPL3_FSQ GPL3_RSID GPL3_PI4 GPL3_WSPR \
-        MODEM_TX MODEM_FT8 MODEM_FT4 MODEM_WEFAX MODEM_APRS MODEM_MULTIMON MODEM_RTTY MODEM_HELL MODEM_MFSK MODEM_NAVTEX MODEM_THOR MODEM_CW MODEM_TIME MODEM_SSTV MODEM_MODEM73 MODEM_MERCURY MODEM_DATA2G MODEM_ACARS
+        SERVER_HAMLIB SERVER_FLRIG_LIBXML2 SERVER_GPSD SERVER_UDEV SERVER_GPIO SERVER_RTLSDR SERVER_HTTP HTTP_CURL CLIENT_GTK CLIENT_CODECS CLIENT_RTLSDR \
+        GPL3_DOMINO GPL3_CONTESTIA GPL3_THROB GPL3_OLIVIA GPL3_PSK GPL3_IFKP GPL3_FSQ GPL3_RSID GPL3_PI4 GPL3_WSPR GPL3_MT63 GPL3_PSKR GPL3_PSK8 \
+        MODEM_TX MODEM_FT8 MODEM_FT4 MODEM_WEFAX MODEM_APRS MODEM_MULTIMON MODEM_RTTY MODEM_HELL MODEM_MFSK MODEM_NAVTEX MODEM_THOR MODEM_CW MODEM_TIME MODEM_SSTV MODEM_MODEM73 MODEM_MERCURY MODEM_DATA2G MODEM_FMLINK MODEM_ACARS
 }
 rrpk_config_path() {
     if [[ -n ${RRPK_CONFIG_FILE:-} ]]; then
@@ -105,18 +103,12 @@ rrpk_config_load() {
         key=${line%%=*}
         value=${line#*=}
         case "$key" in
-            RRPK_CFG_GPL3_MT63|RRPK_CFG_GPL3_PSKR|RRPK_CFG_GPL3_PSK8|RRPK_CFG_MODEM_FMLINK)
-                if [[ $value != 0 ]]; then
-                    echo "$key is retired: Python/Node/WASM worker adapters are not shippable." >&2
-                    return 2
-                fi
-                continue ;; # Migrate old disabled menuconfig settings.
             RRPK_CFG_SERVER|RRPK_CFG_CLIENT|RRPK_CFG_ESP32|RRPK_CFG_PULSE|RRPK_CFG_ALSA|\
             RRPK_CFG_FWDSP|RRPK_CFG_BRIDGE|RRPK_CFG_MODEMS|RRPK_CFG_MODEMS_GPL3|RRPK_CFG_CALLSIGN|\
-            RRPK_CFG_SERVER_HAMLIB|RRPK_CFG_SERVER_GPSD|RRPK_CFG_SERVER_UDEV|RRPK_CFG_SERVER_GPIO|\
+            RRPK_CFG_SERVER_HAMLIB|RRPK_CFG_SERVER_FLRIG_LIBXML2|RRPK_CFG_SERVER_GPSD|RRPK_CFG_SERVER_UDEV|RRPK_CFG_SERVER_GPIO|\
             RRPK_CFG_SERVER_RTLSDR|RRPK_CFG_SERVER_HTTP|RRPK_CFG_HTTP_CURL|RRPK_CFG_CLIENT_GTK|RRPK_CFG_CLIENT_CODECS|RRPK_CFG_CLIENT_RTLSDR|\
             RRPK_CFG_GPL3_DOMINO|RRPK_CFG_GPL3_CONTESTIA|RRPK_CFG_GPL3_THROB|RRPK_CFG_GPL3_OLIVIA|RRPK_CFG_GPL3_PSK|\
-            RRPK_CFG_GPL3_IFKP|RRPK_CFG_GPL3_FSQ|RRPK_CFG_GPL3_RSID|RRPK_CFG_GPL3_PI4|RRPK_CFG_GPL3_WSPR|\
+            RRPK_CFG_GPL3_IFKP|RRPK_CFG_GPL3_FSQ|RRPK_CFG_GPL3_RSID|RRPK_CFG_GPL3_PI4|RRPK_CFG_GPL3_WSPR|RRPK_CFG_GPL3_MT63|RRPK_CFG_GPL3_PSKR|RRPK_CFG_GPL3_PSK8|\
             RRPK_CFG_MODEM_TX|RRPK_CFG_MODEM_FT8|\
             RRPK_CFG_MODEM_FT4|\
             RRPK_CFG_MODEM_WEFAX|\
@@ -133,6 +125,7 @@ rrpk_config_load() {
             RRPK_CFG_MODEM_MODEM73|\
             RRPK_CFG_MODEM_MERCURY|\
             RRPK_CFG_MODEM_DATA2G|\
+            RRPK_CFG_MODEM_FMLINK|\
             RRPK_CFG_MODEM_ACARS) ;;
             *) echo "Unknown build setting $key in $file" >&2; return 2 ;;
         esac
@@ -240,6 +233,7 @@ rrpk_config_profiles() {
             # which also preserves installed backend packages on upgrade.
             ;;
         rustyrig-rrserver)
+            ((RRPK_CFG_SERVER_FLRIG_LIBXML2)) && result+=(pkg.rustyrig.flrig-libxml2)
             if ((RRPK_CFG_SERVER_HAMLIB)); then result+=(pkg.rustyrig.hamlib)
             else result+=(pkg.rustyrig.no-hamlib); fi
             ((RRPK_CFG_SERVER_GPSD)) || result+=(pkg.rustyrig.no-gpsd)
@@ -260,10 +254,16 @@ rrpk_config_profiles() {
                 key="RRPK_CFG_GPL3_${modem^^}"
                 (("${!key}")) || result+=("pkg.rustyrig.gpl3.no-$modem")
             done
+            # These adapters are only packaged on positive selection. Their
+            # actual external Node/WASM runtimes are not silently installed.
+            for modem in mt63 pskr psk8; do
+                key="RRPK_CFG_GPL3_${modem^^}"
+                (("${!key}")) && result+=("pkg.rustyrig.gpl3.$modem")
+            done
             ;;
         rustyrig-modems)
             local modem key
-            for modem in ft8 ft4 wefax aprs multimon rtty hell mfsk navtex thor cw time sstv acars; do
+            for modem in ft8 ft4 wefax aprs multimon rtty hell mfsk navtex thor cw time sstv fmlink acars; do
                 key="RRPK_CFG_MODEM_${modem^^}"
                 (("${!key}")) || result+=("pkg.rustyrig.modem.no-$modem")
             done
