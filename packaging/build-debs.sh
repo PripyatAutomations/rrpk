@@ -49,6 +49,7 @@ current_build_debs=()
 defer_app_install=0
 if [[ ! -t 0 || ! -t 1 || ! -t 2 ]]; then defer_app_install=1; fi
 deferred_app_debs=()
+deferred_app_modules=()
 rm -f -- deb/.rrpk-deferred-install deb/.rrpk-deferred-install.sha256
 new_count=0
 reused_count=0
@@ -482,6 +483,7 @@ rrpk_install_module() {
 
     if ((defer_app_install)) && [[ $x == rustyrig-rrserver || $x == rustyrig-client ]]; then
         deferred_app_debs+=("${packages[@]}")
+        deferred_app_modules+=("$x")
         rrpk_note warn DEFER "$source: saved packages; terminal configuration required via ./toolkit install"
         return 0
     fi
@@ -744,6 +746,9 @@ if (("${#deferred_app_debs[@]}")); then
         printf 'config=%s\n' "$(rrpk_config_signature)"
         for x in "${selected_modules[@]}"; do
             printf 'module=%s %s\n' "$x" "$(git -C "src/$x" rev-parse HEAD)"
+        done
+        for module in "${deferred_app_modules[@]}"; do
+            printf 'deferred-module=%s\n' "$module"
         done
         for package in "${deferred_app_debs[@]}"; do
             printf 'package=%s\n' "${package#./deb/}"
