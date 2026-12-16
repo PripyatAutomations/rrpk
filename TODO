@@ -57,3 +57,8 @@ rrserver: Add support for SCRAM gpio
 else connected up, but part them from it when the last person with the
 privileged needed to create it leaves. We should tell them they were removed
 because the admin left the room
+
+
+MORE MODEMS!
+- GOES
+- other satellite RX formats
