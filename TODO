@@ -1,4 +1,9 @@
-rrclient:
+*: Channel channel modes to exclude listener only and noob flagged users
+
+rrclient: Tab completion in chats is broken! :(
+
+rrclient: Lets hide the check boxes entirely on the cpu/ram meter when in small widget form, only show it when double clicked. It takes to much room. Still having an issue with IRC rooms sometimes having their input box pushed below the bottom of their viewport. We should ensure the chat / terminal / etc views inside that container (main panel) are always constrained to it's current size. Resizing the top panel should re-adjust it. Right now i have to roll up my top panel to get input box. That sucksss
+
 rrclient: Channel memories - Copy from VFO doesnt work, at least not for &local-sdr
 
 *: If someone else sends TX audio into the VFO, we want to hear it.
@@ -8,7 +13,6 @@ rrclient: Channel memories - Copy from VFO doesnt work, at least not for &local-
   - let it support muting through path audio pins while raising a 10V (boolean true) output on DETECT pin
     - no need to use output audio pin
   - pin to set freq (or property) and width
-
 
 rrclient: Simple RustyScript games over HF using modems
   - Checkers, Tic Tac Toe, Chess, Blackjack, Poker, Minesweeper
