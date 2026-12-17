@@ -1,4 +1,5 @@
-rrclient: Waterfalls -- move snapshot button to top left. Move the -/+ for zoom ABOVE the legend bar in the bottom right
+rrclient:
+rrclient: Channel memories - Copy from VFO doesnt work, at least not for &local-sdr
 
 *: If someone else sends TX audio into the VFO, we want to hear it.
   - We don't need to hear our talk-back audio but its not end of world if we do.
