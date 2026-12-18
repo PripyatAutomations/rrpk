@@ -12,6 +12,8 @@ rrclient: Simple RustyScript games over HF using modems
 ------------
 Future stuff
 ------------
+*: rigctld and flrig xml-rpc api servers someday
+
 rrclient: Is it possible for us to account for bandwidth used by websockets for rrbridges without huge changes? It'd be nice to make the meter for RX/TX count them if its reasonably accurate, and have mouse over show a breadown of what is using how much (again if reasonable)
 
 rrclient: support multiple displays, with different sizes!
