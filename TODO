@@ -1,3 +1,5 @@
+fonts: monaspace/iosevka and Inter
+
 *: If someone else sends TX audio into the VFO, we want to hear it.
   - We don't need to hear our talk-back audio but its not end of world if we do.
 
