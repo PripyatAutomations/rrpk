@@ -48,15 +48,15 @@ rrpk_package_dispatch() {
       return 1
    fi
    if [[ $action == purge ]]; then
-      # The uninstall implementation already owns platform-specific scope
-      # and installed-package discovery. Only the removal operation changes.
-      script="$root/packaging/uninstall-$family.sh"
-      if [[ ! -f $script ]]; then
-         echo "No purge implementation for package family $family" >&2
-         return 1
+      # Only APT currently has a verified scoped package inventory and a
+      # distinct purge operation. Other families must fail without removing
+      # packages through an ordinary uninstall fallback.
+      if [[ $family != deb ]]; then
+         echo "Purge is not yet implemented for $family; no packages were changed." >&2
+         return 2
       fi
       echo "rrpk: package family $family, purge" >&2
-      exec env RRPK_PURGE=1 bash "$script" "$@"
+      exec env RRPK_PURGE=1 bash "$root/packaging/uninstall-deb.sh" "$@"
    fi
    script="$root/packaging/$action-$family.sh"
    if [[ ! -f $script ]]; then
