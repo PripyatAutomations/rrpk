@@ -601,7 +601,15 @@ rrpk_install_module() {
         installed=$(dpkg-query -W -f='${Status} ${Version}' "$query" 2>/dev/null || true)
         if [[ "$installed" != "install ok installed $version" ]]; then
             echo "ERROR: $name:$arch $version was not fully installed. Stopping before the next source package." >&2
-            echo "Built packages remain in deb/. Inspect dpkg --audit." >&2
+            printf '  Expected dpkg state: install ok installed %s\n' "$version" >&2
+            printf '  Actual dpkg state:   %s\n' "${installed:-<package not found>}" >&2
+            printf '  Package artifact:    %s\n' "$deb" >&2
+            # Make it possible to distinguish a stale version from an
+            # unpacked/half-configured package without hiding the failure.
+            # Never silently force configuration or permit APT removals.
+            echo "  dpkg --audit:" >&2
+            rrpk_as_root dpkg --audit >&2 || true
+            echo "Built packages remain in deb/. No further source packages were installed." >&2
             exit 1
         fi
     done
