@@ -1,6 +1,8 @@
 RustyRig Remote Packaging Kit (rrpk)
 ==================================
 
+With this assortment of magic spells and scrolls of gibberish, an application of much awesomeness can be built.
+
 Reviewed RustyRig user installation guide:
 https://github.com/PripyatAutomations/rustyrig-doc/blob/main/handbook/01-getting-started.md
 
