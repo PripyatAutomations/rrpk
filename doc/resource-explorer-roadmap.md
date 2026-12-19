@@ -32,4 +32,17 @@ Updated 2026-12-18. Incremental work on rustyrig-client/main. GTK changes not ye
 - [x] Lazy local GStreamer/LV2 registry enumeration, factory metadata, package nesting, pad templates and caps.
 - [x] Initial copy ID/path/details and server/catalog counts; partial retention of expansion and selection.
 
+- [x] Initial bidirectional navigation: Explorer block context → Find in Local/Remote
+  Routing (stable ID / owning site; remote focus requires a cached graph);
+  Local/Remote block menu → Inspect in Explorer and Script Console.
+- [x] Script Console context is a non-executing comment and exposes a button
+  returning to the originating Explorer resource; existing script input is kept.
+- [x] Local per-block reverse wiring rows and Copy Splice / Wire Reference;
+  structural Unresolved Resources diagnostics for cached graph indices and sockets.
+- [ ] Follow-up: finish remote deferred focus after the asynchronous graph
+  snapshot arrives; ensure editor actions remain available while read-only.
+- [ ] Follow-up: preserve full site UUID through Script Console return jumps
+  for relayed mesh hosts; expand navigation from property and pin rows.
+
+
 Keep this file linked from the central rrpk TODO and update checkbox states only after implementation and validation. 
