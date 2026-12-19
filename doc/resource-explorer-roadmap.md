@@ -39,8 +39,12 @@ Updated 2026-12-18. Incremental work on rustyrig-client/main. GTK changes not ye
   returning to the originating Explorer resource; existing script input is kept.
 - [x] Local per-block reverse wiring rows and Copy Splice / Wire Reference;
   structural Unresolved Resources diagnostics for cached graph indices and sockets.
-- [ ] Follow-up: finish remote deferred focus after the asynchronous graph
-  snapshot arrives; ensure editor actions remain available while read-only.
+- [x] Remote deferred focus (awaiting host compile/runtime test): pending stable
+  block ID stored per host tab, progress in Remote editor footer, exact host
+  response selects/centers block and displays Ready; wrong-owner replies,
+  invalid response, rejection and timeout must not silently select anything.
+- [ ] Verify the Remote deferred-focus path under slow mesh responses, tab
+  switching, offline hosts and read-only graphs; run a host build/test.
 - [ ] Follow-up: preserve full site UUID through Script Console return jumps
   for relayed mesh hosts; expand navigation from property and pin rows.
 
