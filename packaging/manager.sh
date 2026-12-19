@@ -47,6 +47,17 @@ rrpk_package_dispatch() {
       echo "Missing package manager $manager for $family" >&2
       return 1
    fi
+   if [[ $action == purge ]]; then
+      # The uninstall implementation already owns platform-specific scope
+      # and installed-package discovery. Only the removal operation changes.
+      script="$root/packaging/uninstall-$family.sh"
+      if [[ ! -f $script ]]; then
+         echo "No purge implementation for package family $family" >&2
+         return 1
+      fi
+      echo "rrpk: package family $family, purge" >&2
+      exec env RRPK_PURGE=1 bash "$script" "$@"
+   fi
    script="$root/packaging/$action-$family.sh"
    if [[ ! -f $script ]]; then
       echo "No $action implementation for package family $family: $script" >&2
