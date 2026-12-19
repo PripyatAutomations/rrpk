@@ -28,6 +28,9 @@ BUILD & INSTALL
   install                       Install verified packages, or offer to build.
   uninstall                     Remove selected packages; preserve user state.
   purge                         Purge selected packages and system conffiles (where supported).
+  win64-deps                    Install Linux MinGW-w64/NSIS tools or MSYS2 UCRT64 SDK.
+  win64-build                   Build native Win64 client on MSYS2 UCRT64.
+  win64-installer               Create NSIS EXE from a validated Win64 stage.
   clean-build [-jN]            Build in a clean Debian environment.
   source-build [-jN]           Build/install directly from source.
   source-uninstall              Uninstall direct-from-source build.
@@ -232,6 +235,9 @@ case "$action" in
    repair-callsign) exec bash "$root/hotfix/repair-callsign-overlap.sh" "$@" ;;
    uninstall) rrpk_package_dispatch uninstall "$@" ;;
    purge) rrpk_package_dispatch purge "$@" ;;
+   win64-deps) exec bash "$root/packaging/windows/install-cross-deps.sh" "$@" ;;
+   win64-build) exec bash "$root/packaging/build-win64-cross.sh" "$@" ;;
+   win64-installer) exec bash "$root/packaging/windows/installer.sh" "$@" ;;
    source-uninstall) exec bash "$root/packaging/uninstall-nopkg.sh" "$@" ;;
    daily|release) exec bash "$root/scripts/publish-collection.sh" "$action" "$@" ;;
    bundle)
