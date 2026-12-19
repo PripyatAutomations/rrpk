@@ -27,6 +27,7 @@ BUILD & INSTALL
   reinstall [-jN]               Build and install the saved selection.
   install                       Install verified packages, or offer to build.
   uninstall                     Remove selected packages; preserve user state.
+  purge                         Purge selected packages and system conffiles (where supported).
   clean-build [-jN]            Build in a clean Debian environment.
   source-build [-jN]           Build/install directly from source.
   source-uninstall              Uninstall direct-from-source build.
@@ -230,6 +231,7 @@ case "$action" in
    restore) exec bash "$root/packaging/restore-last-good.sh" "$@" ;;
    repair-callsign) exec bash "$root/hotfix/repair-callsign-overlap.sh" "$@" ;;
    uninstall) rrpk_package_dispatch uninstall "$@" ;;
+   purge) rrpk_package_dispatch purge "$@" ;;
    source-uninstall) exec bash "$root/packaging/uninstall-nopkg.sh" "$@" ;;
    daily|release) exec bash "$root/scripts/publish-collection.sh" "$action" "$@" ;;
    bundle)
