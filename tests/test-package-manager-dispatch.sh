@@ -41,6 +41,15 @@ done
 # Reinstall is a toolkit subcommand, not a separate public wrapper.
 test -f "$root/packaging/reinstall-deb.sh"
 grep -Fq 'reinstall) rrpk_package_dispatch reinstall' "$root/toolkit"
+grep -Fq 'purge) rrpk_package_dispatch purge' "$root/toolkit"
+grep -Fq 'exec env RRPK_PURGE=1 bash "$root/packaging/uninstall-deb.sh"' "$root/packaging/manager.sh"
+grep -Fq 'apt-get "$operation" -- "${installed[@]}"' "$root/packaging/uninstall-deb.sh"
+grep -Fq 'config-files) [[ $purging == 1 ]] || continue' "$root/packaging/uninstall-deb.sh"
+# Never claim pacman/DNF/Homebrew have an APT-style purge path.
+grep -Fq 'if [[ $family != deb ]]; then' "$root/packaging/manager.sh"
+# In particular, do not silently map unsupported purge requests to uninstall.
+! test -f "$root/packaging/purge-arch.sh"
+! test -f "$root/packaging/purge-rpm.sh"
 [[ -x "$root/toolkit" && -L "$root/toolkit.sh" ]]
 [[ $(readlink "$root/toolkit.sh") == toolkit ]]
 [[ -d "$root/scripts" && ! -e "$root/tools" ]]
