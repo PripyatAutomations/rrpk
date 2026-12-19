@@ -42,6 +42,21 @@ done
 test -f "$root/packaging/reinstall-deb.sh"
 grep -Fq 'reinstall) rrpk_package_dispatch reinstall' "$root/toolkit"
 grep -Fq 'purge) rrpk_package_dispatch purge' "$root/toolkit"
+# Win64 targets must be explicit, and Linux must never use the native
+# Windows build script through an ELF/mislabeled-EXE shortcut.
+for cmd in win64-deps win64-build win64-installer; do
+   grep -Fq "   $cmd)" "$root/toolkit"
+done
+for script in "$root/packaging/windows/install-cross-deps.sh" \
+              "$root/packaging/windows/installer.sh" \
+              "$root/packaging/build-win64-cross.sh"; do
+   test -f "$script"
+   bash -n "$script"
+done
+grep -Fq 'MSYSTEM:-} == UCRT64' "$root/packaging/build-win64-cross.sh"
+grep -Fq 'rrclient/win32/rrclient.nsi' "$root/packaging/windows/installer.sh"
+grep -Fq 'rrclient-gtk.dll' "$root/packaging/windows/installer.sh"
+grep -Fq 'msys-2.0.dll' "$root/packaging/windows/installer.sh"
 grep -Fq 'exec env RRPK_PURGE=1 bash "$root/packaging/uninstall-deb.sh"' "$root/packaging/manager.sh"
 grep -Fq 'apt-get "$operation" -- "${installed[@]}"' "$root/packaging/uninstall-deb.sh"
 grep -Fq 'config-files) [[ $purging == 1 ]] || continue' "$root/packaging/uninstall-deb.sh"
