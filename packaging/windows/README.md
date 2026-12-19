@@ -1,5 +1,37 @@
 # Windows x64 client port (experimental)
 
+## rrpk commands
+
+From the rrpk root:
+
+```sh
+./toolkit win64-deps
+./toolkit win64-build
+./toolkit win64-installer
+```
+
+- **win64-deps** on Debian/Devuan/Ubuntu installs MinGW-w64 cross-tools and
+  Linux NSIS (`makensis`); in an MSYS2 UCRT64 shell it installs the native
+  client SDK dependencies via `rrclient/win32/install-deps.sh`.
+- **win64-build** invokes `packaging/windows/build-client.sh` on native
+  MSYS2 UCRT64. It fails explicitly on Linux until the UCRT64 GTK3,
+  GStreamer, and RustyRig DLL dependency closure is available to Linux
+  MinGW-w64. Installing `mingw-w64` alone does not provide those libraries.
+- **win64-installer** uses native MSYS2 staging if running under UCRT64, or
+  bundles an *existing*, verified native Win64 stage on a Linux NSIS host.
+  A Linux host cannot manufacture an absent Win64 runtime by packaging ELF
+  executables. Set `RRPK_WIN64_STAGE=/path/to/win64-stage` to supply the
+  staged runtime, optionally `RRPK_WIN64_INSTALLER=/path/to/output.exe`.
+  The stage must include the `.rustyrig-win64-stage` marker and
+  `manifest.txt`, with real x64 PE client, GTK DLL and audio workers.
+  Set `RRPK_WIN64_USE_STAGE=1` under MSYS2 to reuse a previous stage.
+
+CI currently uses **windows-2022 + MSYS2 UCRT64**, *not* a Linux
+cross-compiler, and directly runs the same native `build-client.sh` before
+NSIS staging. This avoids confusing the older working Windows artifact
+with proof that current Linux cross-compilation works.
+
+
 The **native** Windows build is driven here, not by a Server Core container yet.
 
 - CI: `.github/workflows/windows-client.yml` runs on a Windows desktop runner with MSYS2 **UCRT64**.
