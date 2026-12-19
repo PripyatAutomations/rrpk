@@ -6,6 +6,7 @@ Run the portable frontends from the **rrpk repository root**:
 ./toolkit install-deps --with-server --headless-audio
 ./toolkit reinstall --with-server -j4
 ./toolkit uninstall --with-client
+./toolkit purge                    # selected packages + system conffiles (APT)
 ```
 
 `./toolkit install-deps`, `./toolkit reinstall` and `./toolkit uninstall` determine the
@@ -22,6 +23,16 @@ installer in `src/rustyrig-fw`; package-based reinstall and uninstall
 routines for those families are **not implemented yet**. Those requests
 fail with a clear message rather than running an inappropriate operation.
 Windows/QEMU build placeholders also explicitly fail until implemented.
+
+`./toolkit purge` uses the same saved menuconfig scope as `uninstall` and
+runs `apt-get purge` on matching RustyRig packages, including packages in
+`config-files` state left by an earlier uninstall. APT shows its normal
+dependency/removal confirmation; no automatic `autoremove` is performed.
+This deletes package-managed conffiles but **does not** recursively delete
+per-user settings or databases. On pacman, DNF or Homebrew it currently
+fails without changing anything: their different config-cleanup semantics
+must be implemented with explicit package inventory and scope checks, not
+silently mapped to ordinary removal.
 
 Build helpers live here too:
 
