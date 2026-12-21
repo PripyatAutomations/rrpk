@@ -33,7 +33,10 @@ jobs:
         with:
           persist-credentials: false
       - name: Fetch every current repo exactly once
-        run: ./scripts/update-all.sh --all -j2
+        run: |
+          # Checkout trusts this path in its temporary HOME; this step uses the container's HOME.
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          ./scripts/update-all.sh --all -j2
       - name: Install build dependencies
         run: ./toolkit install-deps --all -j2
       - name: Prepare ephemeral installation
