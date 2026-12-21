@@ -1,6 +1,14 @@
 name: Windows client UCRT64 (experimental)
 on:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      collection:
+        type: string
+        required: false
+      rrpk_commit:
+        type: string
+        required: false
 
 permissions:
   contents: read
