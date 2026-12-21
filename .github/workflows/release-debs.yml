@@ -1,6 +1,18 @@
 name: Coordinated Debian bundles
 on:
+  # Heavy Debian build runs only by deliberate release orchestration or manual dispatch.
+  workflow_call:
+    inputs:
+      collection: {required: true, type: string}
+      release_tag: {required: true, type: string}
+      rrpk_commit: {required: true, type: string}
+      publish_release: {required: false, type: boolean, default: false}
   workflow_dispatch:
+    inputs:
+      collection: {description: 'Pinned collection name', required: false, type: string}
+      release_tag: {description: 'Published release tag', required: false, type: string}
+      rrpk_commit: {description: 'Pinned rrpk commit', required: false, type: string}
+      publish_release: {description: 'Create a new release/tag (Debian-only)', required: false, type: boolean, default: true}
 
 permissions:
   contents: read

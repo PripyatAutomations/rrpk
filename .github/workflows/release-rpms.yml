@@ -1,7 +1,15 @@
 name: Fedora RPM release packages
 on:
+  workflow_call:
+    inputs:
+      collection: {required: true, type: string}
+      release_tag: {required: true, type: string}
+      rrpk_commit: {required: true, type: string}
   workflow_dispatch:
-
+    inputs:
+      collection: {required: true, type: string}
+      release_tag: {required: true, type: string}
+      rrpk_commit: {required: true, type: string}
 permissions:
   contents: read
 jobs:
