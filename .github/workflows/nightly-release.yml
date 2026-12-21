@@ -1,0 +1,78 @@
+name: RustyRig daily release gate (01:00 New York)
+on:
+  schedule:
+    - cron: '0 1 * * *'
+      timezone: America/New_York
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rustyrig-nightly-release
+  cancel-in-progress: false
+
+jobs:
+  debian:
+    name: Build, test, then publish Debian build artifacts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    container: debian:trixie
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      DEB_BUILD_OPTIONS: parallel=2
+      RRPK_SOURCES_UPDATED: '1'
+      WITH_SSTV: 'no'
+    steps:
+      - name: Bootstrap runner
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates bash make coreutils udev
+          printf 'APT::Get::Assume-Yes "true";\n' > /etc/apt/apt.conf.d/99rrpk-ci
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Fetch every current repo exactly once
+        run: ./scripts/update-all.sh --all -j2
+      - name: Install build dependencies
+        run: ./toolkit install-deps --all -j2
+      - name: Prepare ephemeral installation
+        run: RRPK_CI_EPHEMERAL=1 bash scripts/ci-debian-install-env.sh
+      - name: Build Debian packages
+        run: ./packaging/build-debs.sh --all -j2
+      - name: Run entire session's regressions after building
+        run: |
+          export RR_SKIP_GTK_TESTS=1
+          ./toolkit test
+      - name: Verify packages and write source provenance
+        run: |
+          set -euo pipefail
+          mkdir -p deb
+          find deb -maxdepth 1 -name '*.deb' -print -quit | grep -q .
+          for file in deb/*.deb; do dpkg-deb --info "$file" >/dev/null; done
+          (cd deb && sha256sum -- *.deb > SHA256SUMS)
+          {
+            echo "GitHub run: $GITHUB_RUN_ID"
+            echo "Build: nightly, America/New_York 01:00"
+            . .modules
+            for module in $SOURCES; do
+              printf '%s %s\n' "$module" "$(git -C "src/$module" rev-parse HEAD)"
+            done
+          } > deb/SOURCE-REFS
+      - name: Upload Debian packages only after all tests pass
+        uses: actions/upload-artifact@v6
+        with:
+          name: rustyrig-nightly-debian-trixie-amd64
+          path: |
+            deb/*.deb
+            deb/SHA256SUMS
+            deb/SOURCE-REFS
+          if-no-files-found: error
+          retention-days: 7
+
+  win64:
+    name: Build NSIS installer only after Debian gate passes
+    needs: debian
+    uses: ./.github/workflows/windows-client.yml
+    with:
+      rrpk_commit: ${{ github.sha }}
