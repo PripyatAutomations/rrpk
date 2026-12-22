@@ -27,7 +27,7 @@ jobs:
       - name: Bootstrap runner
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends git ca-certificates bash make coreutils udev
+          apt-get install -y --no-install-recommends git ca-certificates bash make coreutils udev xvfb xauth
           printf 'APT::Get::Assume-Yes "true";\n' > /etc/apt/apt.conf.d/99rrpk-ci
       - uses: actions/checkout@v5
         with:
