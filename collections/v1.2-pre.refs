@@ -1,12 +1,12 @@
-# RustyRig v1.2 pre-release development collection.
-# Rolling main branches; includes ongoing v1.2 fixes (not an immutable release snapshot).
-librustyaxe branch main
-librrprotocol branch main
-callsign-lookup branch main
-librustyrig branch main
-rustyrig-rrserver branch main
-rustyrig-client branch main
-rustyrig-rrbridge branch main
-rustyrig-modems branch main
-rustyrig-modems-gpl3 branch main
-rustyrig-testdata branch main
+# RustyRig v1.2 prerelease snapshot: explicit reproducible source commits.
+# Unlike dev, this collection does not follow moving main branches.
+librustyaxe commit 9a4312f18177943d6ecf53f3d9824b24310bdd14
+librrprotocol commit 4dd86970af9f5f39d0a7fef28ea45e24d39369f8
+callsign-lookup commit 1288e1c9fa62e0646977fe207b6eada42a18f236
+librustyrig commit a4bcf5d9c391c1a399ea1f9e13db7369cec293e6
+rustyrig-rrserver commit ea969ed7ac09def5d9785d362075d4f2794e78a0
+rustyrig-client commit 25b8f715c700ca38e612e9040546c54d27083275
+rustyrig-rrbridge commit 955423ee3042373f3fdca6b436b30dbb19204a38
+rustyrig-modems commit 988801be18ffd03d8c86ffb4f5b883b8a5c18aaa
+rustyrig-modems-gpl3 commit e18d42ee189da27eca88fe539adc641cb69dba1b
+rustyrig-testdata commit b6a0944a33cc7ab99491f6adc22ef47589721cdb
