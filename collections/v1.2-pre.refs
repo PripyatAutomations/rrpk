@@ -1,0 +1,12 @@
+# RustyRig v1.2 pre-release development collection.
+# Rolling main branches; includes ongoing v1.2 fixes (not an immutable release snapshot).
+librustyaxe branch main
+librrprotocol branch main
+callsign-lookup branch main
+librustyrig branch main
+rustyrig-rrserver branch main
+rustyrig-client branch main
+rustyrig-rrbridge branch main
+rustyrig-modems branch main
+rustyrig-modems-gpl3 branch main
+rustyrig-testdata branch main
