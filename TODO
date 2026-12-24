@@ -5,8 +5,6 @@
 
 * (tr)usdx & sbitx backends asap
 
-fonts: monaspace/iosevka and Inter
-
 - tone detector with muting & DETECT output pin
   - let it support muting through path audio pins while raising a 10V (boolean true) output on DETECT pin
     - no need to use output audio pin
