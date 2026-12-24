@@ -1,7 +1,11 @@
-fonts: monaspace/iosevka and Inter
+* MIDI interfaces
+  - Control surfaces (knobs, sliders, etc)
+  - General midi for synth blocks (yes...)
+  - Hardware MIDI I/O
 
-*: If someone else sends TX audio into the VFO, we want to hear it.
-  - We don't need to hear our talk-back audio but its not end of world if we do.
+* (tr)usdx & sbitx backends asap
+
+fonts: monaspace/iosevka and Inter
 
 - tone detector with muting & DETECT output pin
   - let it support muting through path audio pins while raising a 10V (boolean true) output on DETECT pin
@@ -10,6 +14,10 @@ fonts: monaspace/iosevka and Inter
 
 rrclient: Simple RustyScript games over HF using modems
   - Checkers, Tic Tac Toe, Chess, Blackjack, Poker, Minesweeper
+
+*: Allow filtering what is shown in the catalog to users and link peers
+  - per destination filtering by category or individual items
+  - maybe a firewall - like language?
 
 ------------
 Future stuff
@@ -21,9 +29,6 @@ rrclient: Is it possible for us to account for bandwidth used by websockets for 
 rrclient: support multiple displays, with different sizes!
 - could we somehow allow running rrclient one two machines, with one driving mouse/keyboard and the desktop somehow shared?
   - there's enough state persistence that this might actually be possible
-
-* can we make something who generates gstreamer pipelines intelligently???!
-
 
 SrvRouting: Cross server connections for 'stuff'
 
