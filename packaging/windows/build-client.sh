@@ -119,14 +119,27 @@ if objdump -p "$worker" | grep -qi 'DLL Name: msys-2.0.dll'; then
 fi
 gtk=src/rustyrig-client/bin/rrclient-gtk.dll
 test -s "$gtk"
-for binary in "$exe" "$gtk"; do
+for binary in "$exe" "$gtk" /ucrt64/bin/librustyrig.dll /ucrt64/bin/libfwdspmgr.dll; do
     imports=$(objdump -p "$binary")
     if grep -Eiq 'DLL Name: libgst[^[:space:]]*\.dll' <<<"$imports"; then
         echo "ERROR: $binary imports GStreamer directly; only fwdsp may host it" >&2
         exit 1
     fi
 done
-echo 'PASS: client and GTK frontend do not directly import GStreamer'
+echo 'PASS: client, GTK and shared manager do not directly import GStreamer'
+timeout 30s "$worker" --catalog-json > logs/windows/fwdsp-catalog.json
+python - <<'PY'
+import json
+with open("logs/windows/fwdsp-catalog.json", encoding="utf-8") as file:
+    catalog = json.load(file)
+assert catalog["schema"] == 1
+factories = {entry["name"]: entry for entry in catalog["factories"]}
+for name in ("appsrc", "appsink", "tee", "opusenc", "opusdec"):
+    assert name in factories, f"Missing fwdsp factory: {name}"
+assert any(p["name"] == "src_%u" and p["presence"] == "request"
+           and p["direction"] == "out" and p["pcm"] for p in factories["tee"]["pads"])
+print("PASS: native Windows fwdsp JSON factory and request-pad inventory")
+PY
 echo "Native UCRT64 client executable verified: $exe"
 echo "Native UCRT64 audio worker verified: $worker"
 # Prove the packaged GStreamer runtime actually registers the elements
