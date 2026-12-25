@@ -128,6 +128,7 @@ for binary in "$exe" "$gtk" /ucrt64/bin/librustyrig.dll /ucrt64/bin/libfwdspmgr.
 done
 echo 'PASS: client, GTK and shared manager do not directly import GStreamer'
 timeout 30s "$worker" --catalog-json > logs/windows/fwdsp-catalog.json
+printf '%s' 'fakesrc name=src ! tee name=t t. ! queue name=q1 ! fakesink name=s1 t. ! queue name=q2 ! fakesink name=s2' | timeout 30s "$worker" --parse-pipeline-json > logs/windows/fwdsp-pipeline.json
 python - <<'PY'
 import json
 with open("logs/windows/fwdsp-catalog.json", encoding="utf-8") as file:
@@ -139,7 +140,18 @@ for name in ("appsrc", "appsink", "tee", "opusenc", "opusdec"):
 assert any(p["name"] == "src_%u" and p["presence"] == "request"
            and p["direction"] == "out" and p["pcm"] for p in factories["tee"]["pads"])
 print("PASS: native Windows fwdsp JSON factory and request-pad inventory")
+with open("logs/windows/fwdsp-pipeline.json", encoding="utf-8") as file:
+    pipeline = json.load(file)
+assert pipeline["schema"] == 1 and pipeline["node_count"] == 6 and pipeline["link_count"] == 5
+tee = next(i for i, node in enumerate(pipeline["nodes"]) if node["factory"] == "tee")
+pads = [link["src_pad"] for link in pipeline["links"] if link["src"] == tee]
+assert len(pads) == 2 and len(set(pads)) == 2 and all("%" not in pad for pad in pads)
+print("PASS: native Windows fwdsp pipeline graph with distinct concrete tee pads")
 PY
+if printf '%s' 'rr-nonexistent-factory ! fakesink' | timeout 30s "$worker" --parse-pipeline-json > /dev/null; then
+    echo "ERROR: fwdsp accepted an invalid pipeline" >&2
+    exit 1
+fi
 echo "Native UCRT64 client executable verified: $exe"
 echo "Native UCRT64 audio worker verified: $worker"
 # Prove the packaged GStreamer runtime actually registers the elements
