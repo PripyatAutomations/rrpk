@@ -30,6 +30,10 @@ for module in librustyaxe rustyrig-fw librrprotocol; do
     if [[ $module != librrprotocol ]]; then
         git -C "$tmp/$module" switch -q -c semantic-actions
         git -C "$tmp/$module" commit -q --allow-empty -m feature
+        if [[ $module == librustyaxe ]]; then
+            git -C "$tmp/$module" switch -q -c v1.2-pre
+            git -C "$tmp/$module" commit -q --allow-empty -m staging
+        fi
         git -C "$tmp/$module" switch -q "$default"
     fi
     git clone -q --depth=1 "file://$tmp/$module" "$tmp/work/src/$module"
@@ -76,6 +80,23 @@ bash scripts/collections.sh show pinned
 bash scripts/collections.sh status
 select_refs --default-refs
 [[ $(branch librustyaxe) == main && $(branch rustyrig-fw) == main ]]
+select_refs -c pinned
+[[ -z $(branch librustyaxe) && $(sha librustyaxe) == "$feature" ]]
+# A stale local pin must not freeze the documented v1.2-pre tester
+# collection. Select its remote staging branch and pick up later commits.
+bash scripts/collections.sh set v1.2-pre librustyaxe commit "$original"
+select_refs -c v1.2-pre
+[[ $(branch librustyaxe) == v1.2-pre ]]
+staging=$(git -C "$tmp/librustyaxe" rev-parse v1.2-pre)
+[[ $(sha librustyaxe) == "$staging" ]]
+rm -f .rrpk-build-state/*.pending
+git -C "$tmp/librustyaxe" switch -q v1.2-pre
+git -C "$tmp/librustyaxe" commit -q --allow-empty -m "new staging changes"
+next_staging=$(git -C "$tmp/librustyaxe" rev-parse HEAD)
+select_refs -c v1.2-pre
+[[ $(sha librustyaxe) == "$next_staging" ]]
+[[ -f .rrpk-build-state/librustyaxe.pending ]]
+# Immutable snapshots must still remain exactly pinned.
 select_refs -c pinned
 [[ -z $(branch librustyaxe) && $(sha librustyaxe) == "$feature" ]]
 select_refs -t v1
