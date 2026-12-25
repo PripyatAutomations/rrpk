@@ -1,1 +1,2 @@
 2026-12-25 preview rebuild: server 1edc940 (Kiwi lifecycle IPC, temporary SDR limit, fail-closed graph fixture); client a1c20c8 (UI sound, GPS and virtual rig fixtures). Existing quarantine retained pending verification.
+2026-12-25: rebuild with fwdsp --catalog-json (librustyrig 6e46c3f), host-side registry isolation, GTK metadata consumers (client 95bbea0), and native Win64 catalog smoke test. Keep existing release quarantine until verified.
