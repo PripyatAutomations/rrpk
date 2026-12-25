@@ -64,6 +64,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
       - name: Verify packages and write source provenance
+        shell: bash
         run: |
           set -euo pipefail
           mkdir -p deb
@@ -73,9 +74,10 @@ jobs:
           {
             echo "GitHub run: $GITHUB_RUN_ID"
             echo "Build: nightly, America/New_York 01:00"
-            . .modules
-            for module in $SOURCES; do
-              printf '%s %s\n' "$module" "$(git -C "src/$module" rev-parse HEAD)"
+            . ./.modules
+            for module in $(rrpk_selected_sources); do
+              revision=$(git -C "src/$module" rev-parse --verify HEAD)
+              printf '%s %s\n' "$module" "$revision"
             done
           } > deb/SOURCE-REFS
           {
