@@ -48,6 +48,27 @@ jobs:
         run: RRPK_CI_EPHEMERAL=1 bash scripts/ci-debian-install-env.sh
       - name: Build Debian packages
         run: ./packaging/build-debs.sh --all -j2
+      - name: Verify GStreamer worker isolation in Debian packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          for pkg in deb/*.deb; do dpkg-deb -x "$pkg" "$work"; done
+          for name in rrclient rrclient-gtk.so rrserver librustyrig.so.1 libfwdspmgr.so.0; do
+            binary=$(find "$work" -type f -name "$name" -print -quit)
+            test -n "$binary" || { echo "Missing packaged $name" >&2; exit 1; }
+            imports=$(readelf -d "$binary")
+            if grep -Eiq 'NEEDED.*\[libgst[^]]*\]' <<<"$imports"; then
+              echo "ERROR: $name directly links GStreamer; only fwdsp may host it" >&2
+              exit 1
+            fi
+          done
+          worker=$(find "$work" -type f -name fwdsp -print -quit)
+          test -n "$worker"
+          imports=$(readelf -d "$worker")
+          grep -Eq 'NEEDED.*libgstreamer-1\.0\.so' <<<"$imports"
+          echo "PASS: Debian client, GTK, server and shared libraries do not link GStreamer; fwdsp does"
       - name: Run required release regressions and advisory quarantine
         run: |
           # Temporary v1.2 preview exception. All other regressions and all
