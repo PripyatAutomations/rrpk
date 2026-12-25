@@ -74,9 +74,10 @@ jobs:
           done
           mapfile -t installers < <(find staging/windows -type f -name rustyrig-client-win64-unsigned.exe)
           [[ ${#installers[@]} == 1 && -s "${installers[0]}" ]]
-          file "${installers[0]}" | grep -Eq 'PE32\+ executable'
+          # NSIS can use a 32-bit bootstrapper for a 64-bit payload.
+          file "${installers[0]}" | grep -Eq 'PE32(\+)? executable'
           cp "${installers[0]}" release/rustyrig-client-win64-unsigned.exe
-          (cd staging/debian && tar -czf "../../release/rustyrig-$tag-trixie-amd64.tar.gz" \
+          (cd staging/debian && tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -czf "../../release/rustyrig-$tag-trixie-amd64.tar.gz" \
             -- *.deb SHA256SUMS SOURCE-REFS RELEASE-TEST-STATUS)
           cp staging/debian/SOURCE-REFS release/DEBIAN-SOURCE-REFS
           cp staging/debian/RELEASE-TEST-STATUS release/RELEASE-TEST-STATUS
@@ -99,8 +100,7 @@ jobs:
             mkdir -p existing
             gh release download "$TAG" --repo "$REPO" --dir existing
             for asset in release/*; do
-              # Tar headers can differ on artifact extraction; compare all
-              # published bytes before accepting any existing release.
+              # Refuse to overwrite anything already publicly distributed.
               if ! cmp -s "$asset" "existing/${asset##*/}"; then
                 echo "Existing preview differs; refusing to overwrite $asset" >&2
                 exit 1
