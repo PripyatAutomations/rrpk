@@ -1,0 +1,126 @@
+name: Publish successful daily builds
+on:
+  workflow_run:
+    workflows: ['RustyRig daily release gate (01:00 New York)']
+    types: [completed]
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Successful daily release gate run ID to publish'
+        required: true
+        type: string
+  push:
+    branches: [master]
+    paths:
+      - '.github/release-kicks/publish-preview-run'
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  publish:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+    concurrency:
+      group: rrpk-preview-publication
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Validate successful trusted build and recover its packages
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT_RUN: ${{ github.event.workflow_run.id || inputs.run_id }}
+        run: |
+          set -euo pipefail
+          run="$EVENT_RUN"
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            run=$(cat .github/release-kicks/publish-preview-run)
+          fi
+          [[ "$run" =~ ^[0-9]+$ ]]
+          gh api "repos/$REPO/actions/runs/$run" > run.json
+          jq -e --arg repo "$REPO" '
+            .repository.full_name == $repo and
+            .head_repository.full_name == $repo and
+            .head_branch == "master" and
+            .path == ".github/workflows/nightly-release.yml" and
+            .status == "completed" and .conclusion == "success" and
+            (.head_sha | test("^[0-9a-f]{40}$"))
+          ' run.json >/dev/null
+          sha=$(jq -r .head_sha run.json)
+          attempt=$(jq -r .run_attempt run.json)
+          tag="preview-$run-$attempt"
+          gh run download "$run" --repo "$REPO" \
+            --name rustyrig-nightly-debian-trixie-amd64 --dir staging/debian
+          gh run download "$run" --repo "$REPO" \
+            --name rustyrig-win64-unsigned --dir staging/windows
+          mkdir -p release
+          (cd staging/debian && sha256sum --strict -c SHA256SUMS)
+          test -s staging/debian/SOURCE-REFS
+          test -s staging/debian/RELEASE-TEST-STATUS
+          shopt -s nullglob
+          debs=(staging/debian/*.deb)
+          (( ${#debs[@]} > 0 ))
+          for pkg in "${debs[@]}"; do
+            dpkg-deb --info "$pkg" >/dev/null
+          done
+          mapfile -t installers < <(find staging/windows -type f -name rustyrig-client-win64-unsigned.exe)
+          [[ ${#installers[@]} == 1 && -s "${installers[0]}" ]]
+          file "${installers[0]}" | grep -Eq 'PE32\+ executable'
+          cp "${installers[0]}" release/rustyrig-client-win64-unsigned.exe
+          (cd staging/debian && tar -czf "../../release/rustyrig-$tag-trixie-amd64.tar.gz" \
+            -- *.deb SHA256SUMS SOURCE-REFS RELEASE-TEST-STATUS)
+          cp staging/debian/SOURCE-REFS release/DEBIAN-SOURCE-REFS
+          cp staging/debian/RELEASE-TEST-STATUS release/RELEASE-TEST-STATUS
+          (cd release && sha256sum -- * > SHA256SUMS)
+          {
+            echo "tag=$tag"
+            echo "sha=$sha"
+            echo "run=$run"
+          } >> "$GITHUB_OUTPUT"
+      - name: Publish unsigned installer and Debian bundle as public prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ steps.build.outputs.tag }}
+          SHA: ${{ steps.build.outputs.sha }}
+          RUN: ${{ steps.build.outputs.run }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            mkdir -p existing
+            gh release download "$TAG" --repo "$REPO" --dir existing
+            for asset in release/*; do
+              # Tar headers can differ on artifact extraction; compare all
+              # published bytes before accepting any existing release.
+              if ! cmp -s "$asset" "existing/${asset##*/}"; then
+                echo "Existing preview differs; refusing to overwrite $asset" >&2
+                exit 1
+              fi
+            done
+            exit 0
+          fi
+          if gh api "repos/$REPO/git/ref/tags/$TAG" >/dev/null 2>&1; then
+            echo "Existing tag without release; refusing to reuse it" >&2
+            exit 1
+          fi
+          {
+            echo "Automated test preview from [successful daily build](https://github.com/$REPO/actions/runs/$RUN)."
+            echo
+            echo "Windows: download the unsigned NSIS EXE directly. Debian 13 (trixie) amd64: extract the package bundle."
+            echo
+            echo "This is a prerelease, not the official versioned release. The daily gate may quarantine tests; see RELEASE-TEST-STATUS."
+            echo "The Debian source revisions are recorded in DEBIAN-SOURCE-REFS. Historical daily builds fetched Windows sources separately."
+            echo "Verify the downloads using SHA256SUMS."
+          } > notes.md
+          gh release create "$TAG" release/* --repo "$REPO" --target "$SHA" \
+            --prerelease --latest=false --title "RustyRig test preview ($RUN)" --notes-file notes.md
+          echo "Preview downloads: https://github.com/$REPO/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
