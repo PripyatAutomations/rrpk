@@ -87,9 +87,21 @@ jobs:
               # requires the entire build job to succeed.
               apt-get -y install xvfb xauth
               make -C src/rustyrig-rrserver test-cw-key
-              # GTK test scripts temporarily disabled; other regression suites still run.
-              RR_SKIP_GTK_TESTS=1 bash toolkit test
+              # v1.2.0 uses the same explicit, per-script quarantine as the
+              # daily preview gate. All other releases run the strict suite.
+              unset RR_SKIP_GTK_TESTS RR_RELEASE_QUARANTINE
+              if [[ "$TAG" == v1.2.0 ]]; then
+                  export RR_RELEASE_QUARANTINE=1
+              fi
+              report="logs/test-all-release-$TAG.log"
+              bash toolkit test "$report"
               verify_sources
+              {
+                  echo "Release: $TAG"
+                  echo "Release test quarantine: ${RR_RELEASE_QUARANTINE:-0}"
+                  echo "GTK regressions enabled; non-quarantined failures block publication."
+                  grep -E "^(QUARANTINE|REQUIRED RELEASE SUITES PASSED|Passed:)" "$report" || true
+              } > ci-snapshot/RELEASE-TEST-STATUS
             '
       - name: Make container outputs readable by artifact uploader
         if: always()
@@ -245,6 +257,11 @@ jobs:
           [[ $(git rev-parse FETCH_HEAD) == "$RRPK_COMMIT" ]]
           git show "$RRPK_COMMIT:collections/$COLLECTION.refs" | cmp - ci-snapshot/SOURCE-REFS
           git push origin "$RRPK_COMMIT:refs/tags/$TAG"
-          gh release create "$TAG" dist/*.tar.gz dist/*.tar.gz.sha256 ci-snapshot/SOURCE-REFS \
+          notes="CI-passed source collection $COLLECTION. Coordinated Debian 13 (trixie) amd64 package bundle. See INSTALL.txt and SOURCE-REFS in the archive."
+          if [[ "$TAG" == v1.2.0 ]]; then
+              notes="$notes Temporary explicit test quarantine enabled for v1.2.0 user testing; this is not a strict-suite pass. See RELEASE-TEST-STATUS."
+          fi
+          test -s ci-snapshot/RELEASE-TEST-STATUS
+          gh release create "$TAG" dist/*.tar.gz dist/*.tar.gz.sha256 ci-snapshot/SOURCE-REFS ci-snapshot/RELEASE-TEST-STATUS \
               --repo "$REPO" --verify-tag --title "RustyRig $TAG" \
-              --notes "CI-passed source collection $COLLECTION. Coordinated Debian 13 (trixie) amd64 package bundle. See INSTALL.txt and SOURCE-REFS in the archive." "${opts[@]}"
+              --notes "$notes" "${opts[@]}"
