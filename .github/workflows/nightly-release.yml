@@ -73,7 +73,6 @@ jobs:
         run: |
           # Temporary v1.2 preview exception. All other regressions and all
           # build/packaging checks remain blocking. Local make test is strict.
-          export RR_SKIP_GTK_TESTS=1
           export RR_RELEASE_QUARANTINE=1
           ./toolkit test logs/release-gate.log
       - name: Upload complete release test log
@@ -103,7 +102,7 @@ jobs:
           } > deb/SOURCE-REFS
           {
             echo "Release validation: preview gate, not a full strict-suite pass."
-            echo "RR_RELEASE_QUARANTINE=1; RR_SKIP_GTK_TESTS=1"
+            echo "RR_RELEASE_QUARANTINE=1; GTK regressions enabled"
             grep -E '^(QUARANTINE|SKIP \(RR_SKIP_GTK_TESTS=1\)|REQUIRED RELEASE SUITES PASSED|Passed:)' logs/release-gate.log || true
           } > deb/RELEASE-TEST-STATUS
       - name: Upload Debian packages only after required tests pass
