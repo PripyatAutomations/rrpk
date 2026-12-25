@@ -1,14 +1,14 @@
 # RustyRig v1.2 rolling stabilization collection for testers.
-# The toolkit checks all sources for a v1.2-pre branch on every selection;
-# staging branches are live, while sources without one retain the pins below.
+# All project source repositories follow the live v1.2-pre branch.
+# External/support sources without staging branches retain explicit pins.
 # Immutable release and daily collections remain separate.
-librustyaxe commit d9349c5468c3303627cf3d3f5a5dc83f6644186a
-librrprotocol commit 39e4e27e3c73d2968106fef244879bf97bfd78b0
+librustyaxe branch v1.2-pre
+librrprotocol branch v1.2-pre
 callsign-lookup commit 1288e1c9fa62e0646977fe207b6eada42a18f236
-librustyrig commit 4c1224f4a379e576fa09c4743d7db0439f4cd851
-rustyrig-rrserver commit 941277a4fe972ebaac1728c941c61c51c0ada495
+librustyrig branch v1.2-pre
+rustyrig-rrserver branch v1.2-pre
 rustyrig-client branch v1.2-pre
-rustyrig-rrbridge commit dbc4dba651d3d067070b8f0d1ed1eea2c11abe1b
-rustyrig-modems commit 988801be18ffd03d8c86ffb4f5b883b8a5c18aaa
-rustyrig-modems-gpl3 commit e18d42ee189da27eca88fe539adc641cb69dba1b
+rustyrig-rrbridge branch v1.2-pre
+rustyrig-modems branch v1.2-pre
+rustyrig-modems-gpl3 branch v1.2-pre
 rustyrig-testdata commit b6a0944a33cc7ab99491f6adc22ef47589721cdb
