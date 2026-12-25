@@ -4,6 +4,11 @@ on:
     - cron: '0 1 * * *'
       timezone: America/New_York
   workflow_dispatch:
+  # Single preview release kick. Ordinary pushes do not run this workflow.
+  push:
+    branches: [master]
+    paths:
+      - '.github/release-kicks/2026-12-25-preview'
 
 permissions:
   contents: read
