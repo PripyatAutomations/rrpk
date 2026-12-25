@@ -1,1 +1,1 @@
-2026-12-25 preview retry: required tests passed 9/9; fix Bash source-provenance step and rebuild artifacts.
+2026-12-25 preview rebuild: server 1edc940 (Kiwi lifecycle IPC, temporary SDR limit, fail-closed graph fixture); client a1c20c8 (UI sound, GPS and virtual rig fixtures). Existing quarantine retained pending verification.
