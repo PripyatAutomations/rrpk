@@ -132,6 +132,78 @@ rrpk_debian_excludes() {
     fi
 }
 
+# Only repair untracked paths. Never stash, delete, or reset source edits.
+# Inspect destination ignore rules in a disposable Git tree.
+rrpk_source_preflight() (
+    local dir=$1 sha=$2 dirty scratch entry path mode description exclude reason destination
+    local -a blocked=()
+    dirty=$(git -C "$dir" status --porcelain --untracked-files=all --ignore-submodules=none) || return
+    [[ -n $dirty ]] || return 0
+    scratch=$(mktemp -d) || return
+    trap 'rm -rf -- "$scratch"' EXIT
+    git init -q --template= "$scratch/ignore" || return
+    git -C "$dir" ls-tree -r -z "$sha" > "$scratch/tree" || return
+    while IFS= read -r -d '' entry; do
+        path=${entry#*$'\t'}
+        mode=${entry%% *}
+        case "$path" in
+            .gitignore|*/.gitignore)
+                [[ $mode == 100644 || $mode == 100755 ]] || continue
+                mkdir -p -- "$scratch/ignore/$(dirname -- "$path")" || return
+                git -C "$dir" show "$sha:$path" > "$scratch/ignore/$path" || return ;;
+        esac
+    done < "$scratch/tree"
+    exclude=$(git -C "$dir" rev-parse --path-format=absolute --git-path info/exclude) || return
+    while IFS= read -r entry; do
+        reason=''
+        path=${entry:3}
+        # Only auto-repair literal paths that cannot become ignore wildcards.
+        if [[ ${entry:0:3} == '?? ' && $path =~ ^[a-zA-Z0-9_./+-]+$ ]]; then
+            destination=$(git -C "$dir" ls-tree "$sha" -- "$path") || return
+            if [[ -z $destination ]]; then
+                if git -C "$scratch/ignore" -c core.excludesFile=/dev/null check-ignore -q -- "$path"; then
+                    reason='already ignored by destination revision'
+                elif [[ -f "$dir/$path" && ! -L "$dir/$path" ]] && command -v file >/dev/null 2>&1; then
+                    description=$(LC_ALL=C file -b -- "$dir/$path") || return
+                    case "$description" in
+                        ELF*executable*|ELF*"shared object"*|ELF*relocatable*|PE32*executable*|Mach-O*executable*|Mach-O*"dynamically linked shared library"*|Mach-O*object*)
+                            reason='recognized compiled binary' ;;
+                        "current ar archive"*)
+                            if [[ $path == *.a ]]; then reason='recognized static library'; fi ;;
+                    esac
+                fi
+            fi
+        fi
+        if [[ -n $reason ]]; then
+            # Exact local exclusion; do not alter tracked .gitignore files.
+            if ! grep -Fxq -- "/$path" "$exclude"; then
+                printf '\n# rrpk: recovered generated or upstream-ignored file\n/%s\n' "$path" >> "$exclude" || return
+            fi
+            if git -C "$dir" check-ignore -q -- "$path" || [[ $reason == 'already ignored by destination revision' ]]; then
+                printf '[UPDATE  ] %s: preserving %s (%s; local exclusion)\n' "$dir" "$path" "$reason"
+                continue
+            fi
+        fi
+        blocked+=("$entry")
+    done <<< "$dirty"
+    if ((${#blocked[@]})); then
+        printf '\n[ERROR   ] Cannot update %s: local changes need review.\n' "$dir" >&2
+        for entry in "${blocked[@]}"; do
+            if [[ ${entry:0:3} == '?? ' ]]; then
+                printf '  Untracked (not recognized as safely ignorable): %s\n' "${entry:3}" >&2
+            else
+                printf '  Tracked/staged change: %s\n' "$entry" >&2
+            fi
+        done
+        printf '  Inspect: git -C %q status --short\n' "$dir" >&2
+        printf '  Keep intentional changes by committing them or using git -C %q stash push -u.\n' "$dir" >&2
+        printf '  If an untracked file is a build artifact, report its path so its ignore rule can be fixed.\n' >&2
+        printf '  No files were deleted or stashed. Resolve the listed changes and retry the original command.\n' >&2
+        return 1
+    fi
+    return 0
+)
+
 # Discover remote HEAD rather than assuming every repository uses main.
 rrpk_default_branch() {
     local result
@@ -160,7 +232,7 @@ rrpk_track_branch() {
 # A missing branch falls back only for the global -b shortcut. Explicit
 # collection entries and tags are strict. Network/auth failures never fall back.
 rrpk_select_refs() {
-    local module dir kind value file rc sha current branch dirty heads changed=0 matched=0
+    local module dir kind value file rc sha current branch heads changed=0 matched=0 blocked=0
     local -a modules=()
     local -A kinds=() values=() target_kind=() target_value=() target_sha=()
     read -r -a modules <<< "$(rrpk_selected_sources)"
@@ -180,12 +252,6 @@ rrpk_select_refs() {
         rrpk_clone_source "$module" || return
         dir="src/$module"
         rrpk_debian_excludes "$dir" || return
-        dirty=$(git -C "$dir" status --porcelain --untracked-files=all --ignore-submodules=none) || return
-        if [[ -n $dirty ]]; then
-            printf '%s\n' "$dirty" >&2
-            rrpk_ref_error "$module has uncommitted changes; commit or stash them before switching"
-            return 1
-        fi
     done
     printf '\nResolving source collection (%s %s):\n' "$RRPK_REF_MODE" "$RRPK_REF_VALUE"
     for module in "${modules[@]}"; do
@@ -268,6 +334,13 @@ rrpk_select_refs() {
         return 1
     fi
 
+    # All dirty-tree checks must pass before switching any existing worktree.
+    for module in "${modules[@]}"; do
+        [[ -v 'target_sha[$module]' ]] || continue
+        rrpk_source_preflight "src/$module" "${target_sha[$module]}" || blocked=1
+    done
+    ((blocked == 0)) || return 1
+
     if ((changed)); then
         # Mark BEFORE switching so a partial switch or failed build cannot
         # reuse objects compiled against a different shared library ABI.
@@ -284,14 +357,14 @@ rrpk_select_refs() {
         value=${target_value[$module]}; sha=${target_sha[$module]}
         if [[ $kind == branch ]]; then
             if git -C "$dir" show-ref --verify --quiet "refs/heads/$value"; then
-                git -C "$dir" switch --no-guess "$value" || return
-                git -C "$dir" merge --ff-only "$sha" || return
+                git -C "$dir" switch --no-overwrite-ignore --no-guess "$value" || return
+                git -C "$dir" merge --no-overwrite-ignore --ff-only "$sha" || return
             else
-                git -C "$dir" switch --no-track -c "$value" "$sha" || return
+                git -C "$dir" switch --no-overwrite-ignore --no-track -c "$value" "$sha" || return
             fi
             rrpk_track_branch "$dir" "$value" || return
         else
-            git -C "$dir" switch --detach "$sha" || return
+            git -C "$dir" switch --no-overwrite-ignore --detach "$sha" || return
         fi
         rrpk_debian_excludes "$dir" || return
         git -C "$dir" submodule update --init --recursive || return

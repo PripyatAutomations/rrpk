@@ -61,8 +61,15 @@ for i in $(rrpk_selected_sources); do
    # has no remote HEAD yet; git pull fails before its first commit.
    if git rev-parse --verify HEAD >/dev/null 2>&1; then
       if git symbolic-ref --quiet HEAD >/dev/null; then
-         git stash || echo "Ok"
-         git pull --ff-only
+         git fetch
+         if ! target=$(git rev-parse --verify '@{upstream}^{commit}'); then
+            echo "Cannot update src/$i: current branch has no upstream; select a source collection or set its tracking branch." >&2
+            exit 1
+         fi
+         cd "$OLD_PWD"
+         rrpk_source_preflight "src/$i" "$target"
+         cd "src/$i"
+         git merge --no-overwrite-ignore --ff-only "$target"
       else
          echo "Pinned detached checkout: $i $(git rev-parse --short HEAD); leaving unchanged"
       fi

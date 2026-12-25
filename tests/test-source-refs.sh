@@ -163,4 +163,33 @@ rrpk_debian_excludes src/rustyrig-client
 [[ -f src/rustyrig-client/packaging/fonts/prepared/font.ttf ]]
 touch src/rustyrig-client/packaging/fonts/source-license.txt
 [[ $(git -C src/rustyrig-client status --porcelain --untracked-files=all) == '?? packaging/fonts/source-license.txt' ]]
+# Recover a missed nested ignore rule from the destination commit.
+git init -q -b main src/preflight
+git -C src/preflight commit -q --allow-empty -m baseline
+old=$(git -C src/preflight rev-parse HEAD)
+mkdir -p src/preflight/tools
+printf '/cache/\n' > src/preflight/tools/.gitignore
+git -C src/preflight add tools/.gitignore
+git -C src/preflight commit -q -m 'ignore generated tools cache'
+target=$(git -C src/preflight rev-parse HEAD)
+git -C src/preflight switch -q --detach "$old"
+mkdir -p src/preflight/tools/cache
+touch src/preflight/tools/cache/download.zip
+rrpk_debian_excludes src/preflight
+rrpk_source_preflight src/preflight "$target"
+[[ -f src/preflight/tools/cache/download.zip ]]
+[[ -z $(git -C src/preflight status --porcelain) ]]
+if command -v file >/dev/null 2>&1; then
+    cp "$BASH" src/preflight/new-tool
+    rrpk_source_preflight src/preflight "$target"
+    [[ -z $(git -C src/preflight status --porcelain) ]]
+    [[ -f src/preflight/new-tool ]]
+fi
+touch src/preflight/real-source.c
+reject rrpk_source_preflight src/preflight "$target"
+[[ -f src/preflight/real-source.c ]]
+rm src/preflight/real-source.c
+git -C src/preflight add -f tools/cache/download.zip
+reject rrpk_source_preflight src/preflight "$target"
+git -C src/preflight reset -q HEAD -- tools/cache/download.zip
 echo "PASS: branch/tag/collection switching, preflight, shallow tracking, and build invalidation"

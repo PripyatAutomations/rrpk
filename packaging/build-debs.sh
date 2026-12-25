@@ -15,7 +15,7 @@ rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$stat
 rrpk_config_require_buildable || exit $?
 # Stop before touching dpkg or build manifests if rrpk upgrades itself.
 if [[ ${RRPK_SOURCES_UPDATED:-0} != 1 ]]; then
-    ./scripts/update-all.sh "$@"
+    ./scripts/update-all.sh "$@" || { status=$?; trap - EXIT; exit "$status"; }
 fi
 rrpk_build_authenticate
 build_started=$SECONDS

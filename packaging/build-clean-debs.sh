@@ -14,7 +14,7 @@ rrpk_config_require_buildable || exit $?
 # A normal clean build archives the current checkouts; explicit selection
 # resolves the requested collection before archiving any source.
 if [[ -n $RRPK_REF_MODE ]]; then
-    bash scripts/fetch-all.sh "$@"
+    bash scripts/fetch-all.sh "$@" || { status=$?; trap - EXIT; exit "$status"; }
 fi
 for command in pbuilder dpkg-buildpackage dpkg-scanpackages lintian git; do
     command -v "$command" >/dev/null || { echo "Missing $command" >&2; exit 1; }
