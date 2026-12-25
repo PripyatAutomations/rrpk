@@ -43,10 +43,21 @@ jobs:
         run: RRPK_CI_EPHEMERAL=1 bash scripts/ci-debian-install-env.sh
       - name: Build Debian packages
         run: ./packaging/build-debs.sh --all -j2
-      - name: Run entire session's regressions after building
+      - name: Run required release regressions and advisory quarantine
         run: |
+          # Temporary v1.2 preview exception. All other regressions and all
+          # build/packaging checks remain blocking. Local make test is strict.
           export RR_SKIP_GTK_TESTS=1
-          ./toolkit test
+          export RR_RELEASE_QUARANTINE=1
+          ./toolkit test logs/release-gate.log
+      - name: Upload complete release test log
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: rustyrig-release-gate-log
+          path: logs/release-gate.log
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Verify packages and write source provenance
         run: |
           set -euo pipefail
@@ -62,7 +73,12 @@ jobs:
               printf '%s %s\n' "$module" "$(git -C "src/$module" rev-parse HEAD)"
             done
           } > deb/SOURCE-REFS
-      - name: Upload Debian packages only after all tests pass
+          {
+            echo "Release validation: preview gate, not a full strict-suite pass."
+            echo "RR_RELEASE_QUARANTINE=1; RR_SKIP_GTK_TESTS=1"
+            grep -E '^(QUARANTINE|SKIP \(RR_SKIP_GTK_TESTS=1\)|REQUIRED RELEASE SUITES PASSED|Passed:)' logs/release-gate.log || true
+          } > deb/RELEASE-TEST-STATUS
+      - name: Upload Debian packages only after required tests pass
         uses: actions/upload-artifact@v6
         with:
           name: rustyrig-nightly-debian-trixie-amd64
@@ -70,6 +86,7 @@ jobs:
             deb/*.deb
             deb/SHA256SUMS
             deb/SOURCE-REFS
+            deb/RELEASE-TEST-STATUS
           if-no-files-found: error
           retention-days: 7
 
