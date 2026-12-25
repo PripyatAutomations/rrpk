@@ -68,7 +68,7 @@ rrpk_clone_source() {
     git clone --depth=1 "https://github.com/PripyatAutomations/$module" "$dir"
 }
 
-# Keep Debian build products out of status even on old branches/tags whose
+# Keep generated build products out of status even on old branches/tags whose
 # tracked .gitignore predates a packaging change. Preserve user exclusions,
 # never hide tracked modifications, and never delete generated files.
 rrpk_debian_excludes() {
@@ -101,7 +101,15 @@ rrpk_debian_excludes() {
     if [[ $(basename -- "$dir") == librustyrig ]]; then
         patterns+=('/fwdsp-worker' '/fwdsp/fwdsp' '/build/'
                   '/libfwdspmgr.so' '/libfwdspmgr.so.*'
-                  '/librustyrig.so' '/librustyrig.so.*')
+                  '/librustyrig.so' '/librustyrig.so.*'
+                  '/midi/rrmidi-monitor' '/midi/rrmidi-monitor.exe'
+                  '/midi/rrmidi-alsa.so' '/midi/rrmidi-winmm.dll'
+                  '/midi/rrmidi-coremidi.dylib')
+    fi
+    # Font fetch/extraction outputs can predate their tracked ignore rules.
+    # Preserve source licenses and scripts under packaging/fonts itself.
+    if [[ $(basename -- "$dir") == rustyrig-client ]]; then
+        patterns+=('/packaging/fonts/cache/' '/packaging/fonts/prepared/')
     fi
     if [[ -f "$dir/debian/control" ]]; then
         while IFS= read -r package; do
@@ -119,7 +127,7 @@ rrpk_debian_excludes() {
         fi
     done
     if ((${#missing[@]})); then
-        printf '\n# rrpk: generated Debian build artifacts\n' >> "$exclude" || return
+        printf '\n# rrpk: generated build artifacts\n' >> "$exclude" || return
         printf '%s\n' "${missing[@]}" >> "$exclude" || return
     fi
 }

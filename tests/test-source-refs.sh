@@ -143,4 +143,24 @@ rrpk_debian_excludes src/librustyrig
 [[ -f src/librustyrig/fwdsp-worker ]]
 touch src/librustyrig/source.c
 [[ $(git -C src/librustyrig status --porcelain) == '?? source.c' ]]
+# Old checkouts must also tolerate generated MIDI and downloaded fonts.
+mkdir -p src/librustyrig/midi
+touch src/librustyrig/midi/rrmidi-monitor src/librustyrig/midi/rrmidi-monitor.exe \
+      src/librustyrig/midi/rrmidi-winmm.dll src/librustyrig/midi/rrmidi-coremidi.dylib \
+      src/librustyrig/midi/rrmidi-alsa.so
+rrpk_debian_excludes src/librustyrig
+[[ $(git -C src/librustyrig status --porcelain --untracked-files=all) == '?? source.c' ]]
+[[ -f src/librustyrig/midi/rrmidi-monitor ]]
+
+git init -q -b main src/rustyrig-client
+git -C src/rustyrig-client commit -q --allow-empty -m baseline
+mkdir -p src/rustyrig-client/packaging/fonts/{cache,prepared}
+touch src/rustyrig-client/packaging/fonts/cache/font.zip \
+      src/rustyrig-client/packaging/fonts/prepared/font.ttf \
+      src/rustyrig-client/packaging/fonts/prepared/font-OFL.txt
+rrpk_debian_excludes src/rustyrig-client
+[[ -z $(git -C src/rustyrig-client status --porcelain --untracked-files=all) ]]
+[[ -f src/rustyrig-client/packaging/fonts/prepared/font.ttf ]]
+touch src/rustyrig-client/packaging/fonts/source-license.txt
+[[ $(git -C src/rustyrig-client status --porcelain --untracked-files=all) == '?? packaging/fonts/source-license.txt' ]]
 echo "PASS: branch/tag/collection switching, preflight, shallow tracking, and build invalidation"
