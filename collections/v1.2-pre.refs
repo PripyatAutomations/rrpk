@@ -1,12 +1,12 @@
-# RustyRig v1.2 prerelease snapshot: explicit reproducible source commits.
-# Unlike dev, this collection does not follow moving main branches.
-librustyaxe commit 9a4312f18177943d6ecf53f3d9824b24310bdd14
-librrprotocol commit 4dd86970af9f5f39d0a7fef28ea45e24d39369f8
+# RustyRig v1.2-pre graph-property work, based on successful Christmas preview run 51805107360.
+# Feature commits are pinned, not tags or moving main refs. This manifest is staging-only.
+librustyaxe commit 969dceae910734bc2980b244f0f082b42d51440d
+librrprotocol commit 39e4e27e3c73d2968106fef244879bf97bfd78b0
 callsign-lookup commit 1288e1c9fa62e0646977fe207b6eada42a18f236
-librustyrig commit a4bcf5d9c391c1a399ea1f9e13db7369cec293e6
-rustyrig-rrserver commit ea969ed7ac09def5d9785d362075d4f2794e78a0
-rustyrig-client commit 25b8f715c700ca38e612e9040546c54d27083275
-rustyrig-rrbridge commit 955423ee3042373f3fdca6b436b30dbb19204a38
+librustyrig commit 2fc851bf410096936ba518be752804aaa43531f0
+rustyrig-rrserver commit 941277a4fe972ebaac1728c941c61c51c0ada495
+rustyrig-client commit 63ea00d6fe123d85a32f1584ab25f814aef13bbb
+rustyrig-rrbridge commit dbc4dba651d3d067070b8f0d1ed1eea2c11abe1b
 rustyrig-modems commit 988801be18ffd03d8c86ffb4f5b883b8a5c18aaa
 rustyrig-modems-gpl3 commit e18d42ee189da27eca88fe539adc641cb69dba1b
 rustyrig-testdata commit b6a0944a33cc7ab99491f6adc22ef47589721cdb
