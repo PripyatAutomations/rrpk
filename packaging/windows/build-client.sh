@@ -47,13 +47,8 @@ for module in librustyaxe librrprotocol librustyrig rustyrig-client; do
     if [[ $module == librustyaxe ]]; then
         args=(WITH_UI=true WITH_CURSES=false WITH_GTK=true WITH_ALSA=false WITH_PULSE=false)
     elif [[ $module == rustyrig-client ]]; then
-        # The Windows GTK client needs local plugin discovery and pipeline editing,
-        # in addition to the separately packaged fwdsp runtime.
-        pkg-config --exists gstreamer-1.0 gstreamer-pbutils-1.0 || {
-            echo "ERROR: native UCRT64 GStreamer development packages are missing" >&2
-            exit 1
-        }
-        args=(USE_GTK=true USE_GSTREAMER=true USE_ASAN=false)
+        # GStreamer runs in the separate fwdsp worker, not the GTK client.
+        args=(USE_GTK=true USE_GSTREAMER=false USE_ASAN=false)
     else
         args=()
     fi
@@ -124,12 +119,14 @@ if objdump -p "$worker" | grep -qi 'DLL Name: msys-2.0.dll'; then
 fi
 gtk=src/rustyrig-client/bin/rrclient-gtk.dll
 test -s "$gtk"
-imports=$(objdump -p "$gtk")
-if ! grep -Eiq 'DLL Name: libgstreamer-1\.0-0\.dll' <<<"$imports"; then
-    echo 'ERROR: GTK client DLL was built without native GStreamer support' >&2
-    exit 1
-fi
-echo 'PASS: GTK frontend directly links native GStreamer'
+for binary in "$exe" "$gtk"; do
+    imports=$(objdump -p "$binary")
+    if grep -Eiq 'DLL Name: libgst[^[:space:]]*\.dll' <<<"$imports"; then
+        echo "ERROR: $binary imports GStreamer directly; only fwdsp may host it" >&2
+        exit 1
+    fi
+done
+echo 'PASS: client and GTK frontend do not directly import GStreamer'
 echo "Native UCRT64 client executable verified: $exe"
 echo "Native UCRT64 audio worker verified: $worker"
 # Prove the packaged GStreamer runtime actually registers the elements
