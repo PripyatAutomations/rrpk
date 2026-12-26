@@ -9,7 +9,27 @@ on:
 permissions:
   contents: read
 jobs:
+  source-preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.rrpk_commit || github.sha }}
+          persist-credentials: false
+      - name: Fetch pinned sources for cheap portability preflight
+        if: inputs.collection != ''
+        env:
+          RRPK_RELEASE_COLLECTION: ${{ inputs.collection }}
+        run: |
+          for module in librustyaxe librrprotocol librustyrig rustyrig-client rustyrig-rrserver; do
+            bash scripts/ci-pin-source.sh "$module"
+          done
+      - name: Reject macOS-incompatible unguarded secure erasure calls
+        if: inputs.collection != ''
+        run: bash scripts/ci-macos-source-guard.sh
   macos-release:
+    needs: source-preflight
     runs-on: macos-15
     timeout-minutes: 120
     steps:
