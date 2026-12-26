@@ -19,14 +19,15 @@ are used; daily selection rolls back to the newest earlier CI-passed package bui
 
     ./toolkit -c daily -j8
     ./toolkit -c release -j8
-    ./toolkit -c release-v1.2.3 -j8
+    ./toolkit -c v1.2.3 -j8
     ./toolkit switch -c daily
     ./toolkit collection show release
 
 Release selection lists rrpk vX.Y.Z tags in version order; interactive users
 choose a release, noninteractive users get the highest version. Explicit
-release-vX.Y.Z and YYYYMMDD.NN-daily names fetch the exact tag's manifest
-when not already locally available. Older uncoordinated tags without a
+vX.Y.Z and YYYYMMDD.NN-daily names fetch the exact tag's manifest
+when not already locally available. Historical release-vX.Y.Z manifests remain
+readable without changing their immutable tags. Older uncoordinated tags without a
 manifest cannot be used as coordinated collections. No fallback to unrelated
 source branches or independently selected component versions. Existing dirty
 source trees are refused by the shared selector. Package builds use current
