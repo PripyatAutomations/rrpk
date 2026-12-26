@@ -20,6 +20,8 @@ GETTING STARTED
   Run ./toolkit menuconfig again to change the selection.
   Run ./toolkit config-show to review the saved configuration.
   Debian/Devuan use DEB, Fedora uses RPM, and macOS uses Homebrew.
+  Debian debug-symbol packages (-dbgsym) are off by default; toggle them
+  under menuconfig's Debian packaging options for GDB troubleshooting.
   Some platform-specific features and packaging remain experimental.
 
 BUILD & INSTALL
