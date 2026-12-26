@@ -42,7 +42,9 @@ fi
 if [[ $tag =~ ^[0-9]{8}\.[0-9]{2}-daily$ ]]; then
     [[ $collection == "$tag" ]] || die "daily tag/collection mismatch"
 else
-    [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && $collection == "release-$tag" ]] || die "release tag/collection mismatch"
+    [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$ &&
+       ( $collection == "$tag" || $collection == "release-$tag" ) ]] ||
+        die "release tag/collection mismatch"
 fi
 declare -A kinds=() values=()
 rrpk_collection_load "collections/$collection.refs"
