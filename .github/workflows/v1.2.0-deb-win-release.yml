@@ -1,0 +1,111 @@
+name: Publish verified v1.2.0 beta (Debian + Win64)
+on:
+  push:
+    paths:
+      - .github/release-kicks/v1.2.0-deb-win-release
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rustyrig-v1.2.0-deb-win-publication
+  cancel-in-progress: false
+jobs:
+  debian:
+    name: Rebuild Debian package set at release pins
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release-debs.yml
+    with:
+      collection: release-v1.2.0
+      release_tag: v1.2.0
+      rrpk_commit: ${{ github.sha }}
+      publish_release: false
+  windows:
+    name: Rebuild Win64 NSIS installer at release pins
+    uses: ./.github/workflows/windows-client.yml
+    with:
+      collection: release-v1.2.0
+      rrpk_commit: ${{ github.sha }}
+  publish:
+    name: Publish verified beta assets
+    needs: [debian, windows]
+    if: ${{ needs.debian.result == 'success' && needs.windows.result == 'success' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: true
+      - uses: actions/download-artifact@v8
+        with:
+          name: rrpk-tested-snapshot
+          path: staging/snapshot
+      - uses: actions/download-artifact@v8
+        with:
+          name: rustyrig-v1.2.0-trixie-amd64.tar.gz
+          path: staging/debian
+      - uses: actions/download-artifact@v8
+        with:
+          name: rustyrig-v1.2.0-trixie-amd64.tar.gz.sha256
+          path: staging/debian
+      - uses: actions/download-artifact@v8
+        with:
+          name: rustyrig-win64-unsigned
+          path: staging/windows
+      - name: Verify exact source pins and both built artifacts
+        run: |
+          set -euo pipefail
+          test -s staging/snapshot/SOURCE-REFS
+          cmp collections/release-v1.2.0.refs staging/snapshot/SOURCE-REFS
+          test -s staging/snapshot/RELEASE-TEST-STATUS
+          grep -Fq 'Regression tests: SKIPPED for v1.2.0 beta' staging/snapshot/RELEASE-TEST-STATUS
+          git bundle verify staging/snapshot/rrpk.bundle
+          git fetch staging/snapshot/rrpk.bundle refs/heads/rrpk-ci-snapshot
+          [[ "$(git rev-parse FETCH_HEAD)" == "${GITHUB_SHA}" ]]
+          (
+            cd staging/debian
+            sha256sum -c rustyrig-v1.2.0-trixie-amd64.tar.gz.sha256
+          )
+          test -s staging/windows/rustyrig-client-win64-unsigned.exe
+          file staging/windows/rustyrig-client-win64-unsigned.exe
+          file staging/windows/rustyrig-client-win64-unsigned.exe | grep -Eq 'PE32\+|MS Windows'
+          mkdir -p release
+          cp staging/debian/rustyrig-v1.2.0-trixie-amd64.tar.gz* release/
+          cp staging/windows/rustyrig-client-win64-unsigned.exe release/
+          cp staging/snapshot/SOURCE-REFS staging/snapshot/RELEASE-TEST-STATUS release/
+          (cd release && sha256sum rustyrig-v1.2.0-trixie-amd64.tar.gz rustyrig-client-win64-unsigned.exe > SHA256SUMS)
+      - name: Create immutable v1.2.0 prerelease with Debian and Win64 only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v1.2.0" >/dev/null 2>&1; then
+            echo 'v1.2.0 tag already exists; refusing to overwrite it.' >&2
+            exit 1
+          fi
+          if gh release view v1.2.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'v1.2.0 release already exists; refusing to overwrite.' >&2
+            exit 1
+          fi
+          git tag v1.2.0 "$GITHUB_SHA"
+          git push origin refs/tags/v1.2.0
+          cat > release-notes.md <<'EOF'
+          **RustyRig v1.2.0 beta** — Debian 13 amd64 and unsigned Win64 NSIS installer.
+
+          Debian build, packaging, source pin verification, and checksums passed.
+          The Debian regression suite was **intentionally skipped** for v1.2.0 beta.
+          Known outstanding tests: test_audio_device_add_menu.sh, test_audio_graph.sh
+          (segmentation fault), and test_gtk_block_placement.sh (timeout).
+          This is **not** a strict regression-suite pass.
+
+          The Win64 installer is **unsigned**. Review the published SOURCE-REFS
+          and RELEASE-TEST-STATUS for build provenance and test limitations.
+          Fedora RPM and macOS packages are not included in this partial beta
+          release; their release-specific verification is separate.
+          EOF
+          gh release create v1.2.0 release/* --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --prerelease --title 'RustyRig v1.2.0 beta' \
+            --notes-file release-notes.md
