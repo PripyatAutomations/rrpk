@@ -41,6 +41,24 @@ rrpk_expected_dbgsym_removal() {
     return 1
 }
 
+# Reuse for cached/deferred package installs: unlike disabled backend modules,
+# those installs can auto-retire ONLY old matching debug symbols.
+rrpk_dbgsym_only_plan() {
+    local simulation=$1 line package
+    local -n result=$2
+    result=()
+    while IFS= read -r line; do
+        [[ $line == 'Remv '* || $line == 'Purg '* ]] || continue
+        package=${line#* }
+        package=${package%% *}
+        if ! rrpk_expected_dbgsym_removal "$package"; then
+            echo "Refusing unexpected removal: $package" >&2
+            return 1
+        fi
+        result+=("$package")
+    done <<< "$simulation"
+}
+
 rrpk_optional_removal_plan() {
     local source=$1 simulation=$2 line package
     local -n result=$3
