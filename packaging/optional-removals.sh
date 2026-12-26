@@ -26,6 +26,21 @@ rrpk_optional_removal_allowed() {
     esac
 }
 
+# Old auto-generated debug symbols depend on an exact version of their base
+# binary. When menuconfig disables them, upgrading that binary makes APT
+# remove the old -dbgsym. Allow ONLY a debug package whose corresponding
+# base binary is actually part of this same local installation transaction.
+# Callers provide RRPK_INSTALL_BASE_PACKAGES from the verified .deb set.
+rrpk_expected_dbgsym_removal() {
+    local package=$1 base item
+    [[ ${RRPK_CFG_DEBUG_SYMBOLS:-0} == 0 && $package == *-dbgsym ]] || return 1
+    base=${package%-dbgsym}
+    for item in "${RRPK_INSTALL_BASE_PACKAGES[@]:-}"; do
+        [[ $item == "$base" ]] && return 0
+    done
+    return 1
+}
+
 rrpk_optional_removal_plan() {
     local source=$1 simulation=$2 line package
     local -n result=$3
@@ -34,7 +49,8 @@ rrpk_optional_removal_plan() {
         [[ $line == 'Remv '* || $line == 'Purg '* ]] || continue
         package=${line#* }
         package=${package%% *}
-        if ! rrpk_optional_removal_allowed "$source" "$package"; then
+        if ! rrpk_expected_dbgsym_removal "$package" &&
+           ! rrpk_optional_removal_allowed "$source" "$package"; then
             echo "Refusing unexpected removal: $package" >&2
             return 1
         fi
