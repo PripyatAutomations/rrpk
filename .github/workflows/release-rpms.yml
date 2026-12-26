@@ -23,7 +23,7 @@ jobs:
         run: |
           dnf install -y --setopt=install_weak_deps=False \
             git ca-certificates gcc gcc-c++ make bash coreutils findutils tar gzip \
-            rpm-build rpmdevtools rpm-libs pkgconf-pkg-config \
+            rpm-build rpmdevtools rpm-libs pkgconf-pkg-config jq \
             glib2-devel openssl-devel wslay-devel libargon2-devel \
             sqlite-devel gtk3-devel alsa-lib-devel pulseaudio-libs-devel \
             python3 perl libuuid-devel gstreamer1-devel \
