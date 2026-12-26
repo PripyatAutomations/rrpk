@@ -219,6 +219,15 @@ fi
 
 
 
+# One full inventory/approval before any SDK/app package upgrades.
+# APT simulation must match the exact expected optional removal set.
+RRPK_REPORT_STAGE="up-front optional package cleanup"
+rrpk_optional_removal_preflight || {
+    echo "Optional package cleanup not approved or unsafe; no build started." >&2
+    exit 1
+}
+RRPK_REPORT_STAGE="building source packages"
+
 # Build only the explicitly selected source repositories and their SDK
 # prerequisites. A client-only build must not compile the server, modem
 # workers, or SDR bridges unless enabled in rrpk menuconfig.
