@@ -1,5 +1,5 @@
 Name:           rustyrig-common
-Version:        %{?rr_version}%{!?rr_version:1.1.0}
+Version:        %{?rr_version}%{!?rr_version:1.2.0}
 Release:        %{?rr_release}%{!?rr_release:1}%{?dist}
 Summary:        RustyRig remote radio runtime and client/server
 License:        GPL-2.0-only
