@@ -1,0 +1,30 @@
+name: RustyRig v1.2.0 Debian and macOS repair check
+
+on:
+  push:
+    paths:
+      - .github/release-kicks/v1.2.0-deb-macos
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rustyrig-v1.2.0-deb-macos-repair
+  cancel-in-progress: false
+
+jobs:
+  debian:
+    uses: ./.github/workflows/release-debs.yml
+    with:
+      collection: release-v1.2.0
+      release_tag: v1.2.0
+      rrpk_commit: ${{ github.sha }}
+      publish_release: false
+
+  macos:
+    uses: ./.github/workflows/macos-release.yml
+    with:
+      collection: release-v1.2.0
+      release_tag: v1.2.0
+      rrpk_commit: ${{ github.sha }}
