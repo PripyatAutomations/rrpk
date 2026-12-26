@@ -139,7 +139,8 @@ Daily publishes clean current source commits under a date/sequence
 branch and writes a shipped collection with exact commit IDs. Release
 requires clean source checkouts whose commits include remote main;
 it fast-forwards main, runs the existing version bump and source
-release workflow, and saves release-vX.Y.Z with the exact new commits.
+release workflow, and saves vX.Y.Z with the exact new commits. Historical
+release-vX.Y.Z source snapshots remain readable.
 Commit work separately before publishing. Resolve divergence locally;
 no automatic conflict resolution or overwrites of existing daily refs.
 Use --minor or --major as appropriate. Both publishing commands default
