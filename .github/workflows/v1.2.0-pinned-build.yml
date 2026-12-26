@@ -6,8 +6,10 @@ on:
       - .github/release-kicks/v1.2.0-build
   workflow_dispatch:
 
+# The Debian reusable workflow contains a gated publisher job that declares
+# contents: write even when publish_release=false. The caller must grant it.
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: rustyrig-v1.2.0-pinned-build
