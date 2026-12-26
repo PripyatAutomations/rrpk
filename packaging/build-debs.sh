@@ -79,13 +79,20 @@ if [[ ! "$jobs" =~ ^[1-9][0-9]*$ ]]; then
     echo "Invalid build parallelism: $jobs (expected positive integer)" >&2
     exit 1
 fi
-# Disable automatic debug-symbol packages in normal installs and rebuilds.
-# This is supported by debhelper; stripping of regular binaries remains active.
-case " ${DEB_BUILD_OPTIONS:-} " in
-    *" noautodbgsym "*) ;;
-    *) export DEB_BUILD_OPTIONS="${DEB_BUILD_OPTIONS:+$DEB_BUILD_OPTIONS }noautodbgsym" ;;
-esac
-rrpk_note step CONFIG "Automatic debug-symbol packages: disabled"
+# Explicit menuconfig opt-in for automatic Debian debug-symbol packages.
+# Disabling dbgsym does not disable ordinary binary stripping.
+if ((RRPK_CFG_DEBUG_SYMBOLS)); then
+    DEB_BUILD_OPTIONS=$(sed -E 's/(^|[[:space:]])noautodbgsym([[:space:]]|$)/ /g' \
+        <<< " ${DEB_BUILD_OPTIONS:-} " | xargs)
+    export DEB_BUILD_OPTIONS
+    rrpk_note step CONFIG "Automatic debug-symbol packages: enabled"
+else
+    case " ${DEB_BUILD_OPTIONS:-} " in
+        *" noautodbgsym "*) ;;
+        *) export DEB_BUILD_OPTIONS="${DEB_BUILD_OPTIONS:+$DEB_BUILD_OPTIONS }noautodbgsym" ;;
+    esac
+    rrpk_note step CONFIG "Automatic debug-symbol packages: disabled"
+fi
 rrpk_apply_load_limit
 rrpk_note step CONFIG "Make load limit: ${RRPK_BUILD_LOAD:-inherited/default}"
 rrpk_note step CONFIG "Debian build parallelism: -j$jobs (DEB_BUILD_OPTIONS=$DEB_BUILD_OPTIONS)"
@@ -293,6 +300,10 @@ rrpk_cache_reuse() {
             installed=$(dpkg-query -W -f='${Status} ${Version}' rustyrig-fwdsp 2>/dev/null || true)
             [[ $installed == "install ok installed $version" ]] || return 1
         fi
+        if [[ $name == *-dbgsym ]] && ((!RRPK_CFG_DEBUG_SYMBOLS)); then
+            reused+=("$file")
+            continue
+        fi
         if rrpk_audio_package_selected "$name"; then
             query=$name
             [[ $arch == all ]] || query="$name:$arch"
@@ -474,7 +485,7 @@ rrpk_install_module() {
         new_count=$((new_count + 1))
         # Any older package that still emits -dbgsym stays in deb/ as an artifact,
         # but must never join the default APT transaction.
-        if [[ $package_name == *-dbgsym ]]; then
+        if [[ $package_name == *-dbgsym ]] && ((!RRPK_CFG_DEBUG_SYMBOLS)); then
             rrpk_note step SKIP "Not installing optional debug symbols: $package_name"
             continue
         fi
