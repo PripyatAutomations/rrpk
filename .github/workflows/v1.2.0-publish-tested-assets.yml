@@ -68,9 +68,13 @@ jobs:
           (cd release && sha256sum rustyrig-v1.2.0-trixie-amd64.tar.gz rustyrig-client-win64-unsigned.exe > SHA256SUMS)
       - name: Create official v1.2.0 GitHub Release
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.RUSTYRIG_RELEASE_TOKEN }}
         run: |
           set -euo pipefail
+          if [[ -z "${GH_TOKEN:-}" ]]; then
+            echo 'Missing Actions secret RUSTYRIG_RELEASE_TOKEN. Provide a GitHub token with Contents: write (and Workflows permissions for tagging this source commit).' >&2
+            exit 1
+          fi
           tag=v1.2.0
           if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
             echo 'Official tag already exists; refusing overwrite.' >&2
