@@ -65,9 +65,10 @@ make -C src/rustyrig-rrserver -j"$jobs" world \
 make -C src/rustyrig-rrserver install-bin install-modules install-tools install-sql \
   "${common[@]}" INCLUDEDIR="$stage/usr/include" \
   WITH_HAMLIB=no USE_GPSD=false USE_GPIO=false USE_RTLSDR=false
-make -C src/rustyrig-client -j"$jobs" world PREFIX=/usr LIBDIR="$libdir" USE_RTLSDR=false
+make -C src/rustyrig-client -j"$jobs" world PREFIX=/usr LIBDIR="$libdir" \
+  INCLUDEDIR="$stage/usr/include" USE_RTLSDR=false
 make -C src/rustyrig-client install-bin install-modules install-assets install-sql \
-  "${common[@]}" USE_RTLSDR=false
+  "${common[@]}" INCLUDEDIR="$stage/usr/include" USE_RTLSDR=false
 # The client source install target includes Debian-only polkit assets and
 # mutable configs. Keep RPM buildroot strictly to owned runtime paths.
 rm -rf "$stage/etc" "$stage/usr/share/polkit-1"
