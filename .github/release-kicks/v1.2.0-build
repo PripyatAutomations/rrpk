@@ -8,3 +8,5 @@ Retry 1: corrected reusable workflow permissions.
 Retry 2: removed obsolete --all flags from Debian packaging workflow.
 
 Retry 3: include jq in Fedora RPM CI dependencies.
+
+Candidate 2: release manifest now pins macOS IPC portability fixes.
