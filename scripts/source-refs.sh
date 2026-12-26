@@ -31,8 +31,11 @@ rrpk_collection_file() {
         daily|release)
             selected=$(bash scripts/select-published.sh "$selected") || return ;;
         *)
+            # Version-only collection names are canonical; old release-v*
+            # manifests remain readable as historical snapshots.
             if [[ ! -f ".rrpk-collections/$selected.refs" && ! -f "collections/$selected.refs" ]] &&
-               [[ $selected =~ ^[0-9]{8}\.[0-9]{2}-daily$ || $selected =~ ^release-v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+               [[ $selected =~ ^[0-9]{8}\\.[0-9]{2}-daily$ ||
+                  $selected =~ ^(release-)?v[0-9]+\\.[0-9]+\\.[0-9]+(-rc[0-9]+)?$ ]]; then
                 selected=$(bash scripts/select-published.sh "$selected") || return
             fi ;;
     esac
@@ -271,28 +274,8 @@ rrpk_select_refs() {
             collection) kind=${kinds[$module]:-default}; value=${values[$module]:--} ;;
             default) kind=default; value=- ;;
         esac
-        # v1.2-pre is a moving tester/stabilization collection, not an
-        # immutable release snapshot. Prefer the current staging branch for
-        # every source that publishes one, even when a shipped or local
-        # collection file still pins an older commit. This ensures that the
-        # documented '-c v1.2-pre' command never silently skips new work.
-        # Reproducible daily/release collections retain their exact pins.
-        if [[ $RRPK_REF_MODE == collection && $RRPK_REF_VALUE == v1.2-pre ]]; then
-            if rrpk_remote_branch_exists "$dir" v1.2-pre; then
-                if [[ $kind != branch || $value != v1.2-pre ]]; then
-                    printf '[PIN CHECK] %-24s %s %s -> live v1.2-pre branch\n' \
-                        "$module" "$kind" "$value"
-                fi
-                kind=branch; value=v1.2-pre
-            else
-                rc=$?
-                [[ $rc == 2 ]] || { rrpk_ref_error "Unable to check staging branch for $module"; return 1; }
-                if [[ $kind == commit ]]; then
-                    printf '[PIN CHECK] %-24s no v1.2-pre branch; keeping explicit commit %.12s\n' \
-                        "$module" "$value"
-                fi
-            fi
-        fi
+        # Honor collection declarations: dev tracks moving upstream defaults;
+        # release/prerelease collections pin immutable source commits.
         if [[ $kind == default ]]; then
             value=$(rrpk_default_branch "$dir") || return
             if [[ -z $value ]]; then
