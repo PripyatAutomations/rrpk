@@ -6,6 +6,10 @@ on:
         description: 'Existing immutable rrpk release tag (vX.Y.Z or YYYYMMDD.NN-daily)'
         required: true
         type: string
+      reuse_published_debian:
+        description: 'Verify the already published Debian bundle instead of rebuilding'
+        type: boolean
+        default: false
   release:
     types: [published]
 permissions:
@@ -52,26 +56,38 @@ jobs:
           echo "rrpk_commit=$sha" >> "$GITHUB_OUTPUT"
           echo "Pinned release $TAG to rrpk $sha, collection $collection"
 
-  # The Debian-first publication flow already built and attached its bundle.
-  # Do not build that same bundle again on the 'release published' event.
+  # Reuse the Debian-first publication when invoked by an external release
+  # event or by a deliberate manual follow-on (GITHUB_TOKEN suppresses release events).
   debian-published:
-    if: github.event_name == 'release'
+    if: github.event_name == 'release' || inputs.reuse_published_debian
     needs: pinned-sources
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.pinned-sources.outputs.rrpk_commit }}
+          persist-credentials: false
       - name: Verify already published immutable Debian package assets
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.pinned-sources.outputs.release_tag }}
           REPO: ${{ github.repository }}
+          COLLECTION: ${{ needs.pinned-sources.outputs.collection }}
         run: |
           set -euo pipefail
-          assets=$(gh release view "$TAG" --repo "$REPO" --json assets --jq '.assets[].name')
-          grep -Fxq "rustyrig-$TAG-trixie-amd64.tar.gz" <<<"$assets"
-          grep -Fxq "rustyrig-$TAG-trixie-amd64.tar.gz.sha256" <<<"$assets"
+          bundle="rustyrig-$TAG-trixie-amd64.tar.gz"
+          mkdir -p checked-debian
+          gh release download "$TAG" --repo "$REPO" --dir checked-debian \
+            --pattern "$bundle" --pattern "$bundle.sha256" --pattern SOURCE-REFS
+          cmp "collections/$COLLECTION.refs" checked-debian/SOURCE-REFS
+          # Check the checksum for this specific bundle, not another filename.
+          read -r sum name extra < "checked-debian/$bundle.sha256"
+          [[ "$sum" =~ ^[a-f0-9]{64}$ && "$name" == "$bundle" && -z "$extra" ]]
+          (cd checked-debian && printf '%s  %s\n' "$sum" "$bundle" | sha256sum -c -)
+          echo "Verified published Debian bundle and source collection $COLLECTION"
 
   debian:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && !inputs.reuse_published_debian
     needs: pinned-sources
     permissions:
       contents: write
@@ -162,12 +178,12 @@ jobs:
         with:
           name: rustyrig-macos-homebrew-unsigned
           path: staging/macos
-      - if: github.event_name == 'workflow_dispatch'
+      - if: needs.debian.result == 'success'
         uses: actions/download-artifact@v8
         with:
           name: rustyrig-${{ needs.pinned-sources.outputs.release_tag }}-trixie-amd64.tar.gz
           path: staging/debian
-      - if: github.event_name == 'workflow_dispatch'
+      - if: needs.debian.result == 'success'
         uses: actions/download-artifact@v8
         with:
           name: rustyrig-${{ needs.pinned-sources.outputs.release_tag }}-trixie-amd64.tar.gz.sha256

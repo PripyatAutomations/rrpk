@@ -181,6 +181,7 @@ case "$action" in
       esac ;;
    release-all)
       echo "Run the 'Release all platforms' GitHub Actions workflow with an existing pinned release tag."
+      echo "If Debian was already published, select reuse_published_debian to verify it without rebuilding."
       echo "https://github.com/PripyatAutomations/rrpk/actions/workflows/release-all-platforms.yml" ;;
    build)
       family=$(rrpk_package_family)

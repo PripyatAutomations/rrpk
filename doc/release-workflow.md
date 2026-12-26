@@ -59,6 +59,22 @@ gh workflow run release-debs.yml --repo PripyatAutomations/rrpk --ref master \
 Existing release tags/assets are not overwritten. Build failures can be
 retried from the same pinned collection before a release exists.
 
+The Debian publisher uses GitHub's workflow token, so its release event
+does not automatically start a second workflow. To finish an official
+release after the Debian bundle has been published, deliberately dispatch
+the all-platform workflow against the same existing immutable tag:
+
+```sh
+gh workflow run release-all-platforms.yml --repo PripyatAutomations/rrpk --ref master \
+  -f release_tag=vX.Y.Z -f reuse_published_debian=true
+```
+
+This verifies the published Debian checksum and exact SOURCE-REFS against
+the tagged collection, skips a second Debian build, and builds RPM,
+Win64 and macOS. All required jobs must pass before their assets are
+attached. Leave the option false only when a Debian build is also needed.
+This is a deliberate release action, not an additional nightly trigger.
+
 For local archives, `./toolkit bundle my-build` checks the complete
 successful build marker under deb/ and creates dist/rustyrig-*.tar.gz
 plus its checksum. It never archives arbitrary stale .debs. The CI bundle
