@@ -1,1 +1,3 @@
 Check v1.2.0 pinned Debian deferred-package finalization and macOS URI sockets, independently from the current Windows and Fedora jobs.
+
+Retry: use Homebrew sqlite/libarchive on macOS; GTK3 MDI deprecation fix on Debian.
