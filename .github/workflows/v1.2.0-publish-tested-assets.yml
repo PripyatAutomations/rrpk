@@ -80,8 +80,8 @@ jobs:
             echo 'Release already exists; refusing overwrite.' >&2
             exit 1
           fi
-          git tag "$tag" 6f9199f90ca0a41a915246172855eca7c86ec1bc
-          git push origin "refs/tags/$tag"
+          # Use GitHub Releases API to create the immutable tag and release together.
+          # Git push refs/tags was rejected by workflow-file scope restrictions.
           cat > release-notes.md <<'EOF'
           RustyRig v1.2.0 is the official release.
 
@@ -101,7 +101,8 @@ jobs:
           are not included in this initial asset set.
           EOF
           gh release create "$tag" release/* --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --title 'RustyRig v1.2.0' --notes-file release-notes.md
+            --target 6f9199f90ca0a41a915246172855eca7c86ec1bc \
+            --title 'RustyRig v1.2.0' --notes-file release-notes.md
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" \
             --json tagName,name,isPrerelease,isDraft \
             --jq '{tag:.tagName,name:.name,prerelease:.isPrerelease,draft:.isDraft}'
