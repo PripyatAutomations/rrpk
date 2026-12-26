@@ -1,3 +1,8 @@
+# rrpk builds the split sources before rpmbuild, then packages staged binaries.
+# No source tree is compiled inside rpmbuild, so an auto-generated
+# debugsource package would have an empty file list and fail the build.
+%global _debugsource_packages 0
+
 Name:           rustyrig-common
 Version:        %{?rr_version}%{!?rr_version:1.2.0}
 Release:        %{?rr_release}%{!?rr_release:1}%{?dist}
