@@ -41,6 +41,10 @@ done
 # Build against the staged headers and libraries, with no host installation.
 export PKG_CONFIG_PATH="$stage$libdir/pkgconfig:/usr/lib64/pkgconfig:/usr/share/pkgconfig"
 export CPPFLAGS="-I$stage/usr/include ${CPPFLAGS:-}"
+# Some split-source Makefiles compile with CFLAGS but omit CPPFLAGS,
+# including rrserver's RustyScript runtime link probe. Make the staged
+# headers visible to both paths rather than accidentally using host SDKs.
+export CFLAGS="-I$stage/usr/include ${CFLAGS:-}"
 export LDFLAGS="-L$stage$libdir -Wl,-rpath-link,$stage$libdir ${LDFLAGS:-}"
 export LD_LIBRARY_PATH="$stage$libdir:${LD_LIBRARY_PATH:-}"
 common=(PREFIX=/usr LIBDIR="$libdir" INCLUDEDIR=/usr/include DESTDIR="$stage")
