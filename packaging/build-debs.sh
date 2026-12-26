@@ -79,6 +79,13 @@ if [[ ! "$jobs" =~ ^[1-9][0-9]*$ ]]; then
     echo "Invalid build parallelism: $jobs (expected positive integer)" >&2
     exit 1
 fi
+# Disable automatic debug-symbol packages in normal installs and rebuilds.
+# This is supported by debhelper; stripping of regular binaries remains active.
+case " ${DEB_BUILD_OPTIONS:-} " in
+    *" noautodbgsym "*) ;;
+    *) export DEB_BUILD_OPTIONS="${DEB_BUILD_OPTIONS:+$DEB_BUILD_OPTIONS }noautodbgsym" ;;
+esac
+rrpk_note step CONFIG "Automatic debug-symbol packages: disabled"
 rrpk_apply_load_limit
 rrpk_note step CONFIG "Make load limit: ${RRPK_BUILD_LOAD:-inherited/default}"
 rrpk_note step CONFIG "Debian build parallelism: -j$jobs (DEB_BUILD_OPTIONS=$DEB_BUILD_OPTIONS)"
@@ -465,7 +472,13 @@ rrpk_install_module() {
         mv -f -- "src/$deb" "deb/$deb"
         current_build_debs+=("$deb")
         new_count=$((new_count + 1))
-        if [[ $package_name == rustyrig-fwdsp || $package_name == rustyrig-fwdsp-dbgsym ]]; then
+        # Any older package that still emits -dbgsym stays in deb/ as an artifact,
+        # but must never join the default APT transaction.
+        if [[ $package_name == *-dbgsym ]]; then
+            rrpk_note step SKIP "Not installing optional debug symbols: $package_name"
+            continue
+        fi
+        if [[ $package_name == rustyrig-fwdsp ]]; then
             if ((hold_fwdsp)); then
                 rrpk_note warn HOLD "Keeping installed FWDSP for legacy server; not installing $package_name"
                 continue
