@@ -2,3 +2,5 @@ RustyRig v1.2.0 immutable release candidate build
 Collection: collections/release-v1.2.0.refs
 Platforms: Debian 13 amd64, Fedora RPM, Win64, macOS
 Do not advance the source collection; CI consumes exact SHAs.
+
+Retry 1: corrected reusable workflow permissions.
