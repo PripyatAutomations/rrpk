@@ -1,11 +1,12 @@
-# Rolling development (main).
-librustyaxe branch main
-librrprotocol branch main
-callsign-lookup branch main
-librustyrig branch main
-rustyrig-rrserver branch main
-rustyrig-client branch main
-rustyrig-rrbridge branch main
-rustyrig-modems branch main
-rustyrig-modems-gpl3 branch main
-rustyrig-testdata branch main
+# Rolling development: each source follows its remote default branch.
+# Unlike versioned releases this collection is intentionally not pinned.
+librustyaxe default -
+librrprotocol default -
+callsign-lookup default -
+librustyrig default -
+rustyrig-rrserver default -
+rustyrig-client default -
+rustyrig-rrbridge default -
+rustyrig-modems default -
+rustyrig-modems-gpl3 default -
+rustyrig-testdata default -
