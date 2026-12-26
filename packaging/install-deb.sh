@@ -90,7 +90,10 @@ if [[ -e deb/.rrpk-deferred-install ]]; then
                 [[ $name =~ ^[A-Za-z0-9][A-Za-z0-9.+_~:%-]*\.deb$ && -f deb/$name ]] || {
                     echo "Invalid or missing deferred package: $name" >&2; exit 1;
                 }
-                packages+=("./deb/$name")
+                # Historical deferred manifests can list optional dbgsym DEBs.
+                # Keep their checksums/provenance, but never install by default.
+                [[ $(dpkg-deb -f "deb/$name" Package) == *-dbgsym ]] ||
+                    packages+=("./deb/$name")
                 ;;
             artifact=*)
                 name=${line#artifact=}
@@ -203,8 +206,14 @@ if [[ -z $RRPK_REF_MODE ]] && fresh_debs; then
         ''|y|Y|yes|YES)
             packages=()
             for f in "${RRPK_GOOD_FILES[@]}"; do
+                # Old cached bundles may include exact-version debug packages.
+                [[ $(dpkg-deb -f "deb/$f" Package) == *-dbgsym ]] && continue
                 packages+=("./deb/$f")
             done
+            (("${#packages[@]}")) || {
+                echo "No installable non-dbgsym packages in verified cache." >&2
+                exit 1
+            }
             if ((EUID == 0)); then
                 apt=(apt-get)
             else
