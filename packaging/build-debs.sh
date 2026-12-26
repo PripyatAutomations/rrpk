@@ -579,7 +579,6 @@ rrpk_install_module() {
     # Only installed debug-symbol packages paired with binaries from this
     # exact verified local .deb transaction can be removed automatically.
     local -a RRPK_INSTALL_BASE_PACKAGES=() optional_removals=() apt_remove_args=()
-    local -a manual_removals=()
     local deb_item
     for deb_item in "${packages[@]}"; do
         RRPK_INSTALL_BASE_PACKAGES+=("$(dpkg-deb -f "$deb_item" Package)")
@@ -594,15 +593,7 @@ rrpk_install_module() {
             echo "No packages were removed. Review the list above." >&2
             exit 1
         fi
-        for name in "${optional_removals[@]}"; do
-            if rrpk_expected_dbgsym_removal "$name"; then
-                echo "Retiring obsolete optional debug-symbol package: $name"
-            else
-                manual_removals+=("$name")
-            fi
-        done
-        if (("${#manual_removals[@]}")) &&
-           ! rrpk_optional_removal_confirm "$source" "${manual_removals[@]}"; then
+        if ! rrpk_optional_removal_confirm "$source" "${optional_removals[@]}"; then
             echo "Optional-package removal declined. No packages removed." >&2
             exit 1
         fi
