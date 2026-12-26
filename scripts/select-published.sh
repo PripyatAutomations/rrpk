@@ -6,14 +6,14 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 . scripts/source-refs.sh
 remote=https://github.com/PripyatAutomations/rrpk.git
 requested=${1:-}
-[[ $# == 1 ]] || { echo "Usage: select-published.sh daily|release|YYYYMMDD.NN-daily|release-vX.Y.Z" >&2; exit 2; }
+[[ $# == 1 ]] || { echo "Usage: select-published.sh daily|release|YYYYMMDD.NN-daily|vX.Y.Z" >&2; exit 2; }
 declare -A tags=() passed=() tag_refs=()
 case "$requested" in
     daily) pattern='refs/tags/*-daily' ;;
     release) pattern='refs/tags/v*' ;;
     *) if [[ $requested =~ ^[0-9]{8}\.[0-9]{2}-daily$ ]]; then
            pattern="refs/tags/$requested"
-       elif [[ $requested =~ ^release-v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+       elif [[ $requested =~ ^(release-)?v[0-9]+\\.[0-9]+\\.[0-9]+(-rc[0-9]+)?$ ]]; then
            pattern="refs/tags/${requested#release-}"
        else
            echo "Invalid published collection: $requested" >&2
@@ -33,7 +33,7 @@ while read -r sha ref extra; do
         tags[$daytag]=$sha
         passed[$daytag]=1
         tag_refs[$daytag]=$tag
-    elif [[ $tag =~ ^[0-9]{8}\.[0-9]{2}-daily$ || $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    elif [[ $tag =~ ^[0-9]{8}\.[0-9]{2}-daily$ || $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$ ]]; then
         if [[ -z ${passed[$tag]:-} ]]; then
             tags[$tag]=$sha
             tag_refs[$tag]=$tag
@@ -97,7 +97,6 @@ if [[ $requested == release && -t 0 ]]; then
     [[ -n ${chosen:-} ]] || exit 1
 fi
 name=$tag
-[[ $tag != v* ]] || name=release-$tag
 echo "Selecting package-tested collection $name (ref: ${tag_refs[$tag]:-$tag})" >&2
 git fetch --no-tags "$remote" "refs/tags/${tag_refs[$tag]:-$tag}" >&2
 expected=$(git rev-parse --verify "${tags[$tag]}^{commit}")
@@ -106,10 +105,17 @@ actual=$(git rev-parse --verify 'FETCH_HEAD^{commit}')
 mkdir -p .rrpk-collections
 tmp=$(mktemp .rrpk-collections/.published.XXXXXXXX)
 trap 'rm -f -- "$tmp"' EXIT
-git show "$actual:collections/$name.refs" > "$tmp" || {
-    echo "Tag $tag has no coordinated source manifest; choose another published collection." >&2
-    exit 1
-}
+# New releases are stored as vX.Y.Z.refs. Preserve the pre-v1.2.1
+# release-vX.Y.Z spelling when reading historical immutable tag objects.
+if ! git show "$actual:collections/$name.refs" > "$tmp" 2>/dev/null; then
+    if [[ $tag == v* ]] &&
+       git show "$actual:collections/release-$tag.refs" > "$tmp" 2>/dev/null; then
+        name=release-$tag
+    else
+        echo "Tag $tag has no coordinated source manifest; choose another published collection." >&2
+        exit 1
+    fi
+fi
 declare -A kinds=() values=()
 rrpk_collection_load "$tmp" >&2
 for module in $SOURCES $TESTDATA_BUILD; do
