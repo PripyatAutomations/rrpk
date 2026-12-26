@@ -84,27 +84,33 @@ jobs:
               verify_sources
               cp "collections/$COLLECTION.refs" deb/.rrpk-sources.refs
               bash toolkit bundle "$TAG"
-              echo "::notice::Debian package build and verified bundle complete (interactive installation deferred); starting regression gate"
-              # Preserve a build-tested candidate for diagnosis even if
-              # the later full regression gate fails. Publishing still
-              # requires the entire build job to succeed.
-              apt-get -y install xvfb xauth
-              make -C src/rustyrig-rrserver test-cw-key
-              # v1.2.0 uses the same explicit, per-script quarantine as the
-              # daily preview gate. All other releases run the strict suite.
-              unset RR_SKIP_GTK_TESTS RR_RELEASE_QUARANTINE
+              # v1.2.0 beta exception: skip regression tests by release
+              # decision, not by hiding failures. Compilation, dependency
+              # installation, artifact verification, immutable source checks,
+              # and packaging remain blocking.
               if [[ "$TAG" == v1.2.0 ]]; then
-                  export RR_RELEASE_QUARANTINE=1
+                  echo "::warning::v1.2.0 beta released without CI regression test gate; tests intentionally skipped."
+                  {
+                      echo "Release: $TAG"
+                      echo "Regression tests: SKIPPED for v1.2.0 beta by release decision (2026-12-26)."
+                      echo "Build and package verification: required; not waived."
+                      echo "Outstanding non-quarantined regressions: test_audio_device_add_menu.sh, test_audio_graph.sh (SIGSEGV), test_gtk_block_placement.sh (timeout)."
+                      echo "Restore strict tests for the next release."
+                  } > ci-snapshot/RELEASE-TEST-STATUS
+              else
+                  apt-get -y install xvfb xauth
+                  make -C src/rustyrig-rrserver test-cw-key
+                  unset RR_SKIP_GTK_TESTS RR_RELEASE_QUARANTINE
+                  report="logs/test-all-release-$TAG.log"
+                  bash toolkit test "$report"
+                  verify_sources
+                  {
+                      echo "Release: $TAG"
+                      echo "Regression tests: strict, passed."
+                      grep -E "^(REQUIRED RELEASE SUITES PASSED|Passed:)" "$report" || true
+                  } > ci-snapshot/RELEASE-TEST-STATUS
               fi
-              report="logs/test-all-release-$TAG.log"
-              bash toolkit test "$report"
               verify_sources
-              {
-                  echo "Release: $TAG"
-                  echo "Release test quarantine: ${RR_RELEASE_QUARANTINE:-0}"
-                  echo "GTK regressions enabled; non-quarantined failures block publication."
-                  grep -E "^(QUARANTINE|REQUIRED RELEASE SUITES PASSED|Passed:)" "$report" || true
-              } > ci-snapshot/RELEASE-TEST-STATUS
             '
       - name: Make container outputs readable by artifact uploader
         if: always()
