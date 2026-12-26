@@ -19,9 +19,9 @@ mkdir -p "$src" "$prefix"
 command -v brew >/dev/null || { echo "Homebrew required. Install from https://brew.sh" >&2; exit 2; }
 brew_root=$(brew --prefix)
 export PATH="$brew_root/opt/make/libexec/gnubin:$brew_root/opt/coreutils/libexec/gnubin:$brew_root/bin:$PATH"
-export PKG_CONFIG_PATH="$prefix/lib/pkgconfig:$(brew --prefix openssl@3)/lib/pkgconfig:$(brew --prefix ncurses)/lib/pkgconfig:$brew_root/lib/pkgconfig:${PKG_CONFIG_PATH:-}"
-export CPPFLAGS="-I$(brew --prefix argon2)/include ${CPPFLAGS:-}"
-export LDFLAGS="-L$(brew --prefix argon2)/lib -L$prefix/lib -Wl,-rpath,$prefix/lib ${LDFLAGS:-}"
+export PKG_CONFIG_PATH="$prefix/lib/pkgconfig:$(brew --prefix sqlite)/lib/pkgconfig:$(brew --prefix openssl@3)/lib/pkgconfig:$(brew --prefix ncurses)/lib/pkgconfig:$brew_root/lib/pkgconfig:${PKG_CONFIG_PATH:-}"
+export CPPFLAGS="-I$(brew --prefix sqlite)/include -I$(brew --prefix argon2)/include ${CPPFLAGS:-}"
+export LDFLAGS="-L$(brew --prefix sqlite)/lib -L$(brew --prefix argon2)/lib -L$prefix/lib -Wl,-rpath,$prefix/lib ${LDFLAGS:-}"
 export DYLD_LIBRARY_PATH="$prefix/lib:${DYLD_LIBRARY_PATH:-}"
 command -v gmake >/dev/null
 command -v ginstall >/dev/null
