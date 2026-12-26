@@ -29,7 +29,7 @@ jobs:
             python3 perl libuuid-devel gstreamer1-devel \
             gstreamer1-plugins-base-devel ncurses-devel \
             libcurl-devel flac-devel libogg-devel libvorbis-devel \
-            opus-devel libbsd-devel
+            opus-devel libbsd-devel libarchive-devel
       - uses: actions/checkout@v5
         with:
           ref: ${{ inputs.rrpk_commit || github.sha }}
