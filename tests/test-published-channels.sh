@@ -24,7 +24,7 @@ git add .
 git commit -qm base
 day=$(date -u +%Y%m%d)
 prior=$(date -u -d yesterday +%Y%m%d)
-for name in "$prior.01-daily" "$prior.02-daily" release-v1.9.0 release-v1.10.0; do
+for name in "$prior.01-daily" "$prior.02-daily" release-v1.9.0 v1.10.0; do
     for module in lib app fixture; do
         printf '%s commit %s\n' "$module" "$(git -C "$tmp/remotes/$module.git" rev-parse HEAD)"
     done > "collections/$name.refs"
@@ -55,8 +55,13 @@ with open(file, "w") as out:
     json.dump(releases, out)
 PY
 [[ $(bash scripts/select-published.sh daily </dev/null) == "$prior.02-daily" ]]
-[[ $(bash scripts/select-published.sh release </dev/null) == release-v1.10.0 ]]
+[[ $(bash scripts/select-published.sh release </dev/null) == v1.10.0 ]]
+[[ $(bash scripts/select-published.sh v1.10.0 </dev/null) == v1.10.0 ]]
+# Both the original historical spelling and canonical lookup work on v1.9.
 [[ $(bash scripts/select-published.sh release-v1.9.0 </dev/null) == release-v1.9.0 ]]
+[[ $(bash scripts/select-published.sh v1.9.0 </dev/null) == release-v1.9.0 ]]
+[[ $(bash -c '. .modules; . scripts/source-refs.sh; rrpk_collection_file v1.10.0' </dev/null) == ".rrpk-collections/v1.10.0.refs" ]]
+[[ $(bash -c '. .modules; . scripts/source-refs.sh; rrpk_collection_file v1.9.0' </dev/null) == ".rrpk-collections/release-v1.9.0.refs" ]]
 [[ $(bash -c '. .modules; . scripts/source-refs.sh; rrpk_collection_file daily' </dev/null) == ".rrpk-collections/$prior.02-daily.refs" ]]
 if bash scripts/select-published.sh 20000101.01-daily </dev/null; then exit 1; fi
 
