@@ -98,7 +98,7 @@ command -v patchelf >/dev/null || {
 while IFS= read -r -d '' f; do
   if readelf -h "$f" >/dev/null 2>&1; then
     patchelf --remove-rpath "$f"
-    if readelf -d "$f" | grep -Eq '\\((RPATH|RUNPATH)\\)'; then
+    if readelf -d "$f" | grep -Eq '[(](RPATH|RUNPATH)[)]'; then
       echo "Unexpected RPATH/RUNPATH in staged RPM binary: $f" >&2
       exit 1
     fi
