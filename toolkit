@@ -56,7 +56,7 @@ SOURCE SELECTION
   switch --default-refs         Restore upstream default branches.
   build -b BRANCH               Build from a named branch.
   build -t TAG                  Build a common tag.
-  build -c COLLECTION           Build a collection (daily/release supported).
+  build -c COLLECTION           Build dev, daily, release or a pinned version.
   collection list|status        Browse locally saved collections.
   collection show NAME          Inspect a collection.
   collection save NAME          Save current exact source commits.
@@ -90,7 +90,8 @@ COMMON OPTIONS
   -l       Disable GNU Make load throttling; -lN sets a load limit.
   -b/-t/-c Branch, tag or named collection; --default-refs resets refs.
 
-  Short form: ./toolkit -c daily -j8 or ./toolkit -c release -j8
+  Development: ./toolkit -c dev -j8 (tracks remote main/master).
+  Release snapshots: ./toolkit -c v1.2.0 -j8 (immutable source pins).
   More: README.txt | NEEDS-TESTING | ./toolkit help
 EOF
 }
