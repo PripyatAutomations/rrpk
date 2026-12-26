@@ -98,6 +98,9 @@ librustyaxe default -
 rustyrig-fw default -
 librrprotocol default -
 EOF
+# Old user-local dev pins must not override the canonical moving alias.
+printf 'librustyaxe commit %s\n' "$original" > .rrpk-collections/dev.refs
+[[ $(rrpk_collection_file dev) == collections/dev.refs ]]
 select_refs -c dev
 [[ $(branch librustyaxe) == main && $(branch rustyrig-fw) == main ]]
 [[ $(branch librrprotocol) == master ]]
