@@ -576,7 +576,14 @@ rrpk_install_module() {
         echo "APT could not resolve the proposed $source installation; nothing installed for this component." >&2
         exit 1
     }
-    local -a optional_removals=() apt_remove_args=()
+    # Only installed debug-symbol packages paired with binaries from this
+    # exact verified local .deb transaction can be removed automatically.
+    local -a RRPK_INSTALL_BASE_PACKAGES=() optional_removals=() apt_remove_args=()
+    local -a manual_removals=()
+    local deb_item
+    for deb_item in "${packages[@]}"; do
+        RRPK_INSTALL_BASE_PACKAGES+=("$(dpkg-deb -f "$deb_item" Package)")
+    done
     local approved_simulation
     if grep -Eq '^(Remv |Purg )' <<< "$simulation"; then
         # A menuconfig-off optional module may still be installed at the
@@ -587,7 +594,15 @@ rrpk_install_module() {
             echo "No packages were removed. Review the list above." >&2
             exit 1
         fi
-        if ! rrpk_optional_removal_confirm "$source" "${optional_removals[@]}"; then
+        for name in "${optional_removals[@]}"; do
+            if rrpk_expected_dbgsym_removal "$name"; then
+                echo "Retiring obsolete optional debug-symbol package: $name"
+            else
+                manual_removals+=("$name")
+            fi
+        done
+        if (("${#manual_removals[@]}")) &&
+           ! rrpk_optional_removal_confirm "$source" "${manual_removals[@]}"; then
             echo "Optional-package removal declined. No packages removed." >&2
             exit 1
         fi
