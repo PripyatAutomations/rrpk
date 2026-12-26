@@ -5,6 +5,11 @@ repositories under src/, not in rrpk.
 
 ## Quick start
 
+- `./toolkit -c dev -j8`: follow each source repository's moving default
+  branch (main/master); no staging branches or release pins are used.
+- `./toolkit -c v1.2.0 -j8`: select the exact, immutable v1.2.0 source
+  snapshot (historical `release-v1.2.0` manifests still resolve).
+
 - `./toolkit -b semantic-actions -j8`: build using the named branch
   wherever it exists. Repositories without the branch use their remote
   default, with an explicit diagnostic. If no selected repo has the
@@ -42,6 +47,10 @@ For example:
 ./toolkit collection show known-good
 ./toolkit collection status
 ```
+
+The built-in `dev` alias is authoritative: older local `dev.refs` files
+cannot silently override it with stale pins. Release and prerelease
+collections use `vX.Y.Z` or `vX.Y.Z-rcN` names and exact source commits.
 
 Set creates or edits a local collection. If a shipped collection exists
 with the same name, set copies it into a local override. Delete removes
