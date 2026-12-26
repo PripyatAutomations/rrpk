@@ -1,8 +1,7 @@
 # Coordinated releases
 
-Use `./toolkit -c dev -j8` for main, and `-c experiments` for
-experimental branches. The six source repositories have explicit branch
-entries; test fixtures remain opt-in. rrpk itself stays on master.
+Use `./toolkit -c dev -j8` for each repository's default main/master branch, and `-c experiments` for
+experimental branches. The development collection uses default-branch references; test fixtures remain opt-in. rrpk itself stays on master.
 
 ## Daily
 
@@ -22,7 +21,7 @@ checks all source histories and next versions; `--minor` and `--major`
 also work. The real command fast-forwards each versioned source main to
 the checked-out commit, then invokes the existing coordinated bump script
 to commit new versions, push main, and create per-source GitHub releases
-and tags. It writes `release-vX.Y.Z.refs` (named after the firmware version)
+and tags. It writes `vX.Y.Z.refs` (named after the coordinated release version)
 containing exact release commits. Testdata is pinned, not version-bumped.
 If experiments and main diverge, merge main into experiments and test
 first. No force-updating main, stashing, or automatic conflict resolution.
