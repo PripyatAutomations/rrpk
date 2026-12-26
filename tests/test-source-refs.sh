@@ -2,6 +2,15 @@
 # No network, packages, sudo or user's source checkouts are needed.
 set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# The documented tester build must follow live staging branches. An old
+# pinned commit here silently builds stale client/server packages.
+for module in librustyaxe librrprotocol librustyrig rustyrig-rrserver \
+              rustyrig-client rustyrig-rrbridge rustyrig-modems rustyrig-modems-gpl3; do
+    grep -Fxq "$module branch v1.2-pre" "$root/collections/v1.2-pre.refs" || {
+        echo "v1.2-pre collection must track live $module staging branch" >&2
+        exit 1
+    }
+done
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
