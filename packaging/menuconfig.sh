@@ -4,6 +4,7 @@
 set -euo pipefail
 cd "$(dirname -- "$0")/.."
 . packaging/build-config.sh
+. packaging/manager.sh
 rrpk_config_load
 # Interactive launchers frequently redirect stdin or stderr (tee, wrappers,
 # IDEs), even when a real controlling TTY is available. Use /dev/tty rather
