@@ -42,7 +42,7 @@ rrpk_expected_dbgsym_removal() {
 }
 
 # Reuse for cached/deferred package installs: unlike disabled backend modules,
-# those installs can auto-retire ONLY old matching debug symbols.
+# these installs may retire ONLY old matching debug symbols after confirmation.
 rrpk_dbgsym_only_plan() {
     local simulation=$1 line package
     local -n result=$2
@@ -78,20 +78,29 @@ rrpk_optional_removal_plan() {
 
 rrpk_optional_removal_confirm() {
     local source=$1; shift
-    local answer
-    echo "The following old optional packages are disabled in menuconfig:" >&2
-    printf '  REMOVE: %s\n' "$@" >&2
-    echo "APT must remove them to upgrade $source without version conflicts." >&2
-    echo "This removes only the listed packages, not RustyRig configuration or user data." >&2
+    (("$#" > 0)) || return 0
+    local answer name
+    echo "APT proposes removing the following packages to install $source:" >&2
+    for name in "$@"; do
+        if rrpk_expected_dbgsym_removal "$name"; then
+            printf '  REMOVE: %s (old optional debug symbols for updated %s)\n' \
+                   "$name" "${name%-dbgsym}" >&2
+        else
+            printf '  REMOVE: %s (optional component disabled in menuconfig)\n' "$name" >&2
+        fi
+    done
+    echo "No other removals are authorized; APT's transaction will be rechecked." >&2
+    echo "The listed packages will be uninstalled; application configuration is not being purged." >&2
     if [[ ${RRPK_CONFIRM_OPTIONAL_REMOVALS:-0} == 1 ]]; then
-        echo "Explicit optional-package removal approval received." >&2
+        echo "Explicit removal approval received from RRPK_CONFIRM_OPTIONAL_REMOVALS=1." >&2
         return 0
     fi
-    if [[ ! -r /dev/tty ]]; then
-        echo "No interactive terminal. To approve ONLY these optional removals, set RRPK_CONFIRM_OPTIONAL_REMOVALS=1 and retry." >&2
+    if [[ ! -r /dev/tty || ! -w /dev/tty ]]; then
+        echo "Cannot request approval without a terminal. Review the list above." >&2
+        echo "To approve ONLY the validated removals, rerun with RRPK_CONFIRM_OPTIONAL_REMOVALS=1." >&2
         return 1
     fi
-    printf 'Remove these disabled optional packages and continue? [y/N] ' > /dev/tty
+    printf 'Remove exactly these packages and proceed? [y/N] ' > /dev/tty
     IFS= read -r answer < /dev/tty || return 1
     [[ $answer == y || $answer == Y || $answer == yes || $answer == YES ]]
 }
