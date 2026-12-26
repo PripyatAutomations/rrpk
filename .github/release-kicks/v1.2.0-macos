@@ -1,3 +1,5 @@
 Verify pinned RustyRig v1.2.0 macOS build with Homebrew libarchive and OpenSSL credential clearing.
 
 Retry: WSJT-X portable socket correction (44d1110)
+
+Retry: portable OpenSSL signature cleansing in ws.auth.c (90e2216).
