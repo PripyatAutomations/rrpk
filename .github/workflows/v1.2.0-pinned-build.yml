@@ -13,7 +13,7 @@ permissions:
 
 concurrency:
   group: rustyrig-v1.2.0-pinned-build
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   debian:
