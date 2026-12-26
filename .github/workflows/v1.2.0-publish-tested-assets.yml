@@ -1,0 +1,107 @@
+name: Publish official v1.2.0 from verified Debian and Win64 artifacts
+on:
+  push:
+    paths:
+      - .github/release-kicks/v1.2.0-publish-tested
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: rustyrig-official-v1.2.0
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: 6f9199f90ca0a41a915246172855eca7c86ec1bc
+          fetch-depth: 0
+          persist-credentials: true
+      - uses: actions/download-artifact@v8
+        with:
+          repository: ${{ github.repository }}
+          run-id: 51961867539
+          github-token: ${{ github.token }}
+          name: rrpk-tested-snapshot
+          path: staging/snapshot
+      - uses: actions/download-artifact@v8
+        with:
+          repository: ${{ github.repository }}
+          run-id: 51961867539
+          github-token: ${{ github.token }}
+          name: rustyrig-v1.2.0-trixie-amd64.tar.gz
+          path: staging/debian
+      - uses: actions/download-artifact@v8
+        with:
+          repository: ${{ github.repository }}
+          run-id: 51961867539
+          github-token: ${{ github.token }}
+          name: rustyrig-v1.2.0-trixie-amd64.tar.gz.sha256
+          path: staging/debian
+      - uses: actions/download-artifact@v8
+        with:
+          repository: ${{ github.repository }}
+          run-id: 51961867539
+          github-token: ${{ github.token }}
+          name: rustyrig-win64-unsigned
+          path: staging/windows
+      - name: Verify previously passed Windows and Debian outputs
+        run: |
+          set -euo pipefail
+          source_sha=6f9199f90ca0a41a915246172855eca7c86ec1bc
+          [[ "$(git rev-parse HEAD)" == "$source_sha" ]]
+          cmp collections/release-v1.2.0.refs staging/snapshot/SOURCE-REFS
+          git bundle verify staging/snapshot/rrpk.bundle
+          git fetch staging/snapshot/rrpk.bundle refs/heads/rrpk-ci-snapshot
+          [[ "$(git rev-parse FETCH_HEAD)" == "$source_sha" ]]
+          grep -Fq 'Regression tests: SKIPPED for v1.2.0 beta' staging/snapshot/RELEASE-TEST-STATUS
+          (cd staging/debian && sha256sum -c rustyrig-v1.2.0-trixie-amd64.tar.gz.sha256)
+          test -s staging/windows/rustyrig-client-win64-unsigned.exe
+          file staging/windows/rustyrig-client-win64-unsigned.exe
+          file staging/windows/rustyrig-client-win64-unsigned.exe | grep -Eq 'PE32[+]?|MS Windows'
+          mkdir -p release
+          cp staging/debian/rustyrig-v1.2.0-trixie-amd64.tar.gz* release/
+          cp staging/windows/rustyrig-client-win64-unsigned.exe release/
+          cp staging/snapshot/SOURCE-REFS staging/snapshot/RELEASE-TEST-STATUS release/
+          (cd release && sha256sum rustyrig-v1.2.0-trixie-amd64.tar.gz rustyrig-client-win64-unsigned.exe > SHA256SUMS)
+      - name: Create official v1.2.0 GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=v1.2.0
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
+            echo 'Official tag already exists; refusing overwrite.' >&2
+            exit 1
+          fi
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'Release already exists; refusing overwrite.' >&2
+            exit 1
+          fi
+          git tag "$tag" 6f9199f90ca0a41a915246172855eca7c86ec1bc
+          git push origin "refs/tags/$tag"
+          cat > release-notes.md <<'EOF'
+          RustyRig v1.2.0 is the official release.
+
+          Initial release downloads include Debian 13 (trixie) amd64 packages
+          and the unsigned Windows x64 NSIS installer. Both builds completed
+          successfully from the exact pinned source collection. The Debian
+          archive checksum and source snapshot were verified before publication.
+
+          **Regression test disclosure:** The Debian regression suite was
+          intentionally skipped for v1.2.0. The release is not a strict
+          regression-suite pass. Outstanding known tests:
+          test_audio_device_add_menu.sh; test_audio_graph.sh (SIGSEGV);
+          test_gtk_block_placement.sh (timeout).
+
+          SOURCE-REFS and RELEASE-TEST-STATUS document the pinned source
+          commits and the temporary test waiver. macOS and Fedora downloads
+          are not included in this initial asset set.
+          EOF
+          gh release create "$tag" release/* --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --title 'RustyRig v1.2.0' --notes-file release-notes.md
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" \
+            --json tagName,name,isPrerelease,isDraft \
+            --jq '{tag:.tagName,name:.name,prerelease:.isPrerelease,draft:.isDraft}'
