@@ -125,7 +125,8 @@ rrpk_optional_removal_preflight() {
         [[ $name == librustyaxe* || $name == rustyrig* ||
            $name == librrprotocol* || $name == librustyui* ||
            $name == librustyscript* || $name == librustyirc* ||
-           $name == librustyrig* || $name == libfwdspmgr* ]] || continue
+           $name == librustyrig* || $name == libfwdspmgr* ||
+           $name == gmatrix-dbgsym ]] || continue
         rrpk_scope_package "$name" || continue
         if [[ $name == *-dbgsym ]]; then
             ((${RRPK_CFG_DEBUG_SYMBOLS:-0} == 0)) || continue
