@@ -104,3 +104,73 @@ rrpk_optional_removal_confirm() {
     IFS= read -r answer < /dev/tty || return 1
     [[ $answer == y || $answer == Y || $answer == yes || $answer == YES ]]
 }
+
+# Inventory once BEFORE source builds. This is deliberately conservative:
+# only installed components explicitly switched off in menuconfig, or
+# matching installed debug symbols when that option is off, are candidates.
+# No unrelated dependency, application, or SDK package may be removed.
+rrpk_optional_removal_preflight() {
+    local line name status base source simulation second
+    local -a candidates=() actual=() installed=() ordered=()
+    while IFS=$'\t' read -r name status; do
+        [[ $status == 'install ok installed' ]] || continue
+        [[ $name == librustyaxe* || $name == rustyrig* ||
+           $name == librrprotocol* || $name == librustyui* ||
+           $name == librustyscript* ]] || continue
+        rrpk_scope_package "$name" || continue
+        if [[ $name == *-dbgsym ]]; then
+            ((${RRPK_CFG_DEBUG_SYMBOLS:-0} == 0)) || continue
+            base=${name%-dbgsym}
+            rrpk_scope_package "$base" || continue
+            candidates+=("$name")
+        elif rrpk_optional_removal_allowed librustyaxe "$name" ||
+             rrpk_optional_removal_allowed rustyrig-rrserver "$name"; then
+            candidates+=("$name")
+        fi
+    done < <(dpkg-query -W -f='${Package}\t${Status}\n' 2>/dev/null)
+    (("${#candidates[@]}")) || return 0
+    mapfile -t ordered < <(printf '%s\n' "${candidates[@]}" | LC_ALL=C sort -u)
+    echo "Optional package cleanup: reviewing ${#ordered[@]} installed packages before building." >&2
+    printf '  REMOVE: %s\n' "${ordered[@]}" >&2
+    echo "Configuration files will be retained (APT remove, not purge)." >&2
+    if ! simulation=$(LC_ALL=C rrpk_as_root apt-get --assume-no --no-install-recommends \
+          --simulate remove -- "${ordered[@]}"); then
+        echo "APT cannot safely simulate this cleanup; no removals attempted." >&2
+        return 1
+    fi
+    while IFS= read -r line; do
+        [[ $line == 'Remv '* || $line == 'Purg '* ]] || continue
+        name=${line#* };name=${name%% *}
+        actual+=("$name")
+    done <<< "$simulation"
+    local planned_actual planned_expected
+    planned_actual=$(printf '%s\n' "${actual[@]}" | LC_ALL=C sort -u)
+    planned_expected=$(printf '%s\n' "${ordered[@]}" | LC_ALL=C sort -u)
+    if [[ $planned_actual != "$planned_expected" ]]; then
+        echo "APT would remove additional dependencies or change the selection; refusing:" >&2
+        grep -E '^(Remv |Purg )' <<< "$simulation" >&2 || true
+        return 1
+    fi
+    if [[ ${RRPK_CONFIRM_OPTIONAL_REMOVALS:-0} != 1 ]]; then
+        if [[ ! -r /dev/tty || ! -w /dev/tty ]]; then
+            echo "Approval requires a terminal; or use RRPK_CONFIRM_OPTIONAL_REMOVALS=1 after reviewing the list." >&2
+            return 1
+        fi
+        local reply
+        printf 'Remove these %d packages once, before building? [y/N] ' "${#ordered[@]}" >/dev/tty
+        IFS= read -r reply </dev/tty || return 1
+        [[ $reply == y || $reply == Y || $reply == yes || $reply == YES ]] || return 1
+    fi
+    if ! second=$(LC_ALL=C rrpk_as_root apt-get --assume-no --no-install-recommends \
+          --simulate remove -- "${ordered[@]}"); then
+        echo "APT removal recheck failed; nothing removed." >&2
+        return 1
+    fi
+    [[ $second == "$simulation" ]] || {
+        echo "APT plan changed since approval; no packages removed." >&2
+        return 1
+    }
+    rrpk_as_root env DEBIAN_FRONTEND=noninteractive apt-get remove -y \
+        --no-install-recommends -- "${ordered[@]}" || return 1
+    echo "Up-front optional package removal complete; continuing with package builds." >&2
+}
