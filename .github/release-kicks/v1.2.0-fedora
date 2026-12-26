@@ -5,3 +5,5 @@ Retry after preserving staged FWDSP header path in server install make targets.
 Retry: corrected Make recipe escaped shell variables in rrserver install-bin.
 
 Retry: keep staged FWDSP include path for client build and install targets.
+
+Retry: install Fedora libarchive-devel for backup.c compile.
