@@ -18,7 +18,7 @@ Usage:
 Daily: publish clean checked-out source commits as YYYYMMDD.NN-daily
 branches and a shipped, pinned collection. Release: fast-forward every
 versioned source main to the checked-out commit, then bump and publish
-each source release and a pinned release-vX.Y.Z collection. rrpk stays
+each source release and a pinned vX.Y.Z collection. rrpk stays
 on master. Both commands dispatch the Debian bundle workflow by default.
 Use toolkit push to commit source changes first. No forced updates or
 automatic conflict resolution. Multi-repository publication is not atomic.
@@ -129,7 +129,7 @@ if [[ $action == daily ]]; then
     publish_tag=$name
 else
     publish_tag=${tags[rustyrig-client]}
-    name=release-$publish_tag
+    name=$publish_tag
     [[ ! -e collections/$name.refs && ! -e .rrpk-collections/$name.refs ]] || die "collection $name exists"
     [[ -z $(remote_ref . "refs/tags/$publish_tag") ]] || die "rrpk tag $publish_tag exists"
 fi
