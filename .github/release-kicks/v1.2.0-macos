@@ -9,3 +9,5 @@ Retry: previous macOS-only job was cancelled before any steps, requeue verified 
 Retry: GTK gtk.core.c OpenSSL cleanse replaces Darwin-unsupported explicit_bzero; pinned f2980c9.
 
 Retry: full five-repository portability audit, all remaining server calls patched, Ubuntu preflight before macOS runner.
+
+Retry: explicit Homebrew OpenSSL include and lib directories resolve macOS -lcrypto link failure.
