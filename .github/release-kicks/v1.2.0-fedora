@@ -7,3 +7,5 @@ Retry: corrected Make recipe escaped shell variables in rrserver install-bin.
 Retry: keep staged FWDSP include path for client build and install targets.
 
 Retry: install Fedora libarchive-devel for backup.c compile.
+
+Retry 2026-12-26: fixed GTK module staged linking and macOS libarchive header CFLAGS.
