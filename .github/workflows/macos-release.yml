@@ -21,7 +21,7 @@ jobs:
         run: |
           brew install make coreutils pkgconf glib openssl@3 wslay argon2 \
             sqlite ncurses gtk+3 gstreamer gst-plugins-base gst-plugins-good \
-            opus flac libusb
+            opus flac libusb libarchive
       - name: Fetch exact release sources
         if: inputs.collection != ''
         env:
