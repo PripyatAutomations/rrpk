@@ -156,6 +156,9 @@ find %{buildroot} -type f -name '*.la' -delete
 
 %files -n rustyrig-client
 %{_bindir}/rrclient
+%{_bindir}/gmatrix
+%{_prefix}/libexec/rustyrig/rr-time-set-helper
+%{_prefix}/lib/rustyrig/modules/rrclient/rrclient-recording-codecs.so
 %dir %{_prefix}/lib/rustyrig/modules/rrclient
 %{_datadir}/rustyrig/scripts/client/
 %{_datadir}/rustyrig/channels/
@@ -166,10 +169,12 @@ find %{buildroot} -type f -name '*.la' -delete
 %{_libdir}/librustyui-gtk.so
 %{_prefix}/lib/rustyrig/modules/rrclient/rrclient-gtk.so
 %{_datadir}/applications/rustyrig-client.desktop
+%{_datadir}/applications/rustyrig-rrr.desktop
 %{_datadir}/icons/hicolor/48x48/apps/rustyrig.png
 
 %files -n rustyrig-server
 %{_bindir}/rrserver
+%{_bindir}/rr-dds-si5351
 %{_bindir}/rr-get-audit-log
 %{_bindir}/rr-get-chat-log
 %{_bindir}/rr-get-ptt-log
