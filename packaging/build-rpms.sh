@@ -56,7 +56,8 @@ make -C src/librustyrig -j"$jobs" all PREFIX=/usr LIBDIR="$libdir"
 make -C src/librustyrig install "${common[@]}"
 echo '=== Stage RPM application targets ==='
 make -C src/rustyrig-rrserver -j"$jobs" world \
-  PREFIX=/usr LIBDIR="$libdir" WITH_HAMLIB=no USE_GPSD=false USE_GPIO=false USE_RTLSDR=false
+  PREFIX=/usr LIBDIR="$libdir" INCLUDEDIR="$stage/usr/include" \
+  WITH_HAMLIB=no USE_GPSD=false USE_GPIO=false USE_RTLSDR=false
 make -C src/rustyrig-rrserver install-bin install-modules install-tools install-sql \
   "${common[@]}" WITH_HAMLIB=no USE_GPSD=false USE_GPIO=false USE_RTLSDR=false
 make -C src/rustyrig-client -j"$jobs" world PREFIX=/usr LIBDIR="$libdir" USE_RTLSDR=false
