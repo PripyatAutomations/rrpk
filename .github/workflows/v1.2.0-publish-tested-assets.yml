@@ -66,26 +66,22 @@ jobs:
           cp staging/windows/rustyrig-client-win64-unsigned.exe release/
           cp staging/snapshot/SOURCE-REFS staging/snapshot/RELEASE-TEST-STATUS release/
           (cd release && sha256sum rustyrig-v1.2.0-trixie-amd64.tar.gz rustyrig-client-win64-unsigned.exe > SHA256SUMS)
-      - name: Create official v1.2.0 GitHub Release
+      - name: Create official v1.2.0 GitHub Release using user-created immutable tag
         env:
-          GH_TOKEN: ${{ secrets.RUSTYRIG_RELEASE_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if [[ -z "${GH_TOKEN:-}" ]]; then
-            echo 'Missing Actions secret RUSTYRIG_RELEASE_TOKEN. Provide a GitHub token with Contents: write (and Workflows permissions for tagging this source commit).' >&2
-            exit 1
-          fi
           tag=v1.2.0
-          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" >/dev/null 2>&1; then
-            echo 'Official tag already exists; refusing overwrite.' >&2
+          expected=6f9199f90ca0a41a915246172855eca7c86ec1bc
+          actual=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq '.object.sha')
+          if [[ "$actual" != "$expected" ]]; then
+            echo "Tag $tag must point to verified source commit $expected; found $actual" >&2
             exit 1
           fi
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo 'Release already exists; refusing overwrite.' >&2
             exit 1
           fi
-          # Use GitHub Releases API to create the immutable tag and release together.
-          # Git push refs/tags was rejected by workflow-file scope restrictions.
           cat > release-notes.md <<'EOF'
           RustyRig v1.2.0 is the official release.
 
@@ -105,8 +101,7 @@ jobs:
           are not included in this initial asset set.
           EOF
           gh release create "$tag" release/* --repo "$GITHUB_REPOSITORY" \
-            --target 6f9199f90ca0a41a915246172855eca7c86ec1bc \
-            --title 'RustyRig v1.2.0' --notes-file release-notes.md
+            --verify-tag --title 'RustyRig v1.2.0' --notes-file release-notes.md
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" \
             --json tagName,name,isPrerelease,isDraft \
             --jq '{tag:.tagName,name:.name,prerelease:.isPrerelease,draft:.isDraft}'
