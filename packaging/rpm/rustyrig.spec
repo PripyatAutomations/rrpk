@@ -2,6 +2,10 @@
 # No source tree is compiled inside rpmbuild, so an auto-generated
 # debugsource package would have an empty file list and fail the build.
 %global _debugsource_packages 0
+# Fedora's debuginfo generator also adds a debugsource subpackage unless the
+# complete debug_package macro is disabled for prebuilt, externally compiled
+# payloads. Keeping it enabled produces an empty debugsourcefiles.list.
+%global debug_package %{nil}
 
 Name:           rustyrig-common
 Version:        %{?rr_version}%{!?rr_version:1.2.0}
