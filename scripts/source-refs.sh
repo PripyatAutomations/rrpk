@@ -26,6 +26,13 @@ rrpk_ref_ok() {
 rrpk_collection_file() {
     rrpk_collection_name_ok "$1" || { rrpk_ref_error "Invalid collection name: $1"; return 1; }
     local selected=$1
+    # The built-in dev alias must never be shadowed by an older local
+    # collection that pins a stale test build or retired staging branch.
+    if [[ $selected == dev ]]; then
+        [[ -f collections/dev.refs ]] || { rrpk_ref_error "Missing built-in dev collection"; return 1; }
+        printf '%s\n' collections/dev.refs
+        return 0
+    fi
     # Resolve aliases at the shared lookup layer for every command.
     case "$selected" in
         daily|release)
