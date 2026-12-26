@@ -2,12 +2,12 @@
 # No network, packages, sudo or user's source checkouts are needed.
 set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
-# The documented tester build must follow live staging branches. An old
-# pinned commit here silently builds stale client/server packages.
-for module in librustyaxe librrprotocol librustyrig rustyrig-rrserver \
-              rustyrig-client rustyrig-rrbridge rustyrig-modems rustyrig-modems-gpl3; do
-    grep -Fxq "$module branch v1.2-pre" "$root/collections/v1.2-pre.refs" || {
-        echo "v1.2-pre collection must track live $module staging branch" >&2
+# Development follows each project's remote default branch (not staging).
+for module in librustyaxe librrprotocol callsign-lookup librustyrig \
+              rustyrig-rrserver rustyrig-client rustyrig-rrbridge \
+              rustyrig-modems rustyrig-modems-gpl3 rustyrig-testdata; do
+    grep -Fxq "$module default -" "$root/collections/dev.refs" || {
+        echo "dev must track the default branch for $module" >&2
         exit 1
     }
 done
@@ -91,19 +91,22 @@ select_refs --default-refs
 [[ $(branch librustyaxe) == main && $(branch rustyrig-fw) == main ]]
 select_refs -c pinned
 [[ -z $(branch librustyaxe) && $(sha librustyaxe) == "$feature" ]]
-# A stale local pin must not freeze the documented v1.2-pre tester
-# collection. Select its remote staging branch and pick up later commits.
-bash scripts/collections.sh set v1.2-pre librustyaxe commit "$original"
-select_refs -c v1.2-pre
-[[ $(branch librustyaxe) == v1.2-pre ]]
-staging=$(git -C "$tmp/librustyaxe" rev-parse v1.2-pre)
-[[ $(sha librustyaxe) == "$staging" ]]
+# A moving dev collection must advance with upstream main/master, even if
+# source checkouts currently point at an old tag or staging branch.
+cat > collections/dev.refs <<'EOF'
+librustyaxe default -
+rustyrig-fw default -
+librrprotocol default -
+EOF
+select_refs -c dev
+[[ $(branch librustyaxe) == main && $(branch rustyrig-fw) == main ]]
+[[ $(branch librrprotocol) == master ]]
 rm -f .rrpk-build-state/*.pending
-git -C "$tmp/librustyaxe" switch -q v1.2-pre
-git -C "$tmp/librustyaxe" commit -q --allow-empty -m "new staging changes"
-next_staging=$(git -C "$tmp/librustyaxe" rev-parse HEAD)
-select_refs -c v1.2-pre
-[[ $(sha librustyaxe) == "$next_staging" ]]
+git -C "$tmp/librustyaxe" switch -q main
+git -C "$tmp/librustyaxe" commit -q --allow-empty -m "new development changes"
+next_dev=$(git -C "$tmp/librustyaxe" rev-parse HEAD)
+select_refs -c dev
+[[ $(sha librustyaxe) == "$next_dev" ]]
 [[ -f .rrpk-build-state/librustyaxe.pending ]]
 # Immutable snapshots must still remain exactly pinned.
 select_refs -c pinned
@@ -222,4 +225,4 @@ rm src/preflight/real-source.c
 git -C src/preflight add -f tools/cache/download.zip
 reject rrpk_source_preflight src/preflight "$target"
 git -C src/preflight reset -q HEAD -- tools/cache/download.zip
-echo "PASS: branch/tag/collection switching, preflight, shallow tracking, and build invalidation"
+echo "PASS: dev, branch/tag/collection switching, preflight and build invalidation"
