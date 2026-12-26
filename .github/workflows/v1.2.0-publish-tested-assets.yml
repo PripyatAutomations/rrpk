@@ -66,17 +66,24 @@ jobs:
           cp staging/windows/rustyrig-client-win64-unsigned.exe release/
           cp staging/snapshot/SOURCE-REFS staging/snapshot/RELEASE-TEST-STATUS release/
           (cd release && sha256sum rustyrig-v1.2.0-trixie-amd64.tar.gz rustyrig-client-win64-unsigned.exe > SHA256SUMS)
-      - name: Create official v1.2.0 GitHub Release using user-created immutable tag
+      - name: Publish official v1.2.0 using release token
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.RUSTYRIG_RELEASE_TOKEN }}
         run: |
           set -euo pipefail
+          if [[ -z "${GH_TOKEN:-}" ]]; then
+            echo 'Missing Actions secret RUSTYRIG_RELEASE_TOKEN' >&2
+            exit 1
+          fi
           tag=v1.2.0
           expected=6f9199f90ca0a41a915246172855eca7c86ec1bc
-          actual=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq '.object.sha')
-          if [[ "$actual" != "$expected" ]]; then
-            echo "Tag $tag must point to verified source commit $expected; found $actual" >&2
-            exit 1
+          if actual=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq '.object.sha' 2>/dev/null); then
+            if [[ "$actual" != "$expected" ]]; then
+              echo "Tag $tag points to $actual rather than verified commit $expected" >&2
+              exit 1
+            fi
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$expected" >/dev/null
           fi
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo 'Release already exists; refusing overwrite.' >&2
