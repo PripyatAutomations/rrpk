@@ -34,8 +34,8 @@ rrpk_collection_file() {
             # Version-only collection names are canonical; old release-v*
             # manifests remain readable as historical snapshots.
             if [[ ! -f ".rrpk-collections/$selected.refs" && ! -f "collections/$selected.refs" ]] &&
-               [[ $selected =~ ^[0-9]{8}\\.[0-9]{2}-daily$ ||
-                  $selected =~ ^(release-)?v[0-9]+\\.[0-9]+\\.[0-9]+(-rc[0-9]+)?$ ]]; then
+               [[ $selected =~ ^[0-9]{8}\.[0-9]{2}-daily$ ||
+                  $selected =~ ^(release-)?v[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$ ]]; then
                 selected=$(bash scripts/select-published.sh "$selected") || return
             fi ;;
     esac
