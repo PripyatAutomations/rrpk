@@ -522,6 +522,39 @@ rrpk_install_module() {
         return 0
     fi
 
+    # On a fresh server install, collect site identity and admin credentials
+    # before APT unpacks/configures the package. Otherwise postinst may fail
+    # closed, leaving server and its dependents half-configured.
+    if [[ $x == rustyrig-rrserver ]] && rrpk_server_needs_debconf; then
+        server_deb=''
+        for deb in "${packages[@]}"; do
+            if [[ $(dpkg-deb -f "$deb" Package) == rustyrig-server ]]; then
+                server_deb=$deb
+                break
+            fi
+        done
+        if [[ -n $server_deb ]]; then
+            if [[ ! -t 0 || ! -t 1 || ! -t 2 ]]; then
+                echo "Fresh server setup requires a terminal; package installation deferred." >&2
+                exit 2
+            fi
+            dpkg_preconfigure=$(command -v dpkg-preconfigure || true)
+            if [[ -z $dpkg_preconfigure && -x /usr/sbin/dpkg-preconfigure ]]; then
+                dpkg_preconfigure=/usr/sbin/dpkg-preconfigure
+            fi
+            if [[ -n $dpkg_preconfigure ]]; then
+                rrpk_note step CONFIG "Collecting server identity/admin setup before package installation"
+                rrpk_as_root env DEBIAN_FRONTEND=readline "$dpkg_preconfigure" \
+                    --frontend=readline "$server_deb" || {
+                    echo "Server setup was cancelled; no server packages installed." >&2
+                    exit 1
+                }
+            else
+                rrpk_note warn CONFIG "dpkg-preconfigure unavailable; APT must prompt for server identity and admin credentials"
+            fi
+        fi
+    fi
+
     RRPK_REPORT_STAGE="installing $source"
     rrpk_note step INSTALL "[$module_index/$module_total] $source: ${#packages[@]} packages"
     # Shared SDK upgrades can make APT propose removing an installed
