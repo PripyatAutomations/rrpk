@@ -34,6 +34,25 @@ for name in "$prior.01-daily" "$prior.02-daily" release-v1.9.0 v1.10.0; do
 done
 git clone -q --bare "$tmp/seed" "$tmp/remotes/rrpk.git"
 git clone -q "$tmp/remotes/rrpk.git" "$tmp/work"
+# Verify the real CI release preflight for both new and old manifest names,
+# without touching the working tree used by daily-publication fixtures.
+for ref in v1.10.0 v1.9.0; do
+    git clone -q "$tmp/remotes/rrpk.git" "$tmp/release-$ref"
+    (
+        cd "$tmp/release-$ref"
+        if [[ $ref == v1.9.0 ]]; then
+            git checkout -q "$ref"
+            collection=release-$ref
+        else
+            collection=$ref
+        fi
+        export COLLECTION="$collection" TAG="$ref"
+        export RRPK_COMMIT="$(git rev-parse HEAD)"
+        export GITHUB_OUTPUT="$tmp/outputs-$ref"
+        bash scripts/ci-prepare-collection.sh
+        cmp "collections/$collection.refs" ci-snapshot/SOURCE-REFS
+    )
+done
 cd "$tmp/work"
 # Offline GitHub releases fixture: only releases with an actual package
 # tarball, matching SHA256 asset and SOURCE-REFS qualify as daily.
