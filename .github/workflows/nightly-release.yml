@@ -1,8 +1,7 @@
 name: RustyRig daily release gate (01:00 New York)
+# Temporarily pause automatic daily CI at the maintainer's request.
+# Resume only on explicit request; preserve manual workflow_dispatch.
 on:
-  schedule:
-    - cron: '0 1 * * *'
-      timezone: America/New_York
   workflow_dispatch:
   # Single preview release kick. Ordinary pushes do not run this workflow.
   push:
