@@ -1,4 +1,4 @@
-name: Publish verified v1.2.0 beta (Debian + Win64)
+name: Publish verified v1.2.0 (Debian + Win64)
 on:
   push:
     paths:
@@ -77,7 +77,7 @@ jobs:
           cp staging/windows/rustyrig-client-win64-unsigned.exe release/
           cp staging/snapshot/SOURCE-REFS staging/snapshot/RELEASE-TEST-STATUS release/
           (cd release && sha256sum rustyrig-v1.2.0-trixie-amd64.tar.gz rustyrig-client-win64-unsigned.exe > SHA256SUMS)
-      - name: Create immutable v1.2.0 prerelease with Debian and Win64 only
+      - name: Create immutable v1.2.0 release with Debian and Win64 only
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -93,10 +93,10 @@ jobs:
           git tag v1.2.0 "$GITHUB_SHA"
           git push origin refs/tags/v1.2.0
           cat > release-notes.md <<'EOF'
-          **RustyRig v1.2.0 beta** — Debian 13 amd64 and unsigned Win64 NSIS installer.
+          **RustyRig v1.2.0** — Debian 13 amd64 and unsigned Win64 NSIS installer.
 
           Debian build, packaging, source pin verification, and checksums passed.
-          The Debian regression suite was **intentionally skipped** for v1.2.0 beta.
+          The Debian regression suite was **intentionally skipped** for v1.2.0.
           Known outstanding tests: test_audio_device_add_menu.sh, test_audio_graph.sh
           (segmentation fault), and test_gtk_block_placement.sh (timeout).
           This is **not** a strict regression-suite pass.
@@ -107,5 +107,5 @@ jobs:
           release; their release-specific verification is separate.
           EOF
           gh release create v1.2.0 release/* --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --prerelease --title 'RustyRig v1.2.0 beta' \
+            --verify-tag --title 'RustyRig v1.2.0' \
             --notes-file release-notes.md
