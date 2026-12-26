@@ -85,6 +85,26 @@ for f in "$stage/usr/bin/rrclient" "$stage/usr/bin/rrserver" \
          "$stage/usr/libexec/rustyrig/fwdsp"; do
   test -x "$f" || { echo "Missing RPM runtime $f" >&2; exit 1; }
 done
+
+# The normal source build embeds executable-relative RPATHs for local runs.
+# Fedora packages install their shared libraries into the system loader's
+# standard /usr/lib64 path instead. Remove build-tree RUNPATHs from all staged
+# ELF binaries and DSOs, rather than disabling RPM's security validation or
+# shipping malformed RIGIN entries produced by Make's $ORIGIN expansion.
+command -v patchelf >/dev/null || {
+  echo 'Fedora packaging requires patchelf to normalize ELF RUNPATHs' >&2
+  exit 1
+}
+while IFS= read -r -d '' f; do
+  if readelf -h "$f" >/dev/null 2>&1; then
+    patchelf --remove-rpath "$f"
+    if readelf -d "$f" | grep -Eq '\\((RPATH|RUNPATH)\\)'; then
+      echo "Unexpected RPATH/RUNPATH in staged RPM binary: $f" >&2
+      exit 1
+    fi
+  fi
+done < <(find "$stage" -type f -print0)
+
 mkdir -p "$top/SOURCES"
 tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner \
   -czf "$top/SOURCES/rustyrig-rpm-stage.tar.gz" -C "$work" stage
