@@ -13,7 +13,7 @@ case "$requested" in
     release) pattern='refs/tags/v*' ;;
     *) if [[ $requested =~ ^[0-9]{8}\.[0-9]{2}-daily$ ]]; then
            pattern="refs/tags/$requested"
-       elif [[ $requested =~ ^(release-)?v[0-9]+\\.[0-9]+\\.[0-9]+(-rc[0-9]+)?$ ]]; then
+       elif [[ $requested =~ ^(release-)?v[0-9]+\.[0-9]+\.[0-9]+(-rc[0-9]+)?$ ]]; then
            pattern="refs/tags/${requested#release-}"
        else
            echo "Invalid published collection: $requested" >&2
