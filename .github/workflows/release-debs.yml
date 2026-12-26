@@ -68,6 +68,9 @@ jobs:
               export RRPK_CI_EPHEMERAL=1
               bash scripts/ci-debian-install-env.sh
               bash toolkit build -j4
+              # CI defers interactive installation; verify the complete
+              # checksummed package set before bundling.
+              bash packaging/ci-finalize-debs.sh
               . .modules
               . scripts/source-refs.sh
               declare -A kinds=() values=()
@@ -81,7 +84,7 @@ jobs:
               verify_sources
               cp "collections/$COLLECTION.refs" deb/.rrpk-sources.refs
               bash toolkit bundle "$TAG"
-              echo "::notice::Debian build, installation and bundle complete; starting regression gate"
+              echo "::notice::Debian package build and verified bundle complete (interactive installation deferred); starting regression gate"
               # Preserve a build-tested candidate for diagnosis even if
               # the later full regression gate fails. Publishing still
               # requires the entire build job to succeed.
