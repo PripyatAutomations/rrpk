@@ -79,6 +79,14 @@ rrpk_optional_removal_plan() {
 rrpk_optional_removal_confirm() {
     local source=$1; shift
     (("$#" > 0)) || return 0
+    # The full build already inventoried and approved all optional removals
+    # before building. Any later proposal is a changed dependency plan,
+    # never another invitation to approve one package at a time.
+    if [[ ${RRPK_REMOVALS_PREFLIGHT_DONE:-0} == 1 ]]; then
+        echo "APT proposed additional removals after the up-front batch. Refusing:" >&2
+        printf '  %s\n' "$@" >&2
+        return 1
+    fi
     local answer name
     echo "APT proposes removing the following packages to install $source:" >&2
     for name in "$@"; do
@@ -128,7 +136,10 @@ rrpk_optional_removal_preflight() {
             candidates+=("$name")
         fi
     done < <(dpkg-query -W -f='${Package}\t${Status}\n' 2>/dev/null)
-    (("${#candidates[@]}")) || return 0
+    (("${#candidates[@]}")) || {
+        RRPK_REMOVALS_PREFLIGHT_DONE=1
+        return 0
+    }
     mapfile -t ordered < <(printf '%s\n' "${candidates[@]}" | LC_ALL=C sort -u)
     echo "Optional package cleanup: reviewing ${#ordered[@]} installed packages before building." >&2
     printf '  REMOVE: %s\n' "${ordered[@]}" >&2
@@ -172,5 +183,6 @@ rrpk_optional_removal_preflight() {
     }
     rrpk_as_root env DEBIAN_FRONTEND=noninteractive apt-get remove -y \
         --no-install-recommends -- "${ordered[@]}" || return 1
+    RRPK_REMOVALS_PREFLIGHT_DONE=1
     echo "Up-front optional package removal complete; continuing with package builds." >&2
 }
