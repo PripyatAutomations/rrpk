@@ -3,3 +3,5 @@ Check v1.2.0 pinned Debian deferred-package finalization and macOS URI sockets, 
 Retry: use Homebrew sqlite/libarchive on macOS; GTK3 MDI deprecation fix on Debian.
 
 Retry 2026-12-26: fixed GTK module staged linking and macOS libarchive header CFLAGS.
+
+Retry: v1.2.0 beta test gate skipped by release decision; pinned WSJT-X fix
