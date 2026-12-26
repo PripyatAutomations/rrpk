@@ -1,3 +1,5 @@
 Publish official v1.2.0 from verified Debian/Win64 artifacts from workflow run 51961867539, preserving immutable ci-passed-v1.2.0 tag.
 
 Retry: GitHub Releases API creates official v1.2.0 tag atomically without restricted git push; reuse successful artifacts from run 51961867539.
+
+Retry: use newly installed RUSTYRIG_RELEASE_TOKEN to create v1.2.0 official tag and release from verified 51961867539 artifacts.
