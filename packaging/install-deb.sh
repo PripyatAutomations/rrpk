@@ -92,8 +92,10 @@ if [[ -e deb/.rrpk-deferred-install ]]; then
                 }
                 # Historical deferred manifests can list optional dbgsym DEBs.
                 # Keep their checksums/provenance, but never install by default.
-                [[ $(dpkg-deb -f "deb/$name" Package) == *-dbgsym ]] ||
+                if [[ $(dpkg-deb -f "deb/$name" Package) != *-dbgsym ]] ||
+                   ((RRPK_CFG_DEBUG_SYMBOLS)); then
                     packages+=("./deb/$name")
+                fi
                 ;;
             artifact=*)
                 name=${line#artifact=}
@@ -207,7 +209,10 @@ if [[ -z $RRPK_REF_MODE ]] && fresh_debs; then
             packages=()
             for f in "${RRPK_GOOD_FILES[@]}"; do
                 # Old cached bundles may include exact-version debug packages.
-                [[ $(dpkg-deb -f "deb/$f" Package) == *-dbgsym ]] && continue
+                if [[ $(dpkg-deb -f "deb/$f" Package) == *-dbgsym ]] &&
+                   ((!RRPK_CFG_DEBUG_SYMBOLS)); then
+                    continue
+                fi
                 packages+=("./deb/$f")
             done
             (("${#packages[@]}")) || {
