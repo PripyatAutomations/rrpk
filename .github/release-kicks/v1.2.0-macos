@@ -5,3 +5,5 @@ Retry: WSJT-X portable socket correction (44d1110)
 Retry: portable OpenSSL signature cleansing in ws.auth.c (90e2216).
 
 Retry: previous macOS-only job was cancelled before any steps, requeue verified v1.2.0 candidate.
+
+Retry: GTK gtk.core.c OpenSSL cleanse replaces Darwin-unsupported explicit_bzero; pinned f2980c9.
