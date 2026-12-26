@@ -3,8 +3,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-bash -n packaging/build-config.sh packaging/menuconfig.sh \
-    packaging/build-debs.sh packaging/install-deb.sh
+for script in packaging/build-config.sh packaging/menuconfig.sh \
+    packaging/build-debs.sh packaging/install-deb.sh; do
+    bash -n "$script"
+done
 
 # Loading an older configuration must leave the new option disabled.
 tmp=$(mktemp)
