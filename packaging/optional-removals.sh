@@ -124,7 +124,8 @@ rrpk_optional_removal_preflight() {
         [[ $status == 'install ok installed' ]] || continue
         [[ $name == librustyaxe* || $name == rustyrig* ||
            $name == librrprotocol* || $name == librustyui* ||
-           $name == librustyscript* ]] || continue
+           $name == librustyscript* || $name == librustyirc* ||
+           $name == librustyrig* || $name == libfwdspmgr* ]] || continue
         rrpk_scope_package "$name" || continue
         if [[ $name == *-dbgsym ]]; then
             ((${RRPK_CFG_DEBUG_SYMBOLS:-0} == 0)) || continue
