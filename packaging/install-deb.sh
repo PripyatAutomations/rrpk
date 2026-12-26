@@ -6,8 +6,46 @@ cd "$(dirname "$0")/.."
 . .last-good.sh
 . ./packaging/rebuild-state.sh
 . ./packaging/debconf-gate.sh
+. ./packaging/optional-removals.sh
 rrpk_scope_parse "$@" || { rc=$?; [[ $rc == 10 ]] && exit 0; exit "$rc"; }
 rrpk_config_require_buildable || exit $?
+
+# Allow only old version-locked debug symbols belonging to binaries in the
+# verified .deb set, and ALWAYS ask before removing any installed package.
+rrpk_install_dbgsym_plan() {
+    local simulation=$1
+    local -n selected_debs=$2
+    local -n removal_args=$3
+    local pkg
+    RRPK_INSTALL_BASE_PACKAGES=()
+    for pkg in "${selected_debs[@]}"; do
+        RRPK_INSTALL_BASE_PACKAGES+=("$(dpkg-deb -f "$pkg" Package)") || return 1
+    done
+    local -a proposed=()
+    rrpk_dbgsym_only_plan "$simulation" proposed || return 1
+    removal_args=()
+    if (("${#proposed[@]}")); then
+        rrpk_optional_removal_confirm "the selected RustyRig packages" "${proposed[@]}" || return 1
+        for pkg in "${proposed[@]}"; do
+            removal_args+=("${pkg}-")
+        done
+    fi
+}
+rrpk_install_dbgsym_recheck() {
+    local -n candidate_debs=$1
+    local -n removal_args=$2
+    local -n apt_binary=$3
+    (("${#removal_args[@]}")) || return 0
+    local planned actual name
+    planned=$(LC_ALL=C "${apt_binary[@]}" --assume-no --no-install-recommends --simulate install -- \
+              "${candidate_debs[@]}" "${removal_args[@]}") || return 1
+    local -a actual_removals=()
+    rrpk_dbgsym_only_plan "$planned" actual_removals || return 1
+    local -a expected=()
+    for name in "${removal_args[@]}"; do expected+=("${name%-}"); done
+    [[ $(printf '%s\\n' "${actual_removals[@]}" | LC_ALL=C sort -u) == \
+       $(printf '%s\\n' "${expected[@]}" | LC_ALL=C sort -u) ]]
+}
 
 fresh_debs() {
     local line mod sha name arch f
@@ -128,11 +166,15 @@ if [[ -e deb/.rrpk-deferred-install ]]; then
     simulation=$(LC_ALL=C "${apt[@]}" --assume-no --no-install-recommends --simulate install -- "${packages[@]}") || {
         echo "APT cannot resolve the pending package set. No installation attempted." >&2; exit 1;
     }
-    if grep -Eq '^(Remv |Purg )' <<< "$simulation"; then
-        echo "APT would remove installed packages; refusing deferred install." >&2
-        grep -E '^(Remv |Purg )' <<< "$simulation" >&2
+    cleanup=()
+    rrpk_install_dbgsym_plan "$simulation" packages cleanup || {
+        echo "Deferred installation cancelled; no packages removed." >&2
         exit 1
-    fi
+    }
+    rrpk_install_dbgsym_recheck packages cleanup apt || {
+        echo "APT's removal plan changed; deferred installation cancelled." >&2
+        exit 1
+    }
     server_package=''
     for package in "${packages[@]}"; do
         if [[ $(dpkg-deb -f "$package" Package) == rustyrig-server ]]; then
@@ -161,7 +203,11 @@ if [[ -e deb/.rrpk-deferred-install ]]; then
     fi
     frontend=readline
     if [[ ! -t 0 || ! -t 1 || ! -t 2 ]]; then frontend=noninteractive; fi
-    "${root[@]}" env DEBIAN_FRONTEND="$frontend" apt-get install -y --no-remove --no-install-recommends -- "${packages[@]}"
+    if (("${#cleanup[@]}")); then
+        "${root[@]}" env DEBIAN_FRONTEND="$frontend" apt-get install -y --no-install-recommends -- "${packages[@]}" "${cleanup[@]}"
+    else
+        "${root[@]}" env DEBIAN_FRONTEND="$frontend" apt-get install -y --no-remove --no-install-recommends -- "${packages[@]}"
+    fi
     for package in "${packages[@]}"; do
         name=$(dpkg-deb -f "$package" Package)
         arch=$(dpkg-deb -f "$package" Architecture)
@@ -224,18 +270,25 @@ if [[ -z $RRPK_REF_MODE ]] && fresh_debs; then
             else
                 apt=(sudo apt-get)
             fi
-            # Simulate first, and reject any removal (even same-family).
+            # Simulate first; approve only version-locked stale debug symbols.
             if ! simulation=$(LC_ALL=C "${apt[@]}" --assume-no --no-install-recommends --simulate install -- "${packages[@]}"); then
                 echo "APT cannot resolve the cached packages; no installation attempted." >&2
                 exit 1
             fi
-            if grep -Eq '^(Remv |Purg )' <<< "$simulation"; then
-                echo "APT proposes removing packages; no installation attempted:" >&2
-                grep -E '^(Remv |Purg )' <<< "$simulation" >&2
-                echo "Review the conflict; ./toolkit uninstall --all then ./toolkit install --all may help." >&2
+            cleanup=()
+            rrpk_install_dbgsym_plan "$simulation" packages cleanup || {
+                echo "Cached installation cancelled; no packages removed." >&2
                 exit 1
+            }
+            rrpk_install_dbgsym_recheck packages cleanup apt || {
+                echo "APT's removal plan changed; cached installation cancelled." >&2
+                exit 1
+            }
+            if (("${#cleanup[@]}")); then
+                "${apt[@]}" install -y --no-install-recommends -- "${packages[@]}" "${cleanup[@]}"
+            else
+                "${apt[@]}" install -y --no-remove --no-install-recommends -- "${packages[@]}"
             fi
-            "${apt[@]}" install -y --no-remove --no-install-recommends -- "${packages[@]}"
             exit $?
             ;;
     esac
