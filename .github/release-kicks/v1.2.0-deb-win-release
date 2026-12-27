@@ -1,1 +1,0 @@
-Build exact v1.2.0 Debian and Windows release-pinned artifacts; publish prerelease only if both pass validation.

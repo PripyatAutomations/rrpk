@@ -25,7 +25,7 @@ GETTING STARTED
   Some platform-specific features and packaging remain experimental.
 
 BUILD & INSTALL
-  build [-jN]                   Build selected packages (Debian also installs).
+  build [-jN]                   Build selected packages (Debian also installs).\n                                Includes modular librustyrig-patchbay packages.
   reinstall [-jN]               Build and install the saved selection.
   install                       Install verified packages, or offer to build.
   uninstall                     Remove selected packages; preserve user state.
