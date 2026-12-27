@@ -42,7 +42,7 @@ done < <(rrpk_optional_deb_build_modules)
 
 # Internal SDKs are built by rrpk and are not fetched from APT. Never
 # install obsolete distro versions of them as a build dependency.
-internal='^(librustyaxe-dev|librustyirc-dev|librustyscript-dev|librustyui-dev|librustyui-curses-dev|librustyui-gtk-dev|librrprotocol-dev|librustyrig-dev|rustyrig-dev|rustyrig-fwdsp)$'
+internal='^(librustyaxe-dev|librustyirc-dev|librustyscript-dev|librustyui-dev|librustyui-curses-dev|librustyui-gtk-dev|librrprotocol-dev|librustyrig-dev|librustyrig-patchbay-dev|rustyrig-dev|rustyrig-fwdsp)$'
 declare -A requested=([build-essential]=1 [dpkg-dev]=1 [git]=1 [fakeroot]=1)
 declare -A external_expr=()
 for component in "${modules[@]}"; do
