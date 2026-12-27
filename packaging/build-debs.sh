@@ -234,7 +234,10 @@ RRPK_REPORT_STAGE="building source packages"
 BUILD=$(rrpk_selected_build_modules | paste -sd' ' -)
 # Optional repos become Debian build inputs when their own packaging exists.
 # Newly created/empty repos remain tracked sources, not build failures.
-mapfile -t optional_deb_modules < <(rrpk_optional_deb_build_modules)
+optional_deb_modules=()
+if [[ -z ${RRPK_PACKAGE_TARGET:-} ]]; then
+    mapfile -t optional_deb_modules < <(rrpk_optional_deb_build_modules)
+fi
 for module in "${optional_deb_modules[@]}"; do
     echo "Optional Debian source package ready: $module"
     BUILD+=" $module"
