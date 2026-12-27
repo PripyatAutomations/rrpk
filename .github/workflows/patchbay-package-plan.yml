@@ -3,6 +3,8 @@ on:
   push:
     paths:
       - '.modules'
+      - 'toolkit'
+      - 'packaging/menuconfig.sh'
       - '.package-scope.sh'
       - 'packaging/build-config.sh'
       - 'packaging/build-schedule.sh'
@@ -11,6 +13,8 @@ on:
   pull_request:
     paths:
       - '.modules'
+      - 'toolkit'
+      - 'packaging/menuconfig.sh'
       - '.package-scope.sh'
       - 'packaging/build-config.sh'
       - 'packaging/build-schedule.sh'
@@ -21,6 +25,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Validate shell syntax
-        run: bash -n toolkit .package-scope.sh .modules packaging/build-config.sh packaging/build-schedule.sh
+        run: bash -n toolkit .package-scope.sh .modules packaging/build-config.sh packaging/build-schedule.sh packaging/menuconfig.sh
       - name: Exercise package selection
         run: bash tests/test-patchbay-package-selection.sh
