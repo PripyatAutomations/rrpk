@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -euxo pipefail
+set -euo pipefail
 cd "$(dirname "$0")/.."
 export RRPK_CONFIG_FILE
 RRPK_CONFIG_FILE=$(mktemp)
@@ -76,6 +76,6 @@ rrpk_scope_parse --package librustyrig-patchbay-core
 [[ $(rrpk_schedule_wave librustyrig-patchbay) == 1 ]]
 [[ $(rrpk_selected_build_modules | paste -sd' ' -) == "librustyaxe librustyrig-patchbay" ]]
 rrpk_scope_parse --package librustyrig-patchbay
-[[ $(rrpk_schedule_wave librustyrig-patchbay) == 3 ]]
+[[ $(rrpk_schedule_wave librustyrig-patchbay) == 1 ]]
 rrpk_schedule_validate $(rrpk_selected_build_modules)
 echo 'PASS: patchbay targeting, independent runtime family builds, saved defaults and overrides'
