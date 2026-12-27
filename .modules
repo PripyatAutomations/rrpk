@@ -11,13 +11,67 @@ SOURCES="$BUILD $OPTIONAL_BUILD"
 # A menuconfig plan can narrow the source set without deleting source refs.
 # Unconfigured checkouts retain the traditional all-target default.
 rrpk_selected_build_modules() {
+    local -a available=()
     if declare -F rrpk_config_modules >/dev/null; then
-        rrpk_config_modules
+        mapfile -t available < <(rrpk_config_modules)
     else
-        printf '%s\n' ${BUILD}
+        read -r -a available <<< "$BUILD"
     fi
+    if [[ -z ${RRPK_PACKAGE_TARGET:-} ]]; then
+        printf '%s\n' "${available[@]}"
+        return 0
+    fi
+    # The source package dependency DAG is the single authoritative graph.
+    # Request only the selected source and its build prerequisites by default.
+    # Reverse dependants are expanded BEFORE prerequisites so selecting one
+    # shared dependency doesn't accidentally select every other source.
+    . ./packaging/build-schedule.sh
+    local module dep changed=1 found=0
+    local -A permitted=() requested=() selected=()
+    for module in "${available[@]}"; do permitted[$module]=1; done
+    [[ -n ${permitted[$RRPK_PACKAGE_TARGET]+x} ]] || {
+        echo "Package target $RRPK_PACKAGE_TARGET is disabled in menuconfig" >&2
+        return 2
+    }
+    requested[$RRPK_PACKAGE_TARGET]=1
+    if [[ ${RRPK_BUILD_DEPENDANTS:-0} == 1 ]]; then
+        while ((changed)); do
+            changed=0
+            for module in "${available[@]}"; do
+                [[ -z ${requested[$module]+x} ]] || continue
+                for dep in $(rrpk_schedule_dependencies "$module"); do
+                    if [[ -n ${requested[$dep]+x} ]]; then
+                        requested[$module]=1
+                        changed=1
+                        break
+                    fi
+                done
+            done
+        done
+    fi
+    for module in "${!requested[@]}"; do selected[$module]=1; done
+    changed=1
+    while ((changed)); do
+        changed=0
+        for module in "${available[@]}"; do
+            [[ -n ${selected[$module]+x} ]] || continue
+            for dep in $(rrpk_schedule_dependencies "$module"); do
+                [[ -n ${selected[$dep]+x} ]] && continue
+                [[ -n ${permitted[$dep]+x} ]] || {
+                    echo "Required prerequisite $dep is disabled for $module" >&2
+                    return 2
+                }
+                selected[$dep]=1
+                changed=1
+            done
+        done
+    done
+    for module in "${available[@]}"; do
+        [[ -n ${selected[$module]+x} ]] && printf '%s\n' "$module"
+    done
     return 0
 }
+
 rrpk_optional_source_modules() {
     if declare -F rrpk_config_optional_modules >/dev/null; then
         rrpk_config_optional_modules
