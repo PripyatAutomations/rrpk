@@ -9,8 +9,9 @@ rrpk_scope_parse() {
     rrpk_config_load || return
     local server=$RRPK_CFG_SERVER client=$RRPK_CFG_CLIENT
     local target_explicit=0
-    RRPK_BUILD_JOBS=''
-    RRPK_BUILD_LOAD=''
+    RRPK_BUILD_JOBS=${RRPK_CFG_JOBS:-4}
+    RRPK_BUILD_LOAD=${RRPK_CFG_LOAD:-inherit}
+    [[ $RRPK_BUILD_LOAD != inherit ]] || RRPK_BUILD_LOAD=''
     RRPK_PACKAGE_TARGET=''
     RRPK_PACKAGE_BINARY=''
     RRPK_BUILD_DEPENDANTS=0
