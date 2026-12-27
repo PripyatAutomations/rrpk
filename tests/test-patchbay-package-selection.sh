@@ -39,4 +39,28 @@ if rrpk_scope_parse --package not-a-package >/dev/null 2>&1; then
     echo "Unknown package selector unexpectedly accepted" >&2
     exit 1
 fi
-echo 'PASS: patchbay package targeting, source closure and profiles'
+# Existing configs omit new settings; defaults must remain backward compatible.
+rrpk_scope_parse --package librustyrig-patchbay
+[[ $RRPK_BUILD_JOBS == 4 && -z $RRPK_BUILD_LOAD ]]
+rrpk_config_load
+RRPK_CFG_JOBS=8
+RRPK_CFG_LOAD=unlimited
+rrpk_config_save
+rrpk_scope_parse --package librustyrig-patchbay
+[[ $RRPK_BUILD_JOBS == 8 && $RRPK_BUILD_LOAD == unlimited ]]
+rrpk_scope_parse --package librustyrig-patchbay -j3 -l2.5
+[[ $RRPK_BUILD_JOBS == 3 && $RRPK_BUILD_LOAD == 2.5 ]]
+rrpk_config_load
+RRPK_CFG_JOBS=5
+RRPK_CFG_LOAD=inherit
+rrpk_config_save
+rrpk_scope_parse --package librustyrig-patchbay
+[[ $RRPK_BUILD_JOBS == 5 && -z $RRPK_BUILD_LOAD ]]
+rrpk_config_load
+RRPK_CFG_LOAD=unlimited
+sig1=$(rrpk_config_signature)
+RRPK_CFG_JOBS=3
+RRPK_CFG_LOAD=2
+sig2=$(rrpk_config_signature)
+[[ $sig1 == "$sig2" ]]
+echo 'PASS: patchbay targeting, saved defaults, CLI overrides, and cache stability'
