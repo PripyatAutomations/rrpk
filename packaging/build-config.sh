@@ -56,6 +56,8 @@ rrpk_config_defaults() {
     RRPK_CFG_CLIENT_CODECS=1
     RRPK_CFG_CLIENT_RTLSDR=1
     RRPK_CFG_DEBUG_SYMBOLS=0  # Optional Debian -dbgsym packages
+    RRPK_CFG_JOBS=4            # Total compiler budget
+    RRPK_CFG_LOAD=inherit     # inherit, unlimited, or positive load average
     if [[ $(uname -s) == Darwin ]]; then
         # Hardware and Linux-only backends are opt-in on macOS. CoreAudio
         # remains the native default; Hamlib is supported when requested.
@@ -77,7 +79,7 @@ rrpk_config_defaults() {
 }
 rrpk_config_keys() {
     printf '%s\n' SERVER CLIENT ESP32 PULSE ALSA FWDSP BRIDGE MODEMS MODEMS_GPL3 CALLSIGN \
-        SERVER_HAMLIB SERVER_GPSD SERVER_UDEV SERVER_GPIO SERVER_RTLSDR SERVER_HTTP HTTP_CURL CLIENT_GTK CLIENT_CODECS CLIENT_RTLSDR DEBUG_SYMBOLS \
+        SERVER_HAMLIB SERVER_GPSD SERVER_UDEV SERVER_GPIO SERVER_RTLSDR SERVER_HTTP HTTP_CURL CLIENT_GTK CLIENT_CODECS CLIENT_RTLSDR DEBUG_SYMBOLS JOBS LOAD \
         GPL3_DOMINO GPL3_CONTESTIA GPL3_THROB GPL3_OLIVIA GPL3_PSK GPL3_IFKP GPL3_FSQ GPL3_RSID GPL3_PI4 GPL3_WSPR GPL3_MT63 GPL3_PSKR GPL3_PSK8 \
         MODEM_TX MODEM_FT8 MODEM_FT4 MODEM_WEFAX MODEM_APRS MODEM_MULTIMON MODEM_RTTY MODEM_HELL MODEM_MFSK MODEM_NAVTEX MODEM_THOR MODEM_CW MODEM_TIME MODEM_SSTV MODEM_MODEM73 MODEM_MERCURY MODEM_DATA2G MODEM_FMLINK MODEM_ACARS
 }
@@ -129,12 +131,23 @@ rrpk_config_load() {
             RRPK_CFG_MODEM_ACARS) ;;
             *) echo "Unknown build setting $key in $file" >&2; return 2 ;;
         esac
-        [[ $value == 0 || $value == 1 ]] || { echo "Invalid $key=$value (must be 0 or 1)" >&2; return 2; }
+        case "$key" in
+            RRPK_CFG_JOBS)
+                [[ $value =~ ^[1-9][0-9]*$ ]] || { echo "Invalid $key=$value (positive integer required)" >&2; return 2; } ;;
+            RRPK_CFG_LOAD)
+                [[ $value == inherit || $value == unlimited || $value =~ ^[0-9]+([.][0-9]+)?$ ]] ||
+                    { echo "Invalid $key=$value (inherit, unlimited, or numeric limit)" >&2; return 2; } ;;
+            *)
+                [[ $value == 0 || $value == 1 ]] || { echo "Invalid $key=$value (must be 0 or 1)" >&2; return 2; } ;;
+        esac
         printf -v "$key" '%s' "$value"
     done < "$file"
     rrpk_config_validate
 }
 rrpk_config_validate() {
+    [[ ${RRPK_CFG_JOBS:-} =~ ^[1-9][0-9]*$ ]] || { echo "Invalid build jobs count" >&2; return 2; }
+    [[ ${RRPK_CFG_LOAD:-} == inherit || ${RRPK_CFG_LOAD:-} == unlimited || ${RRPK_CFG_LOAD:-} =~ ^[0-9]+([.][0-9]+)?$ ]] ||
+        { echo "Invalid make load average setting" >&2; return 2; }
     if ((RRPK_CFG_ESP32)); then
         echo "ESP32 node firmware is not yet buildable: rustyrig-esp32 has no firmware/Makefile or packaged toolchain." >&2
         echo "Deselect ESP32 in ./toolkit menuconfig; this setting cannot silently succeed." >&2
@@ -177,7 +190,7 @@ rrpk_config_save() {
     mkdir -p -- "$dir"
     tmp=$(mktemp "$dir/.rrpk-conf.XXXXXXXX") || return
     {
-        echo '# rrpk menuconfig build selection; edit values as 0/1 or run ./toolkit menuconfig'
+        echo '# rrpk menuconfig build selection; use ./toolkit menuconfig to edit'
         for key in $(rrpk_config_keys); do
             local name="RRPK_CFG_$key"
             printf '%s=%s\n' "$name" "${!name}"
