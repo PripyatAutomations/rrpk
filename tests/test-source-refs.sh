@@ -3,7 +3,7 @@
 set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 # Development follows each project's remote default branch (not staging).
-for module in librustyaxe librrprotocol callsign-lookup librustyrig \
+for module in librustyaxe librustyrig-patchbay librrprotocol callsign-lookup librustyrig \
               rustyrig-rrserver rustyrig-client rustyrig-rrbridge \
               rustyrig-modems rustyrig-modems-gpl3 rustyrig-testdata; do
     grep -Fxq "$module default -" "$root/collections/dev.refs" || {
