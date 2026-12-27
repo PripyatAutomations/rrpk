@@ -77,7 +77,7 @@ rrpk_scope_parse() {
                 fi
                 [[ -z $RRPK_PACKAGE_TARGET ]] || { echo "Select only one package" >&2; return 2; }
                 case "$package_name" in
-                    librustyrig-patchbay-core|librustyrig-patchbay-dev|librustyrig-patchbay-logic|librustyrig-patchbay-routing|librustyrig-patchbay-timers|librustyrig-patchbay-audio|librustyrig-patchbay-dsp|librustyrig-patchbay-filters|librustyrig-patchbay-detectors|librustyrig-patchbay-switches)
+                    librustyrig-patchbay-core|librustyrig-patchbay-dev|librustyrig-patchbay-logic|librustyrig-patchbay-routing|librustyrig-patchbay-timers|librustyrig-patchbay-audio|librustyrig-patchbay-dsp|librustyrig-patchbay-filters|librustyrig-patchbay-detectors|librustyrig-patchbay-switches|librustyrig-patchbay-meters|librustyrig-patchbay-generators)
                         RRPK_PACKAGE_TARGET=librustyrig-patchbay
                         RRPK_PACKAGE_BINARY=${package_name#librustyrig-patchbay-}
                         ;;
