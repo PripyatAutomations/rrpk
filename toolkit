@@ -93,6 +93,7 @@ COMMON OPTIONS
   -b/-t/-c Branch, tag or named collection; --default-refs resets refs.
 
   Development: ./toolkit -c dev modules (tracks remote main/master).
+  Pre-release:  ./toolkit -c v1.2.1-pre modules (moving staging branches).
   Release snapshots: ./toolkit -c v1.2.0 -j8 (immutable source pins).
   More: README.txt | NEEDS-TESTING | ./toolkit help
 EOF
