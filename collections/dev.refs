@@ -1,6 +1,7 @@
 # Rolling development: each source follows its remote default branch.
 # Unlike versioned releases this collection is intentionally not pinned.
 librustyaxe default -
+librustyrig-patchbay default -
 librrprotocol default -
 callsign-lookup default -
 librustyrig default -
