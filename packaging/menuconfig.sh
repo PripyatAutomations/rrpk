@@ -154,6 +154,33 @@ if [[ $(rrpk_package_family) == deb ]]; then
         DEBUG_SYMBOLS "Build and install -dbgsym packages (for GDB)" "$(flag DEBUG_SYMBOLS)" || exit $?
     menu_apply "$(< "$menu_choices")" DEBUG_SYMBOLS
 fi
+# Persist build concurrency in the same plan as the feature selections.
+# Input boxes use a separate result file so Cancel never mutates a value.
+menu_numeric_setting() {
+    local title=$1 prompt=$2 current=$3 value
+    : > "$menu_choices"
+    whiptail --backtitle "RustyRig rrpk build configuration" --title "$title" \
+        --inputbox "$prompt" 11 "$menu_width" "$current" \
+        </dev/tty >/dev/tty 2>"$menu_choices" || return $?
+    value=$(< "$menu_choices")
+    printf '%s' "$value"
+}
+jobs_value=$(menu_numeric_setting "Build parallelism" \
+    "Maximum compiler jobs across concurrent package builds (positive integer)." \
+    "$RRPK_CFG_JOBS") || exit $?
+[[ $jobs_value =~ ^[1-9][0-9]*$ ]] || {
+    whiptail --title "Invalid job count" --msgbox "Enter a positive integer." 8 52 </dev/tty >/dev/tty
+    exit 2
+}
+RRPK_CFG_JOBS=$jobs_value
+load_value=$(menu_numeric_setting "GNU Make load limit" \
+    "Enter inherit (system default), unlimited (no load throttle), or a numeric maximum load average." \
+    "$RRPK_CFG_LOAD") || exit $?
+[[ $load_value == inherit || $load_value == unlimited || $load_value =~ ^[0-9]+([.][0-9]+)?$ ]] || {
+    whiptail --title "Invalid load limit" --msgbox "Use inherit, unlimited, or a nonnegative number." 8 60 </dev/tty >/dev/tty
+    exit 2
+}
+RRPK_CFG_LOAD=$load_value
 if ((!RRPK_CFG_FWDSP)); then
     whiptail --title "FWDSP (v2.0 planning)" --yesno \
        "FWDSP is required by today's client and server. You may SAVE it unchecked as a future v2.0 plan, but dependency installation and building will stop with an explanation. Save it unchecked anyway?" 12 72 </dev/tty >/dev/tty || exit 1
