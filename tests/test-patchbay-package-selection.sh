@@ -65,7 +65,7 @@ RRPK_CFG_LOAD=2
 sig2=$(rrpk_config_signature)
 [[ $sig1 == "$sig2" ]]
 # Runtime block families now own their DSP SDK and need no librustyrig build.
-for family in audio dsp; do
+for family in audio dsp filters; do
     rrpk_scope_parse --package "librustyrig-patchbay-$family"
     [[ $RRPK_PACKAGE_BINARY == "$family" ]]
     [[ $(rrpk_module_build_profiles librustyrig-patchbay) == "pkg.rrpb.$family-only" ]]
