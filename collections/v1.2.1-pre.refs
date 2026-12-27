@@ -1,0 +1,14 @@
+# Moving v1.2.1 prerelease integration: all first-party sources follow
+# their v1.2.1-pre branch. Never turn these into immutable release pins.
+# Test fixtures remain on upstream default without a dedicated work branch.
+librustyaxe branch v1.2.1-pre
+librustyrig-patchbay branch v1.2.1-pre
+librrprotocol branch v1.2.1-pre
+callsign-lookup branch v1.2.1-pre
+librustyrig branch v1.2.1-pre
+rustyrig-rrserver branch v1.2.1-pre
+rustyrig-client branch v1.2.1-pre
+rustyrig-rrbridge branch v1.2.1-pre
+rustyrig-modems branch v1.2.1-pre
+rustyrig-modems-gpl3 branch v1.2.1-pre
+rustyrig-testdata default -
