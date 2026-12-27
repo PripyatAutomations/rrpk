@@ -78,4 +78,16 @@ rrpk_scope_parse --package librustyrig-patchbay-core
 rrpk_scope_parse --package librustyrig-patchbay
 [[ $(rrpk_schedule_wave librustyrig-patchbay) == 1 ]]
 rrpk_schedule_validate $(rrpk_selected_build_modules)
-echo 'PASS: patchbay targeting, independent runtime family builds, saved defaults and overrides'
+
+# The prerelease collection must remain a moving branch set, not release pins.
+. scripts/source-refs.sh
+declare -A kinds=() values=()
+rrpk_collection_load "$(rrpk_collection_file v1.2.1-pre)"
+for name in librustyaxe librustyrig-patchbay librrprotocol callsign-lookup \
+            librustyrig rustyrig-rrserver rustyrig-client \
+            rustyrig-rrbridge rustyrig-modems rustyrig-modems-gpl3; do
+    [[ ${kinds[$name]:-} == branch ]]
+    [[ ${values[$name]:-} == v1.2.1-pre ]]
+done
+[[ ${kinds[rustyrig-testdata]:-} == default ]]
+echo 'PASS: patchbay targeted packages and rolling v1.2.1-pre refs'
