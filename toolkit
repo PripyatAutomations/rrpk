@@ -26,6 +26,8 @@ GETTING STARTED
 
 BUILD & INSTALL
   build [-jN]                   Build selected packages (Debian also installs).\n  build --package NAME [-jN]     Build/install just NAME and its prerequisites.\n  build --package NAME --with-dependants [-jN]\n                                Also rebuild affected reverse dependencies.
+  modules [-jN]                 Build/install all patchbay module packages.
+  -c dev modules [-jN]          Short form for development patchbay rebuild.
   reinstall [-jN]               Build and install the saved selection.
   install                       Install verified packages, or offer to build.
   uninstall                     Remove selected packages; preserve user state.
@@ -86,11 +88,11 @@ COMMON OPTIONS
   Targets are normally set by menuconfig, not command-line flags.
   Old --with-* / --all flags ask interactive users to use menuconfig.
   CI retains temporary compatibility for existing automated workflows.
-  -jN      Parallel jobs (default -j4).
-  -l       Disable GNU Make load throttling; -lN sets a load limit.
+  -jN      Override saved compiler jobs (default from menuconfig: 4).
+  -l       Override saved load throttle: unlimited; -lN sets a load limit.
   -b/-t/-c Branch, tag or named collection; --default-refs resets refs.
 
-  Development: ./toolkit -c dev -j8 (tracks remote main/master).
+  Development: ./toolkit -c dev modules (tracks remote main/master).
   Release snapshots: ./toolkit -c v1.2.0 -j8 (immutable source pins).
   More: README.txt | NEEDS-TESTING | ./toolkit help
 EOF
@@ -118,6 +120,31 @@ case "$action" in
       action=build ;;
    *) [[ $# -eq 0 ]] || shift ;;
 esac
+fi
+# The short command works both as "toolkit modules -c dev" and
+# "toolkit -c dev modules". Do not rewrite a collection/branch/tag argument
+# named "modules"; that is a source ref value, not a command.
+if [[ $action == modules ]]; then
+   action=build
+   set -- --package librustyrig-patchbay "$@"
+elif [[ $action == build ]]; then
+   args=() expect_ref_value=0
+   for arg in "$@"; do
+      if ((expect_ref_value)); then
+         args+=("$arg")
+         expect_ref_value=0
+         continue
+      fi
+      case "$arg" in
+         -c|-b|-t|--collection|--branch|--tag)
+            args+=("$arg")
+            expect_ref_value=1 ;;
+         modules)
+            args+=(--package librustyrig-patchbay) ;;
+         *) args+=("$arg") ;;
+      esac
+   done
+   set -- "${args[@]}"
 fi
 # Reject old target selectors consistently across all platform dispatchers.
 # Automated CI retains its historical explicit scopes during migration.
