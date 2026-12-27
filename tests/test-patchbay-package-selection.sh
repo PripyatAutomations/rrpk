@@ -90,4 +90,11 @@ for name in librustyaxe librustyrig-patchbay librrprotocol callsign-lookup \
     [[ ${values[$name]:-} == v1.2.1-pre ]]
 done
 [[ ${kinds[rustyrig-testdata]:-} == default ]]
-echo 'PASS: patchbay targeted packages and rolling v1.2.1-pre refs'
+rrpk_scope_parse --package rustyrig-client
+closure=$(rrpk_selected_build_modules | paste -sd' ' -)
+[[ $closure == "librustyaxe librustyrig-patchbay librrprotocol librustyrig rustyrig-client" ]] || {
+    echo "Client must build with patchbay SDK first: $closure" >&2
+    exit 1
+}
+rrpk_schedule_validate $(rrpk_selected_build_modules)
+echo 'PASS: patchbay targeted packages, client SDK dependency, rolling v1.2.1-pre refs'
