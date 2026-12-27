@@ -154,6 +154,16 @@ rrpk_scope_parse() {
         echo "No selected server/client target; run ./toolkit menuconfig." >&2
         return 2
     fi
+    if [[ -n $RRPK_PACKAGE_TARGET ]]; then
+        local selected_source present=0
+        while IFS= read -r selected_source; do
+            [[ $selected_source != "$RRPK_PACKAGE_TARGET" ]] || present=1
+        done < <(rrpk_config_modules)
+        if (( !present )); then
+            echo "Target $RRPK_PACKAGE_TARGET is not enabled in menuconfig" >&2
+            return 2
+        fi
+    fi
     RRPK_CFG_SERVER=$server
     RRPK_CFG_CLIENT=$client
     if ((server && client)); then RRPK_SCOPE=all
@@ -239,6 +249,10 @@ rrpk_module_build_profiles() {
     local module=$1 base='' extra=''
     case "$module" in
         librustyaxe) base=$(rrpk_audio_build_profiles) ;;
+        librustyrig-patchbay)
+            if [[ -n ${RRPK_PACKAGE_BINARY:-} ]]; then
+                base="pkg.rrpb.${RRPK_PACKAGE_BINARY}-only"
+            fi ;;
         rustyrig-rrserver) base=$(rrpk_scope_profile) ;;
     esac
     extra=$(rrpk_config_profiles "$module")
