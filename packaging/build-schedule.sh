@@ -4,7 +4,7 @@
 rrpk_schedule_wave() {
     case "$1" in
         librustyaxe) echo 0 ;;
-        librustyrig-patchbay|librrprotocol|callsign-lookup) echo 1 ;;
+        librrprotocol|callsign-lookup) echo 1 ;;
         librustyrig) echo 2 ;;
         rustyrig-rrserver|rustyrig-client|rustyrig-rrbridge|rustyrig-modems|rustyrig-modems-gpl3|rustyrig-testdata) echo 3 ;;
         *) echo "No build dependency schedule for $1" >&2; return 1 ;;
@@ -13,7 +13,7 @@ rrpk_schedule_wave() {
 rrpk_schedule_dependencies() {
     case "$1" in
         librustyaxe|rustyrig-modems-gpl3|rustyrig-testdata) ;;
-        librustyrig-patchbay|librrprotocol|callsign-lookup) echo librustyaxe ;;
+        librrprotocol|callsign-lookup) echo librustyaxe ;;
         librustyrig) echo librustyaxe librrprotocol ;;
         rustyrig-rrserver|rustyrig-client|rustyrig-rrbridge|rustyrig-modems) echo librustyaxe librrprotocol librustyrig ;;
         *) return 1 ;;

@@ -1,0 +1,36 @@
+# Exclude stuff that will be downloaded...
+cross/*.iso
+cross/*.part
+
+# built debs
+deb/*
+
+# single rollback snapshot and atomic swap work dirs
+/last-good/
+/.last-good.stage.*/
+/.last-good.previous.*/
+
+# Local per-module build-version stamps and pending full rebuild markers.
+/.rrpk-build-state/
+
+# external sources
+src/*
+
+# cleanup scripts
+rustyrig-branch-audit.tsv
+
+# Named local source collections (tracked examples live in collections/).
+/.rrpk-collections/
+
+# Locally assembled binary bundles.
+/dist/
+
+# Generated Debian and build output (keep source packaging metadata tracked).
+/logs/
+/deb/
+/src/
+__pycache__/
+*.py[cod]
+
+# Local menuconfig selections (never commit host-specific build choices).
+/.rrpk-build.conf

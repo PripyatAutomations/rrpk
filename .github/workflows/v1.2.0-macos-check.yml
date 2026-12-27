@@ -1,0 +1,22 @@
+name: RustyRig v1.2.0 macOS repair check
+
+on:
+  push:
+    paths:
+      - .github/release-kicks/v1.2.0-macos
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rustyrig-v1.2.0-macos-repair
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    uses: ./.github/workflows/macos-release.yml
+    with:
+      collection: release-v1.2.0
+      release_tag: v1.2.0
+      rrpk_commit: ${{ github.sha }}

@@ -1,0 +1,23 @@
+name: RustyRig v1.2.0 Fedora RPM repair check
+
+on:
+  push:
+    paths:
+      - .github/release-kicks/v1.2.0-fedora
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rustyrig-v1.2.0-fedora-repair
+  cancel-in-progress: true
+
+jobs:
+  rpm:
+    name: Fedora RPM from pinned v1.2.0 sources
+    uses: ./.github/workflows/release-rpms.yml
+    with:
+      collection: release-v1.2.0
+      release_tag: v1.2.0
+      rrpk_commit: ${{ github.sha }}

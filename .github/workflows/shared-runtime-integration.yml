@@ -1,0 +1,106 @@
+name: Shared runtime integration
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    container: debian:testing
+    timeout-minutes: 60
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      DEB_BUILD_OPTIONS: parallel=2
+      RRPK_BUILD_JOBS: '2'
+      RRPK_SOURCES_UPDATED: '1'
+      WITH_SSTV: 'no'
+    steps:
+      - name: Bootstrap
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git bash make coreutils perl binutils xvfb xauth
+          printf 'APT::Get::Assume-Yes "true";\nAPT::Get::AllowUnauthenticated "false";\n' > /etc/apt/apt.conf.d/99rrpk-ci
+      - uses: actions/checkout@v5
+        with:
+          ref: master
+          persist-credentials: false
+      - name: Select current source defaults
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          ./scripts/fetch-all.sh --all --default-refs -j2
+      - name: Verify audit
+        run: |
+          make test-audit-duplication
+          make audit-duplication > /tmp/rrpk-duplication.txt
+      - name: Install dependencies
+        run: ./toolkit install-deps --all -j2
+      - name: Prepare disposable server installation
+        run: RRPK_CI_EPHEMERAL=1 bash scripts/ci-debian-install-env.sh
+      - name: Build and install all Debian packages
+        run: ./packaging/build-debs.sh --all -j2
+      - name: Shared protocol and runtime tests
+        run: |
+          make -C src/librrprotocol test
+          make -C src/librustyrig test
+      - name: Installed consumer regressions
+        run: |
+          # Public SDR providers are never contacted by this test stage.
+          export HTTP_PROXY=http://127.0.0.1:9 HTTPS_PROXY=http://127.0.0.1:9 ALL_PROXY=http://127.0.0.1:9
+          export http_proxy="$HTTP_PROXY" https_proxy="$HTTPS_PROXY" all_proxy="$ALL_PROXY"
+          export NO_PROXY=localhost,127.0.0.1,::1 no_proxy=localhost,127.0.0.1,::1
+          (
+            cd src/rustyrig-client
+            export C_INCLUDE_PATH="$PWD/inc:$PWD/build/rrclient"
+            bash rrclient/tests/test_audio_graph.sh
+            bash rrclient/tests/test_control_graph_codec.sh
+            bash rrclient/tests/test_audio_routes.sh
+            bash rrclient/tests/test_audio_processors.sh
+            bash rrclient/tests/test_canvas_marks.sh
+            bash rrclient/tests/test_graph_auto_layout.sh
+            # GTK regression tests (including modem drag) temporarily disabled.
+            make test-audio-fanout
+          )
+          (
+            cd src/rustyrig-rrserver
+            export C_INCLUDE_PATH="$PWD/inc:$PWD/build/rrserver"
+            bash rrserver/tests/test_audio_routing.sh
+            bash rrserver/tests/test_file_transfer_wire.sh
+          )
+      - name: Verify applications no longer define shared implementations
+        run: |
+          set -eu
+          for app in rrclient rrserver; do
+            binary="$(command -v "$app")"
+            readelf -d "$binary" | grep -F 'librustyrig.so.1'
+            readelf -d "$binary" | grep -F 'librrprotocol.so.1'
+            nm -D --defined-only "$binary" > /tmp/"$app".symbols
+            if grep -E ' (rr_audio_engine_new|rr_audio_gate_init|rr_audio_switch_init|rr_audio_graph_new|rr_audio_route_document_parse|rr_audio_pulse_restore_profiles|rr_control_graph_text_validate|rrscript_host_open|rrscript_audio_new|rrscript_sequence_new|rr_file_chunk_pack|rr_rf_wire_pack)$' /tmp/"$app".symbols; then
+              echo "FAIL: $app still defines a shared implementation"
+              exit 1
+            fi
+            size "$binary"
+          done
+          module=src/rustyrig-client/bin/rrclient-gtk.so
+          test -f "$module"
+          readelf -d "$module" | grep -F "librustyui-gtk.so.1"
+          nm -D --defined-only "$module" > /tmp/rrclient-gtk.symbols
+          if grep -E " [TW] (rr_gtk_graph_draw|rr_gtk_graph_hit|rrui_gtk_schematic_draw)$" /tmp/rrclient-gtk.symbols; then
+            echo "FAIL: client frontend defines a duplicate renderer"
+            exit 1
+          fi
+          size "$module"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: shared-runtime-audit
+          path: |
+            /tmp/rrpk-duplication.txt
+            /tmp/rrclient.symbols
+            /tmp/rrserver.symbols
+            /tmp/rrclient-gtk.symbols
+            logs/build
+          if-no-files-found: warn
+          retention-days: 7

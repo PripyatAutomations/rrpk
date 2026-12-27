@@ -1,0 +1,49 @@
+name: RustyRig v1.2.0 pinned release build
+
+on:
+  push:
+    paths:
+      - .github/release-kicks/v1.2.0-build
+  workflow_dispatch:
+
+# The Debian reusable workflow contains a gated publisher job that declares
+# contents: write even when publish_release=false. The caller must grant it.
+permissions:
+  contents: write
+
+concurrency:
+  group: rustyrig-v1.2.0-pinned-build
+  cancel-in-progress: true
+
+jobs:
+  debian:
+    name: Debian 13 amd64 package bundle
+    uses: ./.github/workflows/release-debs.yml
+    with:
+      collection: release-v1.2.0
+      release_tag: v1.2.0
+      rrpk_commit: ${{ github.sha }}
+      publish_release: false
+
+  rpm:
+    name: Fedora RPM package bundle
+    uses: ./.github/workflows/release-rpms.yml
+    with:
+      collection: release-v1.2.0
+      release_tag: v1.2.0
+      rrpk_commit: ${{ github.sha }}
+
+  windows:
+    name: Windows native client installer
+    uses: ./.github/workflows/windows-client.yml
+    with:
+      collection: release-v1.2.0
+      rrpk_commit: ${{ github.sha }}
+
+  macos:
+    name: macOS native packages
+    uses: ./.github/workflows/macos-release.yml
+    with:
+      collection: release-v1.2.0
+      release_tag: v1.2.0
+      rrpk_commit: ${{ github.sha }}

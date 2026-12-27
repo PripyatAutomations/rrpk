@@ -1,0 +1,32 @@
+name: RustyRig v1.2.0 source portability audit
+on:
+  push:
+    paths:
+      - .github/workflows/v1.2.0-portability-audit.yml
+      - .github/release-kicks/v1.2.0-portability
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch pinned source trees without building
+        env:
+          RRPK_RELEASE_COLLECTION: release-v1.2.0
+        run: |
+          for module in librustyaxe librrprotocol librustyrig rustyrig-client rustyrig-rrserver; do
+            bash scripts/ci-pin-source.sh "$module"
+          done
+      - name: Audit source for Darwin portability hazards
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo '===== ALL explicit_bzero sites ====='
+          grep -RnE --include='*.c' --include='*.h' --include='*.m' --include='*.mm' '(^|[^[:alnum:]_])explicit_bzero[[:space:]]*[(]' src/ || true
+          echo '===== Linux-only socket flag sites ====='
+          grep -RnE --include='*.c' --include='*.h' --include='*.m' --include='*.mm' 'SOCK_(NONBLOCK|CLOEXEC)|accept4[[:space:]]*[(]' src/ || true
+          echo '===== Other likely Linux-only APIs ====='
+          grep -RnE --include='*.c' --include='*.h' --include='*.m' --include='*.mm' 'pipe2[[:space:]]*[(]|eventfd[[:space:]]*[(]|timerfd_[a-z]+[[:space:]]*[(]|epoll_[a-z]+[[:space:]]*[(]|pthread_setname_np[[:space:]]*[(]' src/ || true

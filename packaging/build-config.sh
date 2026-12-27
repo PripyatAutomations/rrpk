@@ -204,7 +204,7 @@ rrpk_config_signature() {
 # One authoritative source package plan. Never fetch or compile a source
 # exclusively because it exists in .modules or was built in a past run.
 rrpk_config_modules() {
-    printf '%s\n' librustyaxe librustyrig-patchbay librrprotocol librustyrig
+    printf '%s\n' librustyaxe librrprotocol librustyrig
     ((RRPK_CFG_CALLSIGN)) && printf '%s\n' callsign-lookup
     ((RRPK_CFG_SERVER)) && printf '%s\n' rustyrig-rrserver
     ((RRPK_CFG_CLIENT)) && printf '%s\n' rustyrig-client

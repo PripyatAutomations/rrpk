@@ -1,0 +1,73 @@
+name: Common smoke tests (no packages)
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: common-smoke-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  scripts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Validate shell syntax
+        run: |
+          for script in packaging/*.sh scripts/*.sh tests/*.sh toolkit .package-scope.sh .last-good.sh; do
+            bash -n "$script"
+          done
+      - name: Verify interactive menu visibility and Ctrl+C terminal cleanup
+        run: python3 tests/test-menuconfig-tty.py
+      - name: Verify guided fetch and build dependency setup without network or sudo
+        run: python3 tests/test-menuconfig-setup.py
+      - name: Package scope, manager dispatch and optional repositories
+        run: |
+          bash tests/test-package-scope.sh
+          bash tests/test-menuconfig.sh
+          bash tests/test-package-manager-dispatch.sh
+          bash tests/test_audio_backend_scope.sh
+          bash tests/optional-repos.sh
+      - if: ${{ !cancelled() }}
+        name: Source collections, published channels and revision invalidation
+        run: |
+          bash tests/test-source-refs.sh
+          bash tests/test-published-channels.sh
+          bash tests/test-rebuild-git-revision.sh
+          bash tests/test-rrpk-update-impact.sh
+      - if: ${{ !cancelled() }}
+        name: Package rollback and interrupted upgrade recovery
+        run: |
+          bash tests/test-last-good.sh
+          bash tests/deb-repair.sh
+          bash tests/test-optional-removals.sh
+          bash tests/callsign-overlap.sh
+      - if: ${{ !cancelled() }}
+        name: Build scheduler and terminal reporting
+        run: |
+          bash tests/test-report.sh
+          bash tests/test-build-schedule.sh
+          python3 tests/test-toolkit-signals.py
+      - if: ${{ !cancelled() }}
+        name: Shared-code audit fixture
+        run: bash tests/test-audit-duplication.sh
+  staging:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.staging == true }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Test staging cleanup for active packages with cleanup helpers
+        run: |
+          set -euo pipefail
+          for module in librustyaxe librrprotocol callsign-lookup rustyrig-rrserver rustyrig-client rustyrig-modems-gpl3 rustyrig-testdata; do
+            git clone --depth 1 --filter=blob:none --no-checkout "https://github.com/PripyatAutomations/$module.git" "$RUNNER_TEMP/$module"
+            git -C "$RUNNER_TEMP/$module" sparse-checkout set --no-cone /debian/ /.gitignore
+            git -C "$RUNNER_TEMP/$module" checkout
+            bash tests/test-deb-clean.sh "$RUNNER_TEMP/$module"
+          done

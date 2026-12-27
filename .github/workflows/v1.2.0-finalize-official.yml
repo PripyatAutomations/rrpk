@@ -1,0 +1,56 @@
+name: Finalize v1.2.0 as official GitHub Release
+on:
+  workflow_run:
+    workflows: ["Publish verified v1.2.0 beta (Debian + Win64)", "Publish verified v1.2.0 (Debian + Win64)"]
+    types: [completed]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  finalize:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Verify release artifacts and publish official v1.2.0 metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          tag=v1.2.0
+          ref_sha=$(gh api "repos/$repo/git/ref/tags/$tag" --jq '.object.sha')
+          if [[ -n "$SOURCE_SHA" && "$ref_sha" != "$SOURCE_SHA" ]]; then
+            echo "Release ref $tag points to $ref_sha, expected $SOURCE_SHA" >&2
+            exit 1
+          fi
+          assets=$(gh release view "$tag" --repo "$repo" --json assets --jq '.assets[].name')
+          for file in rustyrig-v1.2.0-trixie-amd64.tar.gz \
+                      rustyrig-v1.2.0-trixie-amd64.tar.gz.sha256 \
+                      rustyrig-client-win64-unsigned.exe \
+                      SOURCE-REFS RELEASE-TEST-STATUS SHA256SUMS; do
+            grep -Fxq "$file" <<< "$assets" || {
+              echo "Missing verified release asset: $file" >&2
+              exit 1
+            }
+          done
+          cat > notes.md <<'EOF'
+          RustyRig v1.2.0 is the official release, initially providing Debian 13
+          (trixie) amd64 packages and the unsigned Windows x64 installer.
+
+          The release artifacts were built against the pinned source collection,
+          and package checksums, source revisions and packaging checks were verified.
+
+          **Testing disclosure:** The Debian regression test suite was intentionally
+          skipped for v1.2.0. This is not a strict regression-suite pass.
+          Known outstanding regressions: test_audio_device_add_menu.sh,
+          test_audio_graph.sh (SIGSEGV), and test_gtk_block_placement.sh (timeout).
+          See RELEASE-TEST-STATUS and SOURCE-REFS for details.
+
+          Fedora and macOS release artifacts are not part of this initial asset set.
+          EOF
+          gh release edit "$tag" --repo "$repo" \
+            --prerelease=false --draft=false \
+            --title 'RustyRig v1.2.0' --notes-file notes.md
+          gh release view "$tag" --repo "$repo" --json tagName,name,isPrerelease,isDraft \
+            --jq '{tag:.tagName,name:.name,prerelease:.isPrerelease,draft:.isDraft}'

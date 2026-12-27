@@ -1,0 +1,3 @@
+# Side experiment: Cairo/offscreen uniform panel scaling.
+# Only the GTK client differs; all other repositories use their default branches.
+rustyrig-client branch new-scaling
