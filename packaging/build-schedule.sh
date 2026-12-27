@@ -17,7 +17,8 @@ rrpk_schedule_dependencies() {
         librrprotocol|callsign-lookup) echo librustyaxe ;;
         librustyrig-patchbay) echo librustyaxe ;;
         librustyrig) echo librustyaxe librrprotocol ;;
-        rustyrig-rrserver|rustyrig-client|rustyrig-rrbridge|rustyrig-modems) echo librustyaxe librrprotocol librustyrig ;;
+        rustyrig-client) echo librustyaxe librrprotocol librustyrig librustyrig-patchbay ;;
+        rustyrig-rrserver|rustyrig-rrbridge|rustyrig-modems) echo librustyaxe librrprotocol librustyrig ;;
         *) return 1 ;;
     esac
 }
