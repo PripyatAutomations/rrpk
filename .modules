@@ -86,7 +86,11 @@ rrpk_optional_source_modules() {
 rrpk_selected_sources() {
     # Retain the historical space-delimited contract: several consumers use
     # read -a on the first line, while others split on whitespace.
-    { rrpk_selected_build_modules; rrpk_optional_source_modules; } | paste -sd' ' -
+    if [[ -n ${RRPK_PACKAGE_TARGET:-} ]]; then
+        rrpk_selected_build_modules | paste -sd' ' -
+    else
+        { rrpk_selected_build_modules; rrpk_optional_source_modules; } | paste -sd' ' -
+    fi
     return 0
 }
 
