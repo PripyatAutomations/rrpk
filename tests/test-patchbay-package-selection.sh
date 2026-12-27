@@ -65,7 +65,7 @@ RRPK_CFG_LOAD=2
 sig2=$(rrpk_config_signature)
 [[ $sig1 == "$sig2" ]]
 # Runtime block families now own their DSP SDK and need no librustyrig build.
-for family in audio dsp; do
+for family in audio dsp filters; do
     rrpk_scope_parse --package "librustyrig-patchbay-$family"
     [[ $RRPK_PACKAGE_BINARY == "$family" ]]
     [[ $(rrpk_module_build_profiles librustyrig-patchbay) == "pkg.rrpb.$family-only" ]]
@@ -78,4 +78,23 @@ rrpk_scope_parse --package librustyrig-patchbay-core
 rrpk_scope_parse --package librustyrig-patchbay
 [[ $(rrpk_schedule_wave librustyrig-patchbay) == 1 ]]
 rrpk_schedule_validate $(rrpk_selected_build_modules)
-echo 'PASS: patchbay targeting, independent runtime family builds, saved defaults and overrides'
+
+# The prerelease collection must remain a moving branch set, not release pins.
+. scripts/source-refs.sh
+declare -A kinds=() values=()
+rrpk_collection_load "$(rrpk_collection_file v1.2.1-pre)"
+for name in librustyaxe librustyrig-patchbay librrprotocol callsign-lookup \
+            librustyrig rustyrig-rrserver rustyrig-client \
+            rustyrig-rrbridge rustyrig-modems rustyrig-modems-gpl3; do
+    [[ ${kinds[$name]:-} == branch ]]
+    [[ ${values[$name]:-} == v1.2.1-pre ]]
+done
+[[ ${kinds[rustyrig-testdata]:-} == default ]]
+rrpk_scope_parse --package rustyrig-client
+closure=$(rrpk_selected_build_modules | paste -sd' ' -)
+[[ $closure == "librustyaxe librustyrig-patchbay librrprotocol librustyrig rustyrig-client" ]] || {
+    echo "Client must build with patchbay SDK first: $closure" >&2
+    exit 1
+}
+rrpk_schedule_validate $(rrpk_selected_build_modules)
+echo 'PASS: patchbay targeted packages, client SDK dependency, rolling v1.2.1-pre refs'
