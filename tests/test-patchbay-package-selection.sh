@@ -6,6 +6,7 @@ RRPK_CONFIG_FILE=$(mktemp)
 trap 'rm -f "$RRPK_CONFIG_FILE"' EXIT
 . .modules
 . .package-scope.sh
+. packaging/build-schedule.sh
 rrpk_scope_parse --package librustyrig-patchbay-core -j8
 [[ $RRPK_PACKAGE_TARGET == librustyrig-patchbay ]]
 [[ $RRPK_PACKAGE_BINARY == core ]]
