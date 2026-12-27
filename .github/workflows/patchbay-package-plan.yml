@@ -1,0 +1,26 @@
+name: Patchbay package targeting
+on:
+  push:
+    paths:
+      - '.modules'
+      - '.package-scope.sh'
+      - 'packaging/build-config.sh'
+      - 'packaging/build-schedule.sh'
+      - 'tests/test-patchbay-package-selection.sh'
+      - '.github/workflows/patchbay-package-plan.yml'
+  pull_request:
+    paths:
+      - '.modules'
+      - '.package-scope.sh'
+      - 'packaging/build-config.sh'
+      - 'packaging/build-schedule.sh'
+      - 'tests/test-patchbay-package-selection.sh'
+jobs:
+  shell-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate shell syntax
+        run: bash -n toolkit .package-scope.sh .modules packaging/build-config.sh packaging/build-schedule.sh
+      - name: Exercise package selection
+        run: bash tests/test-patchbay-package-selection.sh
