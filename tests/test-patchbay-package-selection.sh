@@ -97,4 +97,11 @@ closure=$(rrpk_selected_build_modules | paste -sd' ' -)
     exit 1
 }
 rrpk_schedule_validate $(rrpk_selected_build_modules)
-echo 'PASS: patchbay targeted packages, client SDK dependency, rolling v1.2.1-pre refs'
+rrpk_scope_parse --package rustyrig-rrserver
+closure=$(rrpk_selected_build_modules | paste -sd' ' -)
+[[ $closure == "librustyaxe librustyrig-patchbay librrprotocol librustyrig rustyrig-rrserver" ]] || {
+    echo "Server must build with patchbay SDK first: $closure" >&2
+    exit 1
+}
+rrpk_schedule_validate $(rrpk_selected_build_modules)
+echo 'PASS: patchbay packages, client/server SDK dependency, rolling v1.2.1-pre refs'
