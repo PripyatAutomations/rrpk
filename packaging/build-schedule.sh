@@ -5,13 +5,7 @@ rrpk_schedule_wave() {
     case "$1" in
         librustyaxe) echo 0 ;;
         librrprotocol|callsign-lookup) echo 1 ;;
-        librustyrig-patchbay)
-            # Catalog and core packages need only librustyaxe. Executable
-            # audio/DSP modules need librustyrig's installed processor SDK.
-            case "${RRPK_PACKAGE_BINARY:-}" in
-                core|dev|logic|routing|timers) echo 1 ;;
-                *) echo 3 ;;
-            esac ;;
+        librustyrig-patchbay) echo 1 ;;
         librustyrig) echo 2 ;;
         rustyrig-rrserver|rustyrig-client|rustyrig-rrbridge|rustyrig-modems|rustyrig-modems-gpl3|rustyrig-testdata) echo 3 ;;
         *) echo "No build dependency schedule for $1" >&2; return 1 ;;
@@ -21,11 +15,7 @@ rrpk_schedule_dependencies() {
     case "$1" in
         librustyaxe|rustyrig-modems-gpl3|rustyrig-testdata) ;;
         librrprotocol|callsign-lookup) echo librustyaxe ;;
-        librustyrig-patchbay)
-            case "${RRPK_PACKAGE_BINARY:-}" in
-                core|dev|logic|routing|timers) echo librustyaxe ;;
-                *) echo librustyaxe librrprotocol librustyrig ;;
-            esac ;;
+        librustyrig-patchbay) echo librustyaxe ;;
         librustyrig) echo librustyaxe librrprotocol ;;
         rustyrig-rrserver|rustyrig-client|rustyrig-rrbridge|rustyrig-modems) echo librustyaxe librrprotocol librustyrig ;;
         *) return 1 ;;
