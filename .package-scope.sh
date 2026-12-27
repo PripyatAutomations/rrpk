@@ -11,6 +11,9 @@ rrpk_scope_parse() {
     local target_explicit=0
     RRPK_BUILD_JOBS=''
     RRPK_BUILD_LOAD=''
+    RRPK_PACKAGE_TARGET=''
+    RRPK_PACKAGE_BINARY=''
+    RRPK_BUILD_DEPENDANTS=0
     RRPK_REF_MODE=''
     RRPK_REF_VALUE=''
     RRPK_WITH_TESTDATA=0
@@ -62,6 +65,28 @@ rrpk_scope_parse() {
                     --all) server=1; client=1; target_explicit=1 ;;
                 esac ;;
 
+            --package|--package=*)
+                local package_name=''
+                if [[ $1 == *=* ]]; then
+                    package_name=${1#*=}
+                else
+                    (($# >= 2)) || { echo "Missing package name after --package" >&2; return 2; }
+                    shift
+                    package_name=$1
+                fi
+                [[ -z $RRPK_PACKAGE_TARGET ]] || { echo "Select only one package" >&2; return 2; }
+                case "$package_name" in
+                    librustyrig-patchbay-core|librustyrig-patchbay-dev|librustyrig-patchbay-logic|librustyrig-patchbay-routing|librustyrig-patchbay-timers)
+                        RRPK_PACKAGE_TARGET=librustyrig-patchbay
+                        RRPK_PACKAGE_BINARY=${package_name#librustyrig-patchbay-}
+                        ;;
+                    librustyaxe|librrprotocol|callsign-lookup|librustyrig|librustyrig-patchbay|rustyrig-rrserver|rustyrig-client|rustyrig-rrbridge|rustyrig-modems)
+                        RRPK_PACKAGE_TARGET=$package_name ;;
+                    *) echo "Unsupported package/source target: $package_name" >&2; return 2 ;;
+                esac
+                ;;
+            --with-dependants|--with-dependents)
+                RRPK_BUILD_DEPENDANTS=1 ;;
             --with-testdata) RRPK_WITH_TESTDATA=1 ;;
             --headless-audio) RRPK_HEADLESS_AUDIO=1 ;;
             --audio-backends)
@@ -120,6 +145,10 @@ rrpk_scope_parse() {
     if [[ -n $RRPK_BUILD_JOBS && ! $RRPK_BUILD_JOBS =~ ^[1-9][0-9]*$ ]]; then
         printf 'Invalid job count: %s (expected a positive integer)\n' "$RRPK_BUILD_JOBS" >&2
         return 2
+    fi
+    if [[ -n $RRPK_PACKAGE_BINARY && $RRPK_BUILD_DEPENDANTS == 1 ]]; then
+        # Building dependent packages also requires the sibling modules.
+        RRPK_PACKAGE_BINARY=''
     fi
     if ((!server && !client)); then
         echo "No selected server/client target; run ./toolkit menuconfig." >&2
