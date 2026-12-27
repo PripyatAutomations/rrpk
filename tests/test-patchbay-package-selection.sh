@@ -64,13 +64,13 @@ RRPK_CFG_JOBS=3
 RRPK_CFG_LOAD=2
 sig2=$(rrpk_config_signature)
 [[ $sig1 == "$sig2" ]]
-# Runtime block families must wait until the librustyrig DSP SDK exists.
+# Runtime block families now own their DSP SDK and need no librustyrig build.
 for family in audio dsp; do
     rrpk_scope_parse --package "librustyrig-patchbay-$family"
     [[ $RRPK_PACKAGE_BINARY == "$family" ]]
     [[ $(rrpk_module_build_profiles librustyrig-patchbay) == "pkg.rrpb.$family-only" ]]
-    [[ $(rrpk_schedule_wave librustyrig-patchbay) == 3 ]]
-    [[ $(rrpk_selected_build_modules | paste -sd' ' -) == "librustyaxe librustyrig-patchbay librrprotocol librustyrig" ]]
+    [[ $(rrpk_schedule_wave librustyrig-patchbay) == 1 ]]
+    [[ $(rrpk_selected_build_modules | paste -sd' ' -) == "librustyaxe librustyrig-patchbay" ]]
 done
 rrpk_scope_parse --package librustyrig-patchbay-core
 [[ $(rrpk_schedule_wave librustyrig-patchbay) == 1 ]]
@@ -78,4 +78,4 @@ rrpk_scope_parse --package librustyrig-patchbay-core
 rrpk_scope_parse --package librustyrig-patchbay
 [[ $(rrpk_schedule_wave librustyrig-patchbay) == 3 ]]
 rrpk_schedule_validate $(rrpk_selected_build_modules)
-echo 'PASS: patchbay targeting, runtime dependency waves, saved defaults and overrides'
+echo 'PASS: patchbay targeting, independent runtime family builds, saved defaults and overrides'
