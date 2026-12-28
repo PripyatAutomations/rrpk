@@ -2,6 +2,7 @@
 # rrpk build feature plan. Settings are data, not executable shell code.
 # This file may be sourced by build, update, clean, and dependency helpers.
 rrpk_config_defaults() {
+    RRPK_CFG_COLLECTION=dev  # Rolling remote default branches (main/master)
     RRPK_CFG_SERVER=1
     RRPK_CFG_CLIENT=1
     RRPK_CFG_ESP32=0
@@ -74,7 +75,7 @@ rrpk_config_defaults() {
     fi
 }
 rrpk_config_keys() {
-    printf '%s\n' SERVER CLIENT ESP32 PULSE ALSA FWDSP BRIDGE MODEMS MODEMS_GPL3 CALLSIGN \
+    printf '%s\n' COLLECTION SERVER CLIENT ESP32 PULSE ALSA FWDSP BRIDGE MODEMS MODEMS_GPL3 CALLSIGN \
         SERVER_HAMLIB SERVER_GPSD SERVER_UDEV SERVER_GPIO SERVER_RTLSDR SERVER_HTTP HTTP_CURL CLIENT_GTK CLIENT_CODECS CLIENT_RTLSDR DEBUG_SYMBOLS JOBS LOAD \
         GPL3_DOMINO GPL3_CONTESTIA GPL3_THROB GPL3_OLIVIA GPL3_PSK GPL3_IFKP GPL3_FSQ GPL3_RSID GPL3_PI4 GPL3_WSPR \
         MODEM_TX MODEM_FT8 MODEM_FT4 MODEM_WEFAX MODEM_APRS MODEM_MULTIMON MODEM_RTTY MODEM_HELL MODEM_MFSK MODEM_NAVTEX MODEM_THOR MODEM_CW MODEM_TIME MODEM_SSTV MODEM_MODEM73 MODEM_MERCURY MODEM_DATA2G MODEM_FMLINK MODEM_ACARS
@@ -108,7 +109,7 @@ rrpk_config_load() {
                 continue ;;
         esac
         case "$key" in
-            RRPK_CFG_SERVER|RRPK_CFG_CLIENT|RRPK_CFG_ESP32|RRPK_CFG_PULSE|RRPK_CFG_ALSA|\
+            RRPK_CFG_COLLECTION|RRPK_CFG_SERVER|RRPK_CFG_CLIENT|RRPK_CFG_ESP32|RRPK_CFG_PULSE|RRPK_CFG_ALSA|\
             RRPK_CFG_FWDSP|RRPK_CFG_BRIDGE|RRPK_CFG_MODEMS|RRPK_CFG_MODEMS_GPL3|RRPK_CFG_CALLSIGN|\
             RRPK_CFG_SERVER_HAMLIB|RRPK_CFG_SERVER_GPSD|RRPK_CFG_SERVER_UDEV|RRPK_CFG_SERVER_GPIO|\
             RRPK_CFG_SERVER_RTLSDR|RRPK_CFG_SERVER_HTTP|RRPK_CFG_HTTP_CURL|RRPK_CFG_CLIENT_GTK|RRPK_CFG_CLIENT_CODECS|RRPK_CFG_CLIENT_RTLSDR|RRPK_CFG_DEBUG_SYMBOLS|RRPK_CFG_JOBS|RRPK_CFG_LOAD|\
@@ -135,6 +136,9 @@ rrpk_config_load() {
             *) echo "Unknown build setting $key in $file" >&2; return 2 ;;
         esac
         case "$key" in
+            RRPK_CFG_COLLECTION)
+                [[ $value =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ ]] ||
+                    { echo "Invalid collection name in $file: $value" >&2; return 2; } ;;
             RRPK_CFG_JOBS)
                 [[ $value =~ ^[1-9][0-9]*$ ]] || { echo "Invalid $key=$value (positive integer required)" >&2; return 2; } ;;
             RRPK_CFG_LOAD)
@@ -148,6 +152,9 @@ rrpk_config_load() {
     rrpk_config_validate
 }
 rrpk_config_validate() {
+    [[ ${RRPK_CFG_COLLECTION:-} =~ ^[a-zA-Z0-9][a-zA-Z0-9._-]*$ ]] || {
+        echo "Invalid collection name" >&2; return 2;
+    }
     [[ ${RRPK_CFG_JOBS:-} =~ ^[1-9][0-9]*$ ]] || { echo "Invalid build jobs count" >&2; return 2; }
     [[ ${RRPK_CFG_LOAD:-} == inherit || ${RRPK_CFG_LOAD:-} == unlimited || ${RRPK_CFG_LOAD:-} =~ ^[0-9]+([.][0-9]+)?$ ]] ||
         { echo "Invalid make load average setting" >&2; return 2; }
