@@ -29,8 +29,8 @@ BUILD & INSTALL
   modules [-jN]                 Build/install all patchbay module packages.
   -c dev modules [-jN]          Short form for development patchbay rebuild.
   reinstall [-jN]               Build and install the saved selection.
-  install                       Install verified packages, or offer to build.
-  uninstall                     Remove selected packages; preserve user state.
+  install [-jN]                 Configure if needed, build and install selection.
+  uninstall                     Purge selected RustyRig packages/conffiles; keep personal data.
   purge                         Purge selected packages and system conffiles (where supported).
   win64-deps                    Install Linux MinGW-w64/NSIS tools or MSYS2 UCRT64 SDK.
   win64-build                   Build native Win64 client on MSYS2 UCRT64.
@@ -41,7 +41,7 @@ BUILD & INSTALL
   restore                       Restore last known-good Debian packages.
 
 CONFIGURE & DEPENDENCIES
-  menuconfig                    Choose components interactively.
+  menuconfig                    Update sources, choose collection and components.
   config-show                   Show individual saved feature switches.
   plan                          Show selected sources and Debian profiles.
   deps-list                     Preview selected build dependencies.
@@ -107,9 +107,16 @@ rrpk_toolkit_require_menuconfig() {
    if [[ ${CI:-} == true || ${RRPK_CI_EPHEMERAL:-0} == 1 || ${RRPK_ALLOW_UNCONFIGURED:-0} == 1 ]]; then
       return 0
    fi
-   echo 'RustyRig build configuration has not been saved yet.' >&2
-   echo 'Before building, run: ./toolkit menuconfig' >&2
-   echo 'Then retry your build command.' >&2
+   if [[ $action == install || $action == reinstall ]]; then
+      echo 'No saved configuration; opening menuconfig before package build.' >&2
+      bash "$root/packaging/menuconfig.sh" || return $?
+      [[ -f $conf && -r $conf ]] || {
+         echo 'menuconfig did not save a build selection; refusing installation.' >&2
+         return 2
+      }
+      return 0
+   fi
+   echo 'No build selection. Run ./toolkit menuconfig first.' >&2
    return 2
 }
 if [[ ${0##*/} == reinstall.sh ]]; then
@@ -164,9 +171,24 @@ case "$action" in
       rrpk_toolkit_require_menuconfig || exit $? ;;
 esac
 case "$action" in
-   install-deps) exec bash "$root/scripts/install-deps.sh" "$@" ;;
-   reinstall) rrpk_package_dispatch reinstall "$@" ;;
-   install) rrpk_package_dispatch install "$@" ;;
+   install-deps)
+      . "$root/packaging/sudo-consent.sh"
+      if [[ $(rrpk_package_family) != brew ]]; then
+         rrpk_sudo_consent 'installing build dependencies' || exit $?
+      fi
+      exec bash "$root/scripts/install-deps.sh" "$@" ;;
+   reinstall)
+      . "$root/packaging/sudo-consent.sh"
+      if [[ $(rrpk_package_family) != brew ]]; then
+         rrpk_sudo_consent 'rebuilding and reinstalling RustyRig' || exit $?
+      fi
+      rrpk_package_dispatch reinstall "$@" ;;
+   install)
+      . "$root/packaging/sudo-consent.sh"
+      if [[ $(rrpk_package_family) != brew ]]; then
+         rrpk_sudo_consent 'building and installing RustyRig' || exit $?
+      fi
+      exec bash "$root/toolkit" build "$@" ;;
    help|-h|--help) usage ;;
    menuconfig) exec bash "$root/packaging/menuconfig.sh" "$@" ;;
    config-show)
@@ -265,8 +287,18 @@ case "$action" in
    indent) exec bash "$root/scripts/indent-all.sh" "$@" ;;
    restore) exec bash "$root/packaging/restore-last-good.sh" "$@" ;;
    repair-callsign) exec bash "$root/hotfix/repair-callsign-overlap.sh" "$@" ;;
-   uninstall) rrpk_package_dispatch uninstall "$@" ;;
-   purge) rrpk_package_dispatch purge "$@" ;;
+   uninstall|purge)
+      . "$root/packaging/sudo-consent.sh"
+      if [[ $(rrpk_package_family) != brew ]]; then
+         rrpk_sudo_consent 'purging RustyRig packages and system conffiles' || exit $?
+      fi
+      # Debian uninstall is a package-level purge (personal state is excluded).
+      # Other package families keep their existing supported semantics.
+      if [[ $(rrpk_package_family) == deb ]]; then
+         rrpk_package_dispatch purge "$@"
+      else
+         rrpk_package_dispatch "$action" "$@"
+      fi ;;
    win64-deps) exec bash "$root/packaging/windows/install-cross-deps.sh" "$@" ;;
    win64-build) exec bash "$root/packaging/build-win64-cross.sh" "$@" ;;
    win64-installer) exec bash "$root/packaging/windows/installer.sh" "$@" ;;
