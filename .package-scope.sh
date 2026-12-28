@@ -18,6 +18,7 @@ rrpk_scope_parse() {
     RRPK_REF_MODE=''
     RRPK_REF_VALUE=''
     RRPK_WITH_TESTDATA=0
+    RRPK_DEFAULT_COLLECTION=${RRPK_CFG_COLLECTION:-dev}
     RRPK_AUDIO_BACKENDS=keep  # explicit keep remains a non-removing upgrade
     local audio_explicit=0
     RRPK_HEADLESS_AUDIO=0
