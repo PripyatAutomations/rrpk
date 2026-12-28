@@ -498,6 +498,53 @@ rrpk_install_module() {
         fi
     fi
 
+    # On a first install, configure the base server in its own APT transaction.
+    # Otherwise dpkg continues configuring all optional packages after a
+    # failed server postinst, leaving a misleading cascade of broken add-ons.
+    # Do NOT split upgrades: installed optional packages may pin the old
+    # server version, requiring the base and add-ons in one transaction.
+    if [[ $x == rustyrig-rrserver ]]; then
+        local base_server_deb='' base_server_status='' base_server_version=''
+        local -a base_server_transaction=()
+        for deb_item in "${packages[@]}"; do
+            if [[ $(dpkg-deb -f "$deb_item" Package) == rustyrig-server ]]; then
+                base_server_deb=$deb_item
+            elif [[ $(dpkg-deb -f "$deb_item" Package) == rustyrig-fwdsp ]]; then
+                # A legacy server may have pinned FWDSP to the old version;
+                # when staged above, keep that dependency with the server.
+                base_server_transaction+=("$deb_item")
+            fi
+        done
+        base_server_status=$(dpkg-query -W -f='${Status}' rustyrig-server 2>/dev/null || true)
+        if [[ -n $base_server_deb && $base_server_status != 'install ok installed' ]]; then
+            base_server_transaction=("$base_server_deb" "${base_server_transaction[@]}")
+            rrpk_note step INSTALL "Configuring base rustyrig-server before optional modules"
+            local base_plan
+            base_plan=$(LC_ALL=C rrpk_as_root apt-get --assume-no --no-remove \
+                --no-install-recommends --simulate install -- "${base_server_transaction[@]}") || {
+                echo "Base server dependency preflight failed. Nothing from the server package set was installed." >&2
+                exit 1
+            }
+            if grep -Eq '^(Remv |Purg )' <<< "$base_plan"; then
+                echo "APT proposes removing packages for base server setup. Refusing." >&2
+                grep -E '^(Remv |Purg )' <<< "$base_plan" >&2
+                exit 1
+            fi
+            if ! rrpk_as_root apt-get install -y --no-remove \
+                 --no-install-recommends -- "${base_server_transaction[@]}"; then
+                echo "Base rustyrig-server failed configuration; optional server modules were NOT installed." >&2
+                echo "Inspect dpkg --audit and the rustyrig-server postinst error above." >&2
+                exit 1
+            fi
+            base_server_version=$(dpkg-deb -f "$base_server_deb" Version)
+            if [[ $(dpkg-query -W -f='${Status} ${Version}' rustyrig-server 2>/dev/null || true) != \
+                  "install ok installed $base_server_version" ]]; then
+                echo "Base rustyrig-server is not fully configured at $base_server_version; stopping." >&2
+                exit 1
+            fi
+        fi
+    fi
+
     RRPK_REPORT_STAGE="installing $source"
     rrpk_note step INSTALL "[$module_index/$module_total] $source: ${#packages[@]} packages"
     # Shared SDK upgrades can make APT propose removing an installed
