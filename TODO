@@ -1,3 +1,12 @@
+* Improve cluster-wide caching of outside resources, so clients dont have to keep fetching
+  - map layers
+  - SDR directories
+
+* Per widget selection of visibility:
+  - checkboxes in a tree for each tab type
+    - existing/remembered tabs (show red for inactive)
+  - (Un)Select All checkbox
+
 * Add spot reporting for decodes where possible
 
 * MIDI interfaces
