@@ -38,6 +38,10 @@ rrpk_cache_reuse() {
     local cache="deb/.rrpk-build-cache/$module" changes
     local -a reused=() restore=()
     RRPK_REUSED_DEBS=()
+    if [[ ${RRPK_FORCE_REBUILD:-0} == 1 ]]; then
+        rrpk_cache_miss "$module" 'explicit reinstall requires fresh compilation'
+        return 1
+    fi
     if [[ -e .rrpk-build-state/$module.pending ]]; then
         rrpk_cache_miss "$module" 'explicit rebuild pending'; return 1
     fi
