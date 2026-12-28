@@ -6,6 +6,16 @@ cd "$(dirname -- "$0")/.."
 . packaging/build-config.sh
 . packaging/manager.sh
 rrpk_config_load
+# Refresh current source collection before editing the selection. Any toolkit
+# self-update requiring restart exits 75; do not mix old and new scripts.
+if [[ ${RRPK_MENUCONFIG_SKIP_SETUP:-0} != 1 &&
+      ${RRPK_MENUCONFIG_SKIP_UPDATE:-0} != 1 ]]; then
+    bash scripts/update-all.sh --collection "$RRPK_CFG_COLLECTION" || {
+        rc=$?
+        ((rc!=75)) || echo 'Toolkit changed: rerun ./toolkit menuconfig.' >&2
+        exit "$rc"
+    }
+fi
 # Interactive launchers frequently redirect stdin or stderr (tee, wrappers,
 # IDEs), even when a real controlling TTY is available. Use /dev/tty rather
 # than requiring the inherited standard streams to be terminals.
@@ -122,6 +132,40 @@ menu_apply() {
     done <<< "$selected"
 }
 flag() { local key="RRPK_CFG_$1"; if ((${!key})); then printf ON; else printf OFF; fi; }
+# Source selection is part of the saved menuconfig contract. New installs
+# follow each repository's remote default via the built-in dev collection.
+menu_collections() {
+    local file name choice
+    local -a items=()
+    local -A listed=()
+    shopt -s nullglob
+    for file in collections/dev.refs collections/*.refs .rrpk-collections/*.refs; do
+        [[ -f $file ]] || continue
+        name=${file##*/}
+        name=${name%.refs}
+        [[ -z ${listed[$name]+x} ]] || continue
+        listed[$name]=1
+        if [[ $name == dev ]]; then
+            items+=("$name" "Rolling development (main/master)")
+        elif [[ $file == .rrpk-collections/* ]]; then
+            items+=("$name" "Local source collection")
+        else
+            items+=("$name" "Saved source collection")
+        fi
+    done
+    shopt -u nullglob
+    (("${#items[@]}")) || { echo 'Missing collections/dev.refs' >&2; return 2; }
+    : > "$menu_choices"
+    whiptail --backtitle "RustyRig rrpk build configuration" \
+        --title "Source collection" --default-item "$RRPK_CFG_COLLECTION" \
+        --menu "Select sources to build (dev follows remote main/master)." \
+        "$menu_height" "$menu_width" "$menu_list_height" \
+        "${items[@]}" </dev/tty >/dev/tty 2>"$menu_choices" || return $?
+    choice=$(< "$menu_choices")
+    [[ -n ${listed[$choice]+x} ]] || { echo "Invalid source collection: $choice" >&2; return 2; }
+    RRPK_CFG_COLLECTION=$choice
+}
+menu_collections || exit $?
 menu_checklist "1/5: What to build" \
     "Select the targets. Space toggles; Tab moves to Next/Cancel." \
     SERVER "Native RustyRig server" "$(flag SERVER)" \
@@ -266,6 +310,10 @@ rrpk_config_save
 menu_cleanup
 echo "Build configuration saved: $(rrpk_config_path)"
 echo "Review selections with: ./toolkit config-show"
+echo "Selected source collection: $RRPK_CFG_COLLECTION"
+if [[ ${RRPK_MENUCONFIG_SKIP_SETUP:-0} != 1 ]]; then
+    bash scripts/fetch-all.sh --collection "$RRPK_CFG_COLLECTION" || exit $?
+fi
 if [[ ${RRPK_MENUCONFIG_SKIP_SETUP:-0} == 1 ]]; then
     if [[ $(uname -s) == Darwin ]]; then
         echo "Next: ./toolkit deps-list && ./toolkit install-deps && ./toolkit build"
