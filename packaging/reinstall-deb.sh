@@ -20,4 +20,7 @@ rrpk_last_good_backup "$PWD"
 # makefile can abort the reinstall before build-debs.sh gets to update.
 # Incremental builds reuse verified, unchanged SDK packages. Do not run
 # distclean here: it defeats caching and needlessly rebuilds every library.
+# Reinstall means rebuild every selected source, not merely reuse verified
+# binaries. The normal build/install path retains incremental caching.
+export RRPK_FORCE_REBUILD=1
 exec ./packaging/build-debs.sh "$@"
