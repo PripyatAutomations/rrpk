@@ -52,6 +52,17 @@ profile=$(rrpk_config_profiles rustyrig-modems-gpl3)
 [[ " $profile " != *' pkg.rustyrig.gpl3.mt63 '* ]]
 [[ " $profile " != *' pkg.rustyrig.gpl3.pskr '* ]]
 [[ " $profile " != *' pkg.rustyrig.gpl3.psk8 '* ]]
+# Existing operator config files may contain previously enabled optional
+# Node/WASM flags. Accept them only as discarded legacy settings.
+printf '%s\n' 'RRPK_CFG_GPL3_MT63=1' 'RRPK_CFG_GPL3_PSKR=1' \
+    'RRPK_CFG_GPL3_PSK8=1' >> "$RRPK_CONFIG_FILE"
+rrpk_config_load
+rrpk_config_save
+! grep -Eq '^RRPK_CFG_GPL3_(MT63|PSKR|PSK8)=' "$RRPK_CONFIG_FILE"
+profile=$(rrpk_config_profiles rustyrig-modems-gpl3)
+[[ " $profile " != *' pkg.rustyrig.gpl3.mt63 '* ]]
+[[ " $profile " != *' pkg.rustyrig.gpl3.pskr '* ]]
+[[ " $profile " != *' pkg.rustyrig.gpl3.psk8 '* ]]
 
 grep -Fq 'modem_add MODEM_FMLINK "FMlink KISS RX (MIT' packaging/menuconfig.sh
 if grep -Fq 'SSTV (upstream license required)' packaging/menuconfig.sh; then
