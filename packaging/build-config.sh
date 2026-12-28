@@ -264,9 +264,6 @@ rrpk_config_profiles() {
                 key="RRPK_CFG_GPL3_${modem^^}"
                 (("${!key}")) || result+=("pkg.rustyrig.gpl3.no-$modem")
             done
-                key="RRPK_CFG_GPL3_${modem^^}"
-                (("${!key}")) && result+=("pkg.rustyrig.gpl3.$modem")
-            done
             ;;
         rustyrig-modems)
             local modem key
