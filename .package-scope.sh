@@ -166,6 +166,12 @@ rrpk_scope_parse() {
             return 2
         fi
     fi
+    # Use saved collection only when no explicit -b/-t/-c/--default-refs
+    # overrides it. dev always resolves each remote's default branch.
+    if [[ -z $RRPK_REF_MODE ]]; then
+        RRPK_REF_MODE=collection
+        RRPK_REF_VALUE=${RRPK_DEFAULT_COLLECTION:-dev}
+    fi
     RRPK_CFG_SERVER=$server
     RRPK_CFG_CLIENT=$client
     if ((server && client)); then RRPK_SCOPE=all
