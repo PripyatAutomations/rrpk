@@ -1,3 +1,5 @@
+* Add spot reporting for decodes where possible
+
 * MIDI interfaces
   - Control surfaces (knobs, sliders, etc)
   - General midi for synth blocks (yes...)
