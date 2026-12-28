@@ -542,6 +542,16 @@ rrpk_install_module() {
                 echo "Base rustyrig-server is not fully configured at $base_server_version; stopping." >&2
                 exit 1
             fi
+            local base_audit
+            base_audit=$(rrpk_as_root dpkg --audit) || {
+                echo "Unable to verify dpkg after base server configuration." >&2
+                exit 1
+            }
+            if [[ -n $base_audit ]]; then
+                printf 'dpkg reports unfinished packages after base server setup:\n%s\n' "$base_audit" >&2
+                echo 'Optional server modules will not be installed.' >&2
+                exit 1
+            fi
         fi
     fi
 
