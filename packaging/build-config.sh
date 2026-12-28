@@ -100,6 +100,13 @@ rrpk_config_load() {
         [[ $line == *=* ]] || { echo "Malformed build setting in $file: $line" >&2; return 2; }
         key=${line%%=*}
         value=${line#*=}
+        # Old saved selections must never resurrect retired Node/WASM
+        # adapters. Ignore these three known keys when loading legacy
+        # configs; the next menuconfig save omits them permanently.
+        case "$key" in
+            RRPK_CFG_GPL3_MT63|RRPK_CFG_GPL3_PSKR|RRPK_CFG_GPL3_PSK8)
+                continue ;;
+        esac
         case "$key" in
             RRPK_CFG_SERVER|RRPK_CFG_CLIENT|RRPK_CFG_ESP32|RRPK_CFG_PULSE|RRPK_CFG_ALSA|\
             RRPK_CFG_FWDSP|RRPK_CFG_BRIDGE|RRPK_CFG_MODEMS|RRPK_CFG_MODEMS_GPL3|RRPK_CFG_CALLSIGN|\
