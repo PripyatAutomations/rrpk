@@ -70,7 +70,7 @@ SOURCE SELECTION
 TESTS & MAINTENANCE
   test [--with-testdata]        Run project test suite.
   indent [--check|--self-test]  Format/check tracked first-party C sources.
-  cleanup                       Clean packages and build objects.
+  clean|cleanup                 Clean packages and build objects.
   distclean                     Force a full rebuild next time.
   chroot                        Create/update clean Debian build chroot.
   repair-callsign [version]     Repair legacy r31 package ownership.
@@ -256,7 +256,7 @@ case "$action" in
          exec bash "$root/scripts/macos/toolkit-build.sh" "$@"
       fi
       exec bash "$root/packaging/build-nopkg.sh" "$@" ;;
-   cleanup|distclean)
+   clean|cleanup|distclean)
       if [[ $(rrpk_package_family) == brew ]]; then
          work=${RRPK_MACOS_WORK:-"$root/build/macos"}
          # Retain checked-out sources and user's Homebrew installation.
