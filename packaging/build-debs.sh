@@ -244,18 +244,12 @@ for module in "${optional_deb_modules[@]}"; do
 done
 
 
-# A module is reusable only when its source/build inputs and every
-# installed output match a checksum-verified successful build.
+# Source-local build keys and independently retained verified artifacts.
 mkdir -p deb/.rrpk-build-cache
-rrpk_dependency_key="rrpk-package-cache-v3"
-rrpk_sdk_parent_key=''
-rrpk_core_key=''
-# Independent workers consume SDK header contents, not the firmware binary's
-# changing revision. A firmware implementation-only change must not rebuild
-# receiver modules or modem workers when their public build inputs are stable.
+. packaging/build-cache.sh
 rrpk_sdk_header_key() {
     local roots=() root
-    for root in librustyrig rustyrig rrgpio rrbridge libfwdspmgr fwdsp; do
+    for root in librustyrig rustyrig rrgpio rrbridge libfwdspmgr fwdsp rrpb; do
         [[ ! -d /usr/include/$root ]] || roots+=("/usr/include/$root")
     done
     ((${#roots[@]})) || { echo "rustyrig-dev headers are not installed" >&2; return 1; }
@@ -264,86 +258,12 @@ rrpk_sdk_header_key() {
         xargs -0 -r sha256sum |
         sha256sum | awk '{print $1}'
 }
-rrpk_build_key() {
-    local module=$1 profiles=$2 options
-    # Parallelism changes speed, not compiled functionality.
-    options=$(sed -E 's/(^|[[:space:]])parallel=[^[:space:]]+//g' \
-        <<< "${DEB_BUILD_OPTIONS:-}" | xargs)
-    {
-        printf '%s\n' "$rrpk_dependency_key" "module=$module" \
-            "profiles=$profiles" "arch=$(dpkg --print-architecture)" \
-            "options=$options" "requested-revision=${RRPK_BUILD_REVISION:-local}" "CFLAGS=${CFLAGS:-}" \
-            "CPPFLAGS=${CPPFLAGS:-}" "LDFLAGS=${LDFLAGS:-}" \
-            "compiler=$(gcc -dumpfullversion -dumpversion 2>/dev/null || true)"
-        if [[ $module == rustyrig-modems ]]; then
-            printf 'sstv=%s\n' "$WITH_SSTV"
-        fi
-        sha256sum -- packaging/build-debs.sh .modules .package-scope.sh packaging/build-config.sh packaging/rebuild-state.sh packaging/build-schedule.sh
-        git -C "src/$module" rev-parse HEAD
-        git -C "src/$module" diff --binary HEAD --
-        git -C "src/$module" submodule status --recursive 2>/dev/null || true
-    } | sha256sum | awk '{print $1}'
-}
-rrpk_cache_reuse() {
-    local module=$1 wanted=$2 file name version arch query installed hash key
-    local cache="deb/.rrpk-build-cache/$module"
-    local -a reused=()
-    [[ ! -e .rrpk-build-state/$module.pending && -s $cache ]] || return 1
-    IFS= read -r key < "$cache"
-    [[ $key == "$wanted" ]] || return 1
-    # Unknown source files are not captured by git diff HEAD. Do not
-    # claim a clean cache hit if they might participate in the build.
-    if git -C "src/$module" ls-files --others --exclude-standard |
-       grep -Eq '(^debian/|(^|/)(Makefile|GNUmakefile|CMakeLists.txt|meson.build)$|\.(c|h|cc|cpp|S|mk|in|pl|pm|sh|py|rs|go|proto|json|yaml|yml)$)'; then
-        return 1
-    fi
-    while read -r hash file; do
-        [[ $hash =~ ^[0-9a-f]{64}$ &&
-           $file =~ ^[A-Za-z0-9][A-Za-z0-9.+_~:%-]*\.deb$ &&
-           -f deb/$file ]] || return 1
-        name=$(dpkg-deb -f "deb/$file" Package 2>/dev/null) || return 1
-        version=$(dpkg-deb -f "deb/$file" Version 2>/dev/null) || return 1
-        arch=$(dpkg-deb -f "deb/$file" Architecture 2>/dev/null) || return 1
-        rrpk_scope_package "$name" || return 1
-        # A deferred worker is built but intentionally not installed while an
-        # older server pins its exact version. Server/all builds must revisit
-        # that package rather than treating its build cache as installed.
-        if [[ $name == rustyrig-fwdsp && $RRPK_SCOPE != client ]]; then
-            installed=$(dpkg-query -W -f='${Status} ${Version}' rustyrig-fwdsp 2>/dev/null || true)
-            [[ $installed == "install ok installed $version" ]] || return 1
-        fi
-        if [[ $name == *-dbgsym ]] && ((!RRPK_CFG_DEBUG_SYMBOLS)); then
-            reused+=("$file")
-            continue
-        fi
-        if rrpk_audio_package_selected "$name"; then
-            query=$name
-            [[ $arch == all ]] || query="$name:$arch"
-            installed=$(dpkg-query -W -f='${Status} ${Version}' "$query" 2>/dev/null || true)
-            [[ $installed == "install ok installed $version" ]] || return 1
-        fi
-        reused+=("$file")
-    done < <(tail -n +2 "$cache")
-    (("${#reused[@]}")) || return 1
-    (cd deb && tail -n +2 ".rrpk-build-cache/$module" |
-        sha256sum --check --status) || return 1
-    RRPK_REUSED_DEBS=("${reused[@]}")
-}
-rrpk_cache_store() {
-    local module=$1 wanted=$2 tmp; shift 2
-    tmp=$(mktemp "deb/.rrpk-build-cache/.$module.XXXXXXXX")
-    {
-        printf '%s\n' "$wanted"
-        (cd deb && sha256sum -- "$@")
-    } > "$tmp" || { rm -f -- "$tmp"; return 1; }
-    mv -f -- "$tmp" "deb/.rrpk-build-cache/$module"
-}
 
 . packaging/build-schedule.sh
 
 # Source names and output prefixes must be unique because dpkg-buildpackage
 # writes binary artifacts into the shared src/ parent directory.
-declare -A module_key=() module_source=() module_profile=() module_started_at=() module_number=() seen_source=() module_needs_build=()
+declare -A module_key=() module_inputs=() module_source=() module_profile=() module_started_at=() module_number=() seen_source=() module_needs_build=()
 selected_modules=()
 for x in $BUILD; do
     if [[ $x == rustyrig-client && $RRPK_SCOPE == server ]]; then
@@ -693,7 +613,7 @@ rrpk_install_module() {
         printf 'Unfinished dpkg operations after installing %s:\n%s\n' "$source" "$audit" >&2
         exit 1
     fi
-    rrpk_cache_store "$x" "$cache_key" "${debs[@]}"
+    rrpk_cache_store "$x" "$cache_key" "${module_inputs[$x]}" "${debs[@]}"
     rrpk_rebuild_complete "$x" "deb.$RRPK_SCOPE"
     rrpk_note ok DONE "[$module_index/$module_total] $source: ${#debs[@]} packages ($(rrpk_duration "$((SECONDS-module_started))"))"
 
@@ -765,7 +685,7 @@ for wave in 0 1 2 3; do
         module_profile[$x]=$build_profiles
         # Hash actual upstream build keys rather than the preceding unrelated
         # component. Workers retain the stable SDK-header cache boundary.
-        rrpk_dependency_key="rrpk-package-cache-v3"
+        rrpk_dependency_key=""
         for dep in $(rrpk_schedule_dependencies "$x"); do
             [[ -n ${module_key[$dep]:-} ]] || { echo "Missing dependency key: $x -> $dep" >&2; exit 1; }
             if [[ $dep == librustyrig && ( $x == rustyrig-rrbridge || $x == rustyrig-modems ) ]]; then
@@ -775,9 +695,11 @@ for wave in 0 1 2 3; do
                 rrpk_dependency_key+="/${module_key[$dep]}"
             fi
         done
-        cache_key=$(rrpk_build_key "$x" "$build_profiles")
+        inputs=$(rrpk_build_inputs "$x" "$build_profiles") || exit 1
+        cache_key=$(printf '%s\n' "$inputs" | sha256sum | awk '{print $1}')
         module_key[$x]=$cache_key
-        if rrpk_cache_reuse "$x" "$cache_key"; then
+        module_inputs[$x]=$inputs
+        if rrpk_cache_reuse "$x" "$cache_key" "$inputs"; then
             rrpk_note ok CACHED "[$module_index/$module_total] $source: ${#RRPK_REUSED_DEBS[@]} verified packages"
             current_build_debs+=("${RRPK_REUSED_DEBS[@]}")
             reused_count=$((reused_count + ${#RRPK_REUSED_DEBS[@]}))

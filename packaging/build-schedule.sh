@@ -16,7 +16,7 @@ rrpk_schedule_dependencies() {
         librustyaxe|rustyrig-modems-gpl3|rustyrig-testdata) ;;
         librrprotocol|callsign-lookup) echo librustyaxe ;;
         librustyrig-patchbay) echo librustyaxe ;;
-        librustyrig) echo librustyaxe librrprotocol ;;
+        librustyrig) echo librustyaxe librrprotocol librustyrig-patchbay ;;
         rustyrig-client) echo librustyaxe librrprotocol librustyrig librustyrig-patchbay ;;
         rustyrig-rrserver) echo librustyaxe librrprotocol librustyrig librustyrig-patchbay ;;
         rustyrig-rrbridge|rustyrig-modems) echo librustyaxe librrprotocol librustyrig ;;

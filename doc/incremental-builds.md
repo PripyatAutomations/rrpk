@@ -16,7 +16,10 @@ A package can be reused only when:
 - No untracked source/build-input files are present that would invalidate the
   tracked Git comparison.
 
-The cache lives in `deb/.rrpk-build-cache/`; it is local to the checkout
+The cache lives in `deb/.rrpk-build-cache/`; each source keeps a private copy of
+its latest verified binaries so a targeted build cannot evict unrelated packages.
+The public `deb/` directory still contains only the current successful selection.
+It is local to the checkout
 and is not a source-controlled release artifact. A cache miss simply performs
 the normal build and verifies the installed package set. Invalid or missing
 cached artifacts are never silently treated as successful builds.
@@ -24,7 +27,11 @@ cached artifacts are never silently treated as successful builds.
 Build parallelism (`-jN`) does not invalidate package content. Changing the
 client/server build profile can rebuild `rustyrig-fw`, but does not on its
 own force an unchanged shared library to rebuild. Relevant changes to a shared
-library invalidate downstream packages.
+library invalidate downstream packages. The fingerprint includes the actual
+compiler recipe, not reporting, APT installation policy or unrelated toolkit
+scripts. Each cache miss reports why: changed key components, untracked source
+input, missing/corrupt artifact, or mismatched installed package. A one-time
+cache schema upgrade from v3 to v4 rebuilds the selected sources.
 
 To deliberately rebuild from scratch:
 
