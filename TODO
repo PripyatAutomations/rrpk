@@ -8,6 +8,8 @@
   - (Un)Select All checkbox
 
 * Add spot reporting for decodes where possible
+  - We should generally avoid reporting remote SDRs probably
+    - at very least report the spot from the SDR grid NOT ours
 
 * MIDI interfaces
   - Control surfaces (knobs, sliders, etc)
