@@ -45,7 +45,7 @@ case "$(rrpk_package_family)" in
 esac
 
 printf 'RustyRig setup\n==============\n'
-echo 'This wizard configures a build, fetches sources, previews dependencies,'
+echo 'This wizard configures a build, updates sources, previews dependencies,'
 echo 'and asks before any package changes or RustyRig installation.'
 config=${RRPK_CONFIG_FILE:-"$PWD/.rrpk-build.conf"}
 if [[ ! -r $config ]]; then
@@ -65,11 +65,25 @@ fi
 rrpk_config_load
 rrpk_config_require_buildable || fail "The saved feature plan cannot yet be built. Run ./toolkit menuconfig."
 collection=${RRPK_CFG_COLLECTION:-dev}
-step '2/4  Fetch selected source repositories'
+step '2/4  Update selected source repositories'
 echo "Selected collection: $collection"
-# Source switching refuses dirty/divergent trees instead of destroying changes.
-bash scripts/fetch-all.sh --collection "$collection" ||
-    fail "Source checkout failed. Inspect sources with ./toolkit collection status."
+# This is the wizard's single source refresh. Unlike fetch-all, update-all
+# fast-forwards existing checkouts as well as cloning missing repositories.
+# It also updates rrpk/master first and exits 75 if toolkit scripts changed:
+# NEVER continue an installation with code from two toolkit revisions.
+if bash scripts/update-all.sh --collection "$collection"; then
+    :
+else
+    status=$?
+    if (( status == 75 )); then
+        echo 'rrpk was updated. Re-run ./toolkit install with the new toolkit.' >&2
+        exit 75
+    fi
+    fail "Source update failed. Inspect sources with ./toolkit collection status."
+fi
+# menuconfig was already run with SKIP_SETUP, and the Debian builder would
+# otherwise update once more. Only this guided invocation owns the skip.
+export RRPK_SOURCES_UPDATED=1
 step 'Selected build plan'
 bash toolkit plan || fail "Could not resolve the selected build plan."
 
