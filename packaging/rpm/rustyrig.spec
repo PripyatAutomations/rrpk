@@ -61,6 +61,14 @@ Requires:       librustyrig1%{?_isa} = %{version}-%{release}
 %description -n rustyrig-fwdsp
 FWDSP worker and manager used by audio routing.
 
+%if 0%{?with_lv2dsp}
+%package -n rustyrig-lv2dsp
+Summary:        Optional native Lilv LV2 DSP process
+Requires:       librustyrig1%{?_isa} = %{version}-%{release}
+%description -n rustyrig-lv2dsp
+Independent native LV2 plugin host, supervised by the shared worker manager.
+%endif
+
 %package -n rustyrig-client
 Summary:        RustyRig TUI radio client
 Requires:       rustyrig-fwdsp%{?_isa} = %{version}-%{release}
@@ -153,6 +161,11 @@ find %{buildroot} -type f -name '*.la' -delete
 %files -n rustyrig-fwdsp
 %{_libdir}/libfwdspmgr.so.*
 %{_prefix}/libexec/rustyrig/fwdsp
+
+%if 0%{?with_lv2dsp}
+%files -n rustyrig-lv2dsp
+%{_prefix}/libexec/rustyrig/rrlv2dsp
+%endif
 
 %files -n rustyrig-client
 %{_bindir}/rrclient
