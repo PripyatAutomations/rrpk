@@ -65,7 +65,8 @@ grep -Fq 'config-files) [[ $purging == 1 ]] && installed+=("$package")' "$root/p
 grep -Fq 'operation=remove' "$root/packaging/uninstall-deb.sh"
 grep -Fq 'rrpk_debconf_purge' "$root/packaging/uninstall-deb.sh"
 grep -Fq 'For a full cleanup later: ./toolkit uninstall --purge' "$root/packaging/uninstall-deb.sh"
-grep -Fq 'Purge these remaining RustyRig system configurations now? [y/N]' "$root/packaging/uninstall-deb.sh"
+grep -Fq 'WARNING: Purging will permanently remove the listed RustyRig system configuration files and saved debconf answers.' "$root/packaging/uninstall-deb.sh"
+grep -Fq 'Remove this remaining RustyRig configuration? [y/N]' "$root/packaging/uninstall-deb.sh"
 # Never claim pacman/DNF/Homebrew have an APT-style purge path.
 grep -Fq 'if [[ $family != deb ]]; then' "$root/packaging/manager.sh"
 # In particular, do not silently map unsupported purge requests to uninstall.
