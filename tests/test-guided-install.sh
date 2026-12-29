@@ -2,8 +2,10 @@
 # Guard the documented first-run flow without network, sudo or a build.
 set -euo pipefail
 cd "$(dirname -- "${BASH_SOURCE[0]}")/.."
-bash -n toolkit packaging/first-run.sh packaging/menuconfig.sh \
-    packaging/menuconfig-setup.sh
+for script in toolkit packaging/first-run.sh packaging/menuconfig.sh \
+    packaging/menuconfig-setup.sh; do
+    bash -n "$script"
+done
 grep -Fq 'exec bash "$root/packaging/first-run.sh" "$@"' toolkit
 grep -Fq 'RRPK_MENUCONFIG_SKIP_SETUP=1 bash packaging/menuconfig.sh' packaging/first-run.sh
 grep -Fq 'bash scripts/fetch-all.sh --collection "$collection"' packaging/first-run.sh
