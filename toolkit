@@ -14,6 +14,7 @@ GETTING STARTED
   ./toolkit install               Guided first run: configure, dependencies,
                                   build and install with explicit approval.
   ./toolkit menuconfig            Change your components/source selection.
+  ./toolkit config                Plain-text prompts (no whiptail required).
   ./toolkit plan                  Preview the saved build selection.
 
   Run ./toolkit install again to resume after an interrupted setup.
@@ -39,7 +40,8 @@ BUILD & INSTALL
   restore                       Restore last known-good Debian packages.
 
 CONFIGURE & DEPENDENCIES
-  menuconfig                    Update sources, choose collection and components.
+  menuconfig                    Full-screen whiptail configuration menu.
+  config                        Prompt-based configuration using plain terminal text.
   config-show                   Show individual saved feature switches.
   plan                          Show selected sources and Debian profiles.
   deps-list                     Preview selected build dependencies.
@@ -109,15 +111,19 @@ rrpk_toolkit_require_menuconfig() {
       return 0
    fi
    if [[ $action == reinstall ]]; then
-      echo 'No saved configuration; opening menuconfig before package build.' >&2
-      bash "$root/packaging/menuconfig.sh" || return $?
+      echo 'No saved configuration; opening interactive configuration before package build.' >&2
+      if command -v whiptail >/dev/null 2>&1 && [[ -n ${TERM:-} && ${TERM:-dumb} != dumb ]]; then
+         bash "$root/packaging/menuconfig.sh" || return $?
+      else
+         bash "$root/packaging/config-prompts.sh" || return $?
+      fi
       [[ -f $conf && -r $conf ]] || {
-         echo 'menuconfig did not save a build selection; refusing installation.' >&2
+         echo 'Configuration was not saved; refusing installation.' >&2
          return 2
       }
       return 0
    fi
-   echo 'No build selection. Run ./toolkit menuconfig first.' >&2
+   echo 'No build selection. Run ./toolkit config (or ./toolkit menuconfig) first.' >&2
    return 2
 }
 if [[ ${0##*/} == reinstall.sh ]]; then
@@ -221,7 +227,13 @@ case "$action" in
    install)
       exec bash "$root/packaging/first-run.sh" "$@" ;;
    help|-h|--help) usage ;;
-   menuconfig) exec bash "$root/packaging/menuconfig.sh" "$@" ;;
+   menuconfig)
+      if ! command -v whiptail >/dev/null 2>&1 || [[ -z ${TERM:-} || ${TERM:-dumb} == dumb ]]; then
+         echo 'whiptail or a compatible terminal is unavailable; using plain prompts.' >&2
+         exec bash "$root/packaging/config-prompts.sh" "$@"
+      fi
+      exec bash "$root/packaging/menuconfig.sh" "$@" ;;
+   config) exec bash "$root/packaging/config-prompts.sh" "$@" ;;
    config-show)
       . "$root/packaging/build-config.sh"
       rrpk_config_load
