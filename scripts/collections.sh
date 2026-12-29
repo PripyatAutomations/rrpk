@@ -65,7 +65,15 @@ case "$action" in
     use)
         [[ $# -ge 1 ]] && rrpk_collection_name_ok "$name" || { usage >&2; exit 2; }
         shift
-        exec bash scripts/fetch-all.sh --collection "$name" "$@" ;;
+        # Selecting a collection is also a persistent build preference.
+        # Do not change saved settings when ref resolution or Git update
+        # fails. Load and preserve all other menuconfig selections.
+        bash scripts/fetch-all.sh --collection "$name" "$@" || exit $?
+        rrpk_config_load || exit $?
+        RRPK_CFG_COLLECTION=$name
+        rrpk_config_save || exit $?
+        printf 'Active build collection saved: %s\n' "$RRPK_CFG_COLLECTION"
+        echo 'Next ./toolkit build uses this collection unless -c overrides it.' ;;
     save)
         [[ $# == 1 ]] && rrpk_collection_name_ok "$name" || { usage >&2; exit 2; }
         [[ ! -e .rrpk-collections/$name.refs && ! -e collections/$name.refs ]] ||
