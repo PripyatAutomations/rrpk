@@ -23,4 +23,24 @@ if CI=true bash toolkit install >"$log" 2>&1; then
     exit 1
 fi
 grep -Fq 'guided install is for users' "$log"
+# A non-master toolkit must stop even before asking to configure anything.
+tmp=$(mktemp -d)
+trap 'rm -f "$log"; rm -rf -- "$tmp"' EXIT
+mkdir -p "$tmp/bin"
+cat > "$tmp/bin/git" <<'MOCK'
+#!/bin/bash
+[[ "$*" == 'branch --show-current' ]] || exit 99
+printf '%s\n' "${RRPK_TEST_BRANCH:-v1.2.1-pre}"
+MOCK
+chmod +x "$tmp/bin/git"
+set +e
+PATH="$tmp/bin:$PATH" CI=false RRPK_CI_EPHEMERAL=0 \
+    bash toolkit install >"$log" 2>&1
+status=$?
+set -e
+[[ $status == 2 ]]
+grep -Fq 'rrpk toolkit must be on master' "$log"
+grep -Fq 'choose v1.2.1-pre in menuconfig' "$log"
+! grep -Fq 'Review build dependencies' "$log"
+! grep -Fq 'Configure components' "$log"
 echo 'PASS: guided install entrypoint and safety checks'

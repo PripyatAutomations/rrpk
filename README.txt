@@ -15,6 +15,10 @@ Quick start
 
    ./toolkit install
 
+Keep rrpk itself on master. For prerelease builds, select v1.2.1-pre as
+the source collection in menuconfig, not as rrpk's own branch. If you
+switched the toolkit checkout, run git switch master before setup.
+
 That's it. The wizard lets you choose the client/server and optional features,
 select the source collection, fetch source repositories, preview and approve
 build dependencies, and approve the build and installation. A new server asks

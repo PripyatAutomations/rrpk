@@ -19,6 +19,14 @@ step() { printf '\n==> %s\n' "$1"; }
 fail() { echo "Installation stopped: $*" >&2; exit 2; }
 [[ ${CI:-} != true && ${RRPK_CI_EPHEMERAL:-0} != 1 ]] ||
     fail "Use the noninteractive build command in CI; guided install is for users."
+# The toolkit itself is maintained on master. Source collections can
+# follow prerelease branches independently. Reject the wrong toolkit
+# checkout before configuration, source changes, or package approval.
+branch=$(git branch --show-current) ||
+    fail "Could not determine the rrpk toolkit branch. Run this command in a Git checkout."
+if [[ $branch != master ]]; then
+    fail "rrpk toolkit must be on master (currently: ${branch:-detached HEAD}). Run git switch master, then ./toolkit install and choose v1.2.1-pre in menuconfig for prerelease builds."
+fi
 # Build-specific source overrides would make the wizard fetch/dependency-check
 # a different set from the one ultimately built. Source collection is chosen
 # in menuconfig; only build concurrency may be overridden here.

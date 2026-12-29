@@ -53,6 +53,38 @@ printf '  %s\n' "${installed[@]}"
 RRPK_REPORT_STAGE="removing selected packages"
 operation=remove
 [[ $purging == 1 ]] && operation=purge
+# A scoped uninstall must not silently expand to other packages, especially
+# optional third-party utilities and SDKs from a user's earlier install.
+# APT still presents and confirms the actual transaction interactively.
+rrpk_uninstall_verify_plan() {
+    local operation=$1 simulation raw name package
+    shift
+    local -A requested=()
+    for package in "$@"; do
+        requested["${package%%:*}"]=1
+    done
+    simulation=$(LC_ALL=C apt-get --simulate "$operation" -- "$@") || {
+        echo "Could not safely simulate the RustyRig $operation transaction." >&2
+        return 2
+    }
+    local -a extra=()
+    while IFS= read -r raw; do
+        [[ $raw == Remv\ * || $raw == Purg\ * ]] || continue
+        package=${raw#* }
+        name=${package%% *}
+        if [[ -z ${requested["${name%%:*}"]+selected} ]]; then
+            extra+=("$name")
+        fi
+    done <<< "$simulation"
+    if (( ${#extra[@]} )); then
+        echo "REFUSING $operation: APT would also remove packages outside the selected scope:" >&2
+        printf '  %s\n' "${extra[@]}" >&2
+        echo 'Resolve the dependency conflict manually; uninstall did not proceed.' >&2
+        return 2
+    fi
+}
+rrpk_uninstall_verify_plan "$operation" "${installed[@]}" || exit $?
+echo 'Optional Recommends/Suggests and their SDKs/tools will be kept installed.'
 if ((EUID == 0)); then
     apt-get "$operation" -- "${installed[@]}"
 else

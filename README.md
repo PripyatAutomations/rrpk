@@ -12,6 +12,11 @@ cd rrpk
 ./toolkit install
 ```
 
+Keep the **rrpk toolkit itself on master**. To build the prerelease, select
+`v1.2.1-pre` as the **source collection** in menuconfig; do not switch
+the rrpk checkout to that branch. If you already did, run
+`git switch master` before restarting setup.
+
 The installer guides you through **component selection → source checkout → dependency review → build and installation**. You choose the source collection, client/server features, and optional plug-ins. Dependencies and the final build/install require your approval. The package manager requests elevated privileges only when necessary.
 
 A new server is configured through its debconf identity and service prompts before activation. If you stop partway through, run `./toolkit install` again.
