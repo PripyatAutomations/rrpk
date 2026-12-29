@@ -79,3 +79,28 @@ with `./toolkit update`. You cannot delete an active local collection.
 Package installers: Debian/Devuan (**DEB**), Fedora (**RPM**) and macOS (**Homebrew**). Other platforms and optional features may be experimental.
 
 [User installation handbook](https://github.com/PripyatAutomations/rustyrig-doc/blob/main/handbook/01-getting-started.md) · [Packaging internals](packaging/README.md) · [Maintainer notes](doc/)
+
+## Optional packages (Debian/Devuan)
+
+`./toolkit menuconfig` includes an **Optional packages** checklist separate from
+required Build-Depends. Each choice explains which feature it enables:
+
+- **libnotify-dev** — optional GTK desktop popups, including script and satellite-pass alerts (build-time SDK).
+- **hamradio-files** — offline amateur callsign prefixes and DXCC lookup data.
+- **libhamlib-utils** — `rigctl` / `rigctld` testing and troubleshooting.
+- **gpsd-tools** — inspect and diagnose GPS/GNSS receivers.
+- **rtl-sdr** — `rtl_test` and USB SDR diagnostics.
+- **alsa-utils** — `aplay`, `arecord`, and `amixer` for sound-device troubleshooting.
+- **gdb**, **strace** — crash and system-call diagnostics.
+
+Unchecked options do **not** remove already installed packages. Unlike mandatory
+build dependencies, these extras are never silently installed. Review with
+`./toolkit optional-list`, or explicitly install using
+`./toolkit install-optionals`. The guided `./toolkit install` flow also
+previews the selected extras and asks for separate confirmation. APT first
+simulates the exact transaction with removals disallowed, and the installer
+continues using `--no-install-recommends`.
+
+Optional SDK selection does not override source build feature flags; to enable
+a particular optional module, also select the appropriate client/server
+feature in menuconfig.
