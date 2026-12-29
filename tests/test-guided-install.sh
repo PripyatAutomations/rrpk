@@ -10,7 +10,9 @@ grep -Fq 'exec bash "$root/packaging/first-run.sh" "$@"' toolkit
 grep -Fq 'RRPK_MENUCONFIG_SKIP_SETUP=1 bash packaging/menuconfig.sh' packaging/first-run.sh
 grep -Fq 'bash scripts/fetch-all.sh --collection "$collection"' packaging/first-run.sh
 grep -Fq 'bash packaging/install-deps-deb.sh --list-missing' packaging/first-run.sh
-grep -Fq "ask 'Build and install the selected RustyRig components now?'" packaging/first-run.sh
+grep -Fq "ask 'Build and install the selected RustyRig components now?' Y" packaging/first-run.sh
+grep -Fq "prompt='[Y/n]'" packaging/first-run.sh
+grep -Fq "'') [[ \$default == Y ]]" packaging/first-run.sh
 grep -Fq 'exec bash toolkit build "$@"' packaging/first-run.sh
 grep -Fq './toolkit install' README.txt
 grep -Fq './toolkit install' README.md
