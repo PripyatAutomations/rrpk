@@ -19,6 +19,17 @@ step() { printf '\n==> %s\n' "$1"; }
 fail() { echo "Installation stopped: $*" >&2; exit 2; }
 [[ ${CI:-} != true && ${RRPK_CI_EPHEMERAL:-0} != 1 ]] ||
     fail "Use the noninteractive build command in CI; guided install is for users."
+# Build-specific source overrides would make the wizard fetch/dependency-check
+# a different set from the one ultimately built. Source collection is chosen
+# in menuconfig; only build concurrency may be overridden here.
+for option in "$@"; do
+    case "$option" in
+        -j[1-9]*|-l|-l[0-9]*)
+            ;;
+        *)
+            fail "Unsupported install argument: $option. Select sources in menuconfig; use ./toolkit build for advanced flags." ;;
+    esac
+done
 (: </dev/tty >/dev/tty) 2>/dev/null ||
     fail "Run ./toolkit install from a terminal. Use ./toolkit build for automation."
 
