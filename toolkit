@@ -112,7 +112,11 @@ rrpk_toolkit_require_menuconfig() {
    fi
    if [[ $action == reinstall ]]; then
       echo 'No saved configuration; opening interactive configuration before package build.' >&2
-      if command -v whiptail >/dev/null 2>&1 && [[ -n ${TERM:-} && ${TERM:-dumb} != dumb ]]; then
+      if command -v whiptail >/dev/null 2>&1 &&
+         [[ -n ${TERM:-} && ${TERM:-dumb} != dumb ]] &&
+         { ! command -v tput >/dev/null 2>&1 ||
+           { [[ $(tput lines 2>/dev/null || echo 0) -ge 20 ]] &&
+             [[ $(tput cols 2>/dev/null || echo 0) -ge 70 ]]; }; }; then
          bash "$root/packaging/menuconfig.sh" || return $?
       else
          bash "$root/packaging/config-prompts.sh" || return $?
@@ -228,7 +232,11 @@ case "$action" in
       exec bash "$root/packaging/first-run.sh" "$@" ;;
    help|-h|--help) usage ;;
    menuconfig)
-      if ! command -v whiptail >/dev/null 2>&1 || [[ -z ${TERM:-} || ${TERM:-dumb} == dumb ]]; then
+      if ! command -v whiptail >/dev/null 2>&1 ||
+         [[ -z ${TERM:-} || ${TERM:-dumb} == dumb ]] ||
+         { command -v tput >/dev/null 2>&1 &&
+           { [[ $(tput lines 2>/dev/null || echo 0) -lt 20 ]] ||
+             [[ $(tput cols 2>/dev/null || echo 0) -lt 70 ]]; }; }; then
          echo 'whiptail or a compatible terminal is unavailable; using plain prompts.' >&2
          exec bash "$root/packaging/config-prompts.sh" "$@"
       fi
