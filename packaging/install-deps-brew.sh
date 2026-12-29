@@ -18,6 +18,7 @@ esac
 # built from SDK frameworks, not an extra Homebrew sound driver.
 deps=(make coreutils pkgconf glib openssl@3 wslay argon2 sqlite
       ncurses gstreamer gst-plugins-base gst-plugins-good opus flac)
+if ((RRPK_CFG_LV2DSP)); then deps+=(lilv lv2); fi
 if ((RRPK_CFG_CLIENT)); then
    ((RRPK_CFG_CLIENT_GTK)) && deps+=(gtk+3)
 fi
