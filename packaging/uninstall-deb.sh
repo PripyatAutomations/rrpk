@@ -142,7 +142,8 @@ else
         echo 'Configuration has been preserved.'
         echo 'For a full cleanup later: ./toolkit uninstall --purge'
         if [[ -r /dev/tty && -w /dev/tty ]]; then
-            printf 'Purge these remaining RustyRig system configurations now? [y/N] ' >/dev/tty
+            printf '%s\n' 'WARNING: Purging will permanently remove the listed RustyRig system configuration files and saved debconf answers.' 'Personal files and station databases are not targeted by this operation.' >/dev/tty
+            printf 'Remove this remaining RustyRig configuration? [y/N] ' >/dev/tty
             IFS= read -r answer </dev/tty || answer=''
             case "$answer" in
                 y|Y|yes|YES)
