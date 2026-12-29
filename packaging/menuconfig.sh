@@ -6,15 +6,27 @@ cd "$(dirname -- "$0")/.."
 . packaging/build-config.sh
 . packaging/manager.sh
 rrpk_config_load
-# Refresh current source collection before editing the selection. Any toolkit
-# self-update requiring restart exits 75; do not mix old and new scripts.
+# Menuconfig must NEVER select/update source trees on entry: the user has
+# not picked a collection yet. Update only rrpk/master, then show the UI.
+# If toolkit scripts changed, restart safely instead of running old scripts
+# with the updated repository. Tests/offline use SKIP_UPDATE.
 if [[ ${RRPK_MENUCONFIG_SKIP_SETUP:-0} != 1 &&
       ${RRPK_MENUCONFIG_SKIP_UPDATE:-0} != 1 ]]; then
-    bash scripts/update-all.sh --collection "$RRPK_CFG_COLLECTION" || {
-        rc=$?
-        ((rc!=75)) || echo 'Toolkit changed: rerun ./toolkit menuconfig.' >&2
-        exit "$rc"
-    }
+    . scripts/rrpk-update-impact.sh
+    branch=$(git branch --show-current)
+    if [[ $branch != master ]]; then
+        echo "menuconfig update requires rrpk master (currently: ${branch:-detached HEAD})." >&2
+        echo "Switch with: git switch master" >&2
+        exit 2
+    fi
+    previous=$(git rev-parse --verify HEAD)
+    echo '[UPDATE  ] Checking rrpk/master (sources remain untouched)'
+    git pull --ff-only
+    current=$(git rev-parse --verify HEAD)
+    if rrpk_update_requires_restart "$previous" "$current"; then
+        echo 'rrpk toolkit files changed. Rerun ./toolkit menuconfig to load the new version.' >&2
+        exit 75
+    fi
 fi
 # Interactive launchers frequently redirect stdin or stderr (tee, wrappers,
 # IDEs), even when a real controlling TTY is available. Use /dev/tty rather
@@ -64,12 +76,7 @@ if ! command -v whiptail >/dev/null 2>&1; then
         exit 2
     }
 fi
-# Fetch the currently selected source repos before showing module choices.
-# Only missing checkouts are cloned; existing working trees are untouched.
-# Test harnesses can disable network/package setup independently of the UI.
-if [[ ${RRPK_MENUCONFIG_SKIP_SETUP:-0} != 1 ]]; then
-    bash packaging/menuconfig-setup.sh --before
-fi
+# No source fetch or checkout switch before the collection is chosen.
 # Whiptail paints to stdout and writes selections to stderr by default.
 # NEVER call whiptail inside $(...): that captures the screen instead of
 # displaying it, and an interrupted curses session can leave a blue terminal.
