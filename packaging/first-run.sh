@@ -59,7 +59,10 @@ config=${RRPK_CONFIG_FILE:-"$PWD/.rrpk-build.conf"}
 configure_interactively() {
     local frontend=packaging/menuconfig.sh
     if ! command -v whiptail >/dev/null 2>&1 ||
-       [[ -z ${TERM:-} || ${TERM:-dumb} == dumb ]]; then
+       [[ -z ${TERM:-} || ${TERM:-dumb} == dumb ]] ||
+       { command -v tput >/dev/null 2>&1 &&
+         { [[ $(tput lines 2>/dev/null || echo 0) -lt 20 ]] ||
+           [[ $(tput cols 2>/dev/null || echo 0) -lt 70 ]]; }; }; then
         frontend=packaging/config-prompts.sh
         echo 'Using plain-text configuration (whiptail/terminal UI unavailable).'
     fi
