@@ -11,6 +11,7 @@ usage() {
 Usage: ./toolkit collection list|status
        ./toolkit collection show NAME
        ./toolkit collection save NAME
+       ./toolkit collection set NAME           # select active collection
        ./toolkit collection set NAME REPO branch|tag|commit REF
        ./toolkit collection set NAME REPO default
        ./toolkit collection use NAME [--with-testdata]
@@ -19,6 +20,9 @@ Usage: ./toolkit collection list|status
 Collections store per-repository refs; unspecified repos use their remote
 default. save pins the current checked-out commits. set creates or edits
 a local collection (copying a shipped collection if it exists).
+The one-argument 'set NAME' selects the active collection, like 'use NAME'
+and menuconfig. Editing an individual repository ref does not switch the
+active collection.
 EOF
 }
 action=${1:-help}
@@ -102,6 +106,12 @@ case "$action" in
         mv -- "$temp" ".rrpk-collections/$name.refs"
         printf 'Saved %s (exact commits for cloned repositories; absent optional repos use defaults).\n' "$name" ;;
     set)
+        # Short form: 'collection set v1.2.1-pre' selects the default build
+        # collection. The existing 3/4-argument form still edits refs.
+        if [[ $# == 1 ]]; then
+            rrpk_collection_name_ok "$name" || { usage >&2; exit 2; }
+            exec bash scripts/collections.sh use "$name"
+        fi
         [[ $# == 3 || $# == 4 ]] && rrpk_collection_name_ok "$name" || { usage >&2; exit 2; }
         module=$2; kind=$3; value=${4:--}
         rrpk_module_ok "$module" && rrpk_ref_ok "$kind" "$value" ||
