@@ -16,19 +16,12 @@ rrpk_update_toolkit() {
     git -C "$root" pull --ff-only || return
     new_head=$(git -C "$root" rev-parse --verify HEAD) || return
     if rrpk_update_requires_restart "$old_head" "$new_head"; then
-        # Never continue executing toolkit code after it has been replaced.
-        # Highlight the restart requirement on a terminal, but keep logs
-        # readable without ANSI escapes and honor NO_COLOR.
+        # Restart, rather than continue using scripts replaced during this run.
+        # Keep ANSI escapes out of redirected logs and honor NO_COLOR.
         local yellow='' reset=''
         if [[ -t 2 && -z ${NO_COLOR:-} && ${TERM:-dumb} != dumb ]]; then
-            yellow=
-    return 0
-}
-\033[1;33m'
-            reset=
-    return 0
-}
-\033[0m'
+            printf -v yellow '%b' '\033[1;33m'
+            printf -v reset '%b' '\033[0m'
         fi
         printf '\n%s' "$yellow" >&2
         printf '======================================================================\n' >&2
