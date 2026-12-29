@@ -60,6 +60,7 @@ SOURCE SELECTION
   collection list|status        Browse locally saved collections.
   collection show NAME          Inspect a collection.
   collection save NAME          Save current exact source commits.
+  collection set NAME             Select the saved build collection (menuconfig parity).
   collection set NAME REPO branch|tag|commit REF
   collection set NAME REPO default
   collection use NAME           Switch to a collection without building.
