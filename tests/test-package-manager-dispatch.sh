@@ -41,7 +41,9 @@ done
 # Reinstall is a toolkit subcommand, not a separate public wrapper.
 test -f "$root/packaging/reinstall-deb.sh"
 grep -Fq 'reinstall) rrpk_package_dispatch reinstall' "$root/toolkit"
-grep -Fq 'purge) rrpk_package_dispatch purge' "$root/toolkit"
+grep -Fq 'rrpk_package_dispatch purge "${uninstall_args[@]}"' "$root/toolkit"
+grep -Fq 'rrpk_package_dispatch uninstall "${uninstall_args[@]}"' "$root/toolkit"
+grep -Fq 'uninstall_purge=0' "$root/toolkit"
 # Win64 targets must be explicit, and Linux must never use the native
 # Windows build script through an ELF/mislabeled-EXE shortcut.
 for cmd in win64-deps win64-build win64-installer; do
@@ -59,7 +61,10 @@ grep -Fq 'rrclient-gtk.dll' "$root/packaging/windows/installer.sh"
 grep -Fq 'msys-2.0.dll' "$root/packaging/windows/installer.sh"
 grep -Fq 'exec env RRPK_PURGE=1 bash "$root/packaging/uninstall-deb.sh"' "$root/packaging/manager.sh"
 grep -Fq 'apt-get "$operation" -- "${installed[@]}"' "$root/packaging/uninstall-deb.sh"
-grep -Fq 'config-files) [[ $purging == 1 ]] || continue' "$root/packaging/uninstall-deb.sh"
+grep -Fq 'config-files) [[ $purging == 1 ]] && installed+=("$package")' "$root/packaging/uninstall-deb.sh"
+grep -Fq 'operation=remove' "$root/packaging/uninstall-deb.sh"
+grep -Fq 'rrpk_debconf_purge' "$root/packaging/uninstall-deb.sh"
+grep -Fq 'Configuration has been preserved. Run ./toolkit uninstall --purge' "$root/packaging/uninstall-deb.sh"
 # Never claim pacman/DNF/Homebrew have an APT-style purge path.
 grep -Fq 'if [[ $family != deb ]]; then' "$root/packaging/manager.sh"
 # In particular, do not silently map unsupported purge requests to uninstall.
