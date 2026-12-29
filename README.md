@@ -23,6 +23,19 @@ The installer guides you through **component selection → source checkout → d
 
 A new server is configured through its debconf identity and service prompts before activation. If you stop partway through, run `./toolkit install` again.
 
+### Native LV2 versus GStreamer
+
+`./toolkit menuconfig` → **Shared / add-on modules** contains **Native
+LV2 DSP**, enabled by default and independent of the existing **FWDSP**
+GStreamer worker. The same setting is available in `./toolkit config`.
+Disabling it builds and installs no new `rrlv2dsp` worker, does not pull
+`liblilv-dev` or `lv2-dev` into a Debian build, and does **not**
+remove an already installed native LV2 package or its dependencies.
+GStreamer stays enabled. Native LV2 uses its own optional Debian/RPM
+package `rustyrig-lv2dsp`; saved graph pages and INSIDE wiring remain
+visible even if that worker is unavailable. Restart the build after
+changing the option, so its package cache signature changes.
+
 **Do not use `sudo ./toolkit install`.** Run as your normal user; the toolkit handles privileged package operations separately.
 
 ## Useful commands
