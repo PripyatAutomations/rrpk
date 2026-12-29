@@ -35,6 +35,28 @@ A new server is configured through its debconf identity and service prompts befo
 | `./toolkit collection status` | Show source revisions |
 | `./toolkit --help` | All advanced commands |
 
+## How source updates work
+
+`./toolkit menuconfig` updates **rrpk/master only**, then shows the
+configuration menu. Source repositories are not fetched or switched until
+you confirm a collection. Cancelling the menu leaves source checkouts alone.
+
+`./toolkit collection use v1.2.1-pre` (or the one-argument
+`collection set v1.2.1-pre`) switches checkouts and saves that collection
+in `.rrpk-build.conf`. Later `./toolkit build` and `./toolkit update`
+use that same saved choice unless you override it with `-c`.
+
+`./toolkit update` first fast-forwards rrpk/master, then synchronizes
+selected source checkouts using their declared collection refs. If rrpk's
+executable files changed, it exits with status 75 and asks you to rerun
+the command. It never falls back from a missing explicitly named
+prerelease branch to `main`. Local source modifications are never
+automatically stashed, discarded or reset.
+
+To edit the contents of a collection rather than select it, use
+`./toolkit collection set NAME REPO branch|tag|commit REF`. Apply such edits
+with `./toolkit update`. You cannot delete an active local collection.
+
 **Testers:** Choose the `v1.2.1-pre` source collection in menuconfig. You can also build that collection after setup with `./toolkit -c v1.2.1-pre -j4`.
 
 Package installers: Debian/Devuan (**DEB**), Fedora (**RPM**) and macOS (**Homebrew**). Other platforms and optional features may be experimental.
