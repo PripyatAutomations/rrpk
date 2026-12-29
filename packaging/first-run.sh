@@ -56,17 +56,25 @@ printf 'RustyRig setup\n==============\n'
 echo 'This wizard configures a build, updates sources, previews dependencies,'
 echo 'and asks before any package changes or RustyRig installation.'
 config=${RRPK_CONFIG_FILE:-"$PWD/.rrpk-build.conf"}
+configure_interactively() {
+    local frontend=packaging/menuconfig.sh
+    if ! command -v whiptail >/dev/null 2>&1 ||
+       [[ -z ${TERM:-} || ${TERM:-dumb} == dumb ]]; then
+        frontend=packaging/config-prompts.sh
+        echo 'Using plain-text configuration (whiptail/terminal UI unavailable).'
+    fi
+    RRPK_MENUCONFIG_SKIP_SETUP=1 bash "$frontend"
+}
 if [[ ! -r $config ]]; then
     step '1/4  Configure components and source collection'
-    echo 'The configuration menu will open now.'
-    RRPK_MENUCONFIG_SKIP_SETUP=1 bash packaging/menuconfig.sh ||
+    configure_interactively ||
         fail "Configuration was cancelled. Run ./toolkit install to resume."
     [[ -r $config ]] || fail "No build configuration was saved."
 else
     step '1/4  Existing configuration'
     echo "Using $config"
     if ask 'Change configuration?'; then
-        RRPK_MENUCONFIG_SKIP_SETUP=1 bash packaging/menuconfig.sh ||
+        configure_interactively ||
             fail "Configuration was cancelled."
     fi
 fi
