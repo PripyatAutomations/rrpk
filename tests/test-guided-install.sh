@@ -13,6 +13,8 @@ grep -Fq 'export RRPK_SOURCES_UPDATED=1' packaging/first-run.sh
 grep -Fq 'exit 75' packaging/first-run.sh
 ! grep -Fq 'bash scripts/fetch-all.sh --collection "$collection"' packaging/first-run.sh
 grep -Fq 'bash packaging/install-deps-deb.sh --list-missing' packaging/first-run.sh
+grep -Fq 'dpkg-query -W' packaging/first-run.sh
+grep -Fq "ask 'Install the amateur-radio prefix database (hamradio-files)?' Y" packaging/first-run.sh
 grep -Fq "ask 'Build and install the selected RustyRig components now?' Y" packaging/first-run.sh
 grep -Fq "prompt='[Y/n]'" packaging/first-run.sh
 grep -Fq "'') [[ \$default == Y ]]" packaging/first-run.sh
