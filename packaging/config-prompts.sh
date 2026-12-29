@@ -86,7 +86,7 @@ while :; do
     echo 'Unknown collection. Select one of the listed names.' >/dev/tty
 done
 section 'Targets and shared components'
-for key in SERVER CLIENT PULSE ALSA FWDSP BRIDGE CALLSIGN MODEMS MODEMS_GPL3; do
+for key in SERVER CLIENT PULSE ALSA FWDSP LV2DSP BRIDGE CALLSIGN MODEMS MODEMS_GPL3; do
     ask_setting "$key"
 done
 if ((RRPK_CFG_SERVER)); then
