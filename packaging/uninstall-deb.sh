@@ -150,14 +150,25 @@ else
                     # earlier apt remove confirmation.
                     if (("${#residual_packages[@]}")); then
                         echo 'Purging residual dpkg configuration for:'
-                        printf '  %s\\n' "${residual_packages[@]}"
+                        printf '  %s\n' "${residual_packages[@]}"
                         if ((EUID == 0)); then
                             apt-get purge -- "${residual_packages[@]}"
                         else
                             sudo apt-get purge -- "${residual_packages[@]}"
                         fi
                     fi
+                    # APT can exit successfully after declining its plan.
+                    # Never claim a complete purge while conffiles remain.
+                    for package in "${residual_packages[@]}"; do
+                        status=$(dpkg-query -W -f='${db:Status-Status}' "$package" 2>/dev/null || :)
+                        case "$status" in
+                            ''|not-installed) ;;
+                            *) echo "Configuration still remains for $package; aborting debconf purge." >&2
+                               exit 1 ;;
+                        esac
+                    done
                     rrpk_debconf_purge
+                    purging=1
                     ;;
                 *) echo 'Keeping system configuration.' ;;
             esac
