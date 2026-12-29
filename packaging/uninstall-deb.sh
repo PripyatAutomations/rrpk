@@ -47,6 +47,38 @@ while IFS= read -r file; do
     done < <(sed -n 's/^Package:[[:space:]]*\([^[:space:]]*\)[[:space:]]*$/\1/p' "$file")
 done < <(find src -type f -path '*/debian/control' -print 2>/dev/null)
 
+# Guard against APT cascading into unrelated packages, including every
+# optional Recommends/Suggests choice in menuconfig. Those packages are
+# installed by their own opt-in flow, NOT owned by rrpk. APT remove does not
+# imply autoremove, but dependency conflicts can still expand a transaction.
+# Fail rather than silently uninstalling a user's SDK, utility or other app.
+rrpk_uninstall_verify_plan() {
+    local operation=$1 simulation package raw name
+    shift
+    simulation=$(LC_ALL=C apt-get --simulate "$operation" -- "$@") || {
+        echo "Could not safely simulate the RustyRig $operation transaction." >&2
+        return 2
+    }
+    local -a extra=()
+    while IFS= read -r raw; do
+        [[ $raw == Remv\ * || $raw == Purg\ * ]] || continue
+        package=${raw#* }
+        name=${package%% *}
+        if ! rrpk_uninstall_package "$name"; then
+            extra+=("$name")
+        fi
+    done <<< "$simulation"
+    if (("${#extra[@]}")); then
+        echo "REFUSING $operation: APT would also remove packages not owned by rrpk:" >&2
+        printf '  %s\n' "${extra[@]}" >&2
+        echo 'Optional menuconfig packages (libnotify, tools, SDKs, data) must remain installed.' >&2
+        echo 'Resolve the dependency conflict manually; uninstall did not proceed.' >&2
+        return 2
+    fi
+    # APT may still propose auto-removable dependencies; it does not remove
+    # them unless a separate autoremove action is run (which rrpk never does).
+    return 0
+}
 rrpk_debconf_leftovers() {
     local name result
     command -v debconf-show >/dev/null 2>&1 || return 0
@@ -99,6 +131,8 @@ else
     operation=remove
     [[ $purging == 1 ]] && operation=purge
     RRPK_REPORT_STAGE='removing RustyRig packages'
+    rrpk_uninstall_verify_plan "$operation" "${installed[@]}" || exit $?
+    echo 'Optional Recommends/Suggests and their SDKs/tools will be kept installed.'
     # No -y: APT shows the dependency plan and asks for consent.
     if ((EUID == 0)); then
         apt-get "$operation" -- "${installed[@]}"
@@ -150,6 +184,7 @@ else
                     # This second, explicit approval is separate from the
                     # earlier apt remove confirmation.
                     if (("${#residual_packages[@]}")); then
+                        rrpk_uninstall_verify_plan purge "${residual_packages[@]}" || exit $?
                         echo 'Purging residual dpkg configuration for:'
                         printf '  %s\n' "${residual_packages[@]}"
                         if ((EUID == 0)); then
