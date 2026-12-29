@@ -165,3 +165,5 @@ These are historical **commits/features reported or inspected**, not blanket acc
 
 - **2026-12-29 (second archival pass):** Extended history back to March–October **2025**; added EARLY-01–11 and year-specific timeline. Recovered UI roster separation, early audio/Opus/PipeWire/fwdsp, VFO keyboard and icon details, Arch packaging, source-tree run, typed CAT JSON and developer tools. June 2026 project conversations remain incompletely retrievable; statuses are INVESTIGATE, not fabricated completion claims. No builds/CI.
 - **2026-12-29:** Historical backlog consolidated from prior discussions (Aug–Dec 2026), recent feature-recovery lists and current repo spot checks. No builds/CI. Items tagged INVESTIGATE or IMPLEMENTED / VERIFY intentionally remain open until code/test evidence confirms closure.
+
+Also https://github.com/PripyatAutomations/rustyrig-client/blob/v1.2.1-pre/doc/FEATURE-RECOVERY-CHECKLIST.md
