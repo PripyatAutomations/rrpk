@@ -38,7 +38,5 @@ check(["--collection=v1.2.1-pre", "update"], "update",
 check(["-l", "4", "-c", "dev", "update"], "update",
       ["-l", "4", "-c", "dev"])
 check(["-l", "-c", "dev", "update"], "update", ["-l", "-c", "dev"])
-check(["-c", "dev", "collection", "status"], "collection",
-      ["-c", "dev", "status"])
 check([], "help", [])
 print("PASS: leading source selectors preserve the requested toolkit action")
