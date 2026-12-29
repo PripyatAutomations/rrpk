@@ -130,11 +130,17 @@ case "$action" in
             printf '%s %s %s\n' "$module" "${kinds[$module]}" "${values[$module]}" >> "$temp"
         done
         mv -- "$temp" ".rrpk-collections/$name.refs"
-        echo "Updated local collection: $name" ;;
+        echo "Updated local collection definition: $name"
+        echo "Checkouts are unchanged; run ./toolkit update to apply the saved collection." ;;
     delete)
         [[ $# == 1 ]] && rrpk_collection_name_ok "$name" || { usage >&2; exit 2; }
         [[ -f .rrpk-collections/$name.refs ]] ||
             { rrpk_ref_error "No local collection $name (shipped collections cannot be deleted here)"; exit 1; }
+        rrpk_config_load || exit $?
+        if [[ $RRPK_CFG_COLLECTION == "$name" ]]; then
+            echo "Cannot delete active collection $name. Select another with ./toolkit collection use NAME first." >&2
+            exit 2
+        fi
         rm -- ".rrpk-collections/$name.refs"
         echo "Deleted local collection: $name" ;;
     *) usage >&2; exit 2 ;;
