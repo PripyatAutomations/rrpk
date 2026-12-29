@@ -207,7 +207,7 @@ rrpk_config_save() {
     mkdir -p -- "$dir"
     tmp=$(mktemp "$dir/.rrpk-conf.XXXXXXXX") || return
     {
-        echo '# rrpk menuconfig build selection; use ./toolkit menuconfig to edit'
+        echo '# rrpk build selection; use ./toolkit config or ./toolkit menuconfig to edit'
         for key in $(rrpk_config_keys); do
             local name="RRPK_CFG_$key"
             printf '%s=%s\n' "$name" "${!name}"
