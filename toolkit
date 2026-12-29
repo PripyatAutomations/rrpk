@@ -120,12 +120,46 @@ rrpk_toolkit_require_menuconfig() {
 if [[ ${0##*/} == reinstall.sh ]]; then
    action=reinstall
 else
-   action=${1:-help}
-case "$action" in
-   -b|-t|-c|--branch|--branch=*|--tag|--tag=*|--collection|--collection=*|--default-refs|-j*|--jobs|--jobs=*|-l*|--load-average|--load-average=*|--max-load|--max-load=*|--all|--with-server|--with-client)
-      action=build ;;
-   *) [[ $# -eq 0 ]] || shift ;;
-esac
+   # A source selection may precede the action: -c v1.2.1-pre update.
+   # Parse *leading* options, preserving them for the selected action.
+   # Never interpret the value of -c/-b/-t/-j as an action.
+   rrpk_leading=()
+   while (($#)); do
+      case "$1" in
+         -b|-t|-c|--branch|--tag|--collection|-j|--jobs)
+            if (($# < 2)); then
+               printf 'Missing value after %s\n' "$1" >&2
+               exit 2
+            fi
+            rrpk_leading+=("$1" "$2")
+            shift 2 ;;
+         -l|--load-average|--max-load)
+            rrpk_leading+=("$1")
+            shift
+            if (($#)) && [[ $1 =~ ^[0-9]+([.][0-9]+)?$ ]]; then
+               rrpk_leading+=("$1")
+               shift
+            fi ;;
+         --branch=*|--tag=*|--collection=*|--default-refs|-j[0-9]*|--jobs=*|-l[0-9]*|--load-average=*|--max-load=*|--all|--with-server|--with-client)
+            rrpk_leading+=("$1")
+            shift ;;
+         -*)
+            # Let the action's own argument parser reject unknown options.
+            rrpk_leading+=("$1")
+            shift ;;
+         *)
+            break ;;
+      esac
+   done
+   if (($#)); then
+      action=$1
+      shift
+   elif (("${#rrpk_leading[@]}")); then
+      action=build
+   else
+      action=help
+   fi
+   set -- "${rrpk_leading[@]}" "$@"
 fi
 # The short command works both as "toolkit modules -c dev" and
 # "toolkit -c dev modules". Do not rewrite a collection/branch/tag argument
