@@ -1,51 +1,40 @@
-RustyRig Remote Packaging Kit (rrpk)
-==================================
+# RustyRig Packaging Kit (rrpk)
 
-rrpk builds and installs RustyRig from its coordinated source repositories.
+Build and install RustyRig without memorizing packaging commands.
 
 ## Quick start
 
-1. Install Git, Bash and sudo (on Linux), then clone rrpk:
+Clone the toolkit (requires **Git**, **Bash**, and an interactive terminal):
 
-   git clone https://github.com/PripyatAutomations/rrpk.git
-   cd rrpk
+```sh
+git clone https://github.com/PripyatAutomations/rrpk.git
+cd rrpk
+./toolkit install
+```
 
-2. Start the guided installation:
+The installer guides you through **component selection → source checkout → dependency review → build and installation**. You choose the source collection, client/server features, and optional plug-ins. Dependencies and the final build/install require your approval. The package manager requests elevated privileges only when necessary.
 
-   ./toolkit install
+A new server is configured through its debconf identity and service prompts before activation. If you stop partway through, run `./toolkit install` again.
 
-That's it. The wizard lets you choose the client/server and optional features,
-select the source collection, fetch source repositories, preview and approve
-build dependencies, and approve the build and installation. A new server asks
-for station identity and service configuration before it can start. No
-automatic dependency or package removal is performed without consent.
+**Do not use `sudo ./toolkit install`.** Run as your normal user; the toolkit handles privileged package operations separately.
 
-Run the same command to resume if setup stops. The first run requires an
-interactive terminal. Never run the entire toolkit with sudo; the toolkit
-requests privilege only when the package manager needs it.
+## Useful commands
 
-## Frequently used commands
+| Command | Purpose |
+| --- | --- |
+| `./toolkit install` | Guided setup or resume |
+| `./toolkit menuconfig` | Change selected components or sources |
+| `./toolkit config-show` | Show saved choices |
+| `./toolkit plan` | Preview the selected build |
+| `./toolkit deps-list` | Preview build dependencies |
+| `./toolkit build` | Build/install the saved selection |
+| `./toolkit build -j4` | Override compiler jobs |
+| `./toolkit update` | Update selected checkouts |
+| `./toolkit collection status` | Show source revisions |
+| `./toolkit --help` | All advanced commands |
 
-   ./toolkit install            Guided setup, build and installation
-   ./toolkit menuconfig         Change selected components and sources
-   ./toolkit config-show        Show your saved choices
-   ./toolkit plan               Preview the build plan
-   ./toolkit deps-list          Preview build dependencies
-   ./toolkit build              Build/install with saved settings
-   ./toolkit build -j4          Override compiler job count
-   ./toolkit update             Update current source checkouts
-   ./toolkit collection status  See currently selected source revisions
-   ./toolkit --help             Advanced commands and options
+**Testers:** Choose the `v1.2.1-pre` source collection in menuconfig. You can also build that collection after setup with `./toolkit -c v1.2.1-pre -j4`.
 
-For testers: select the v1.2.1-pre source collection in menuconfig, or use
-./toolkit -c v1.2.1-pre -j4 after initial configuration. The development
-collection follows current source branches; pinned release collections
-remain reproducible.
+Package installers: Debian/Devuan (**DEB**), Fedora (**RPM**) and macOS (**Homebrew**). Other platforms and optional features may be experimental.
 
-Supported installers: Debian/Devuan (DEB), Fedora/RPM and macOS/Homebrew.
-Other platforms and optional features may have experimental package support.
-
-User handbook:  
-https://github.com/PripyatAutomations/rustyrig-doc/blob/main/handbook/01-getting-started.md
-
-Maintainer notes: packaging/README.md and doc/.
+[User installation handbook](https://github.com/PripyatAutomations/rustyrig-doc/blob/main/handbook/01-getting-started.md) · [Packaging internals](packaging/README.md) · [Maintainer notes](doc/)
