@@ -93,8 +93,13 @@ required Build-Depends. Each choice explains which feature it enables:
 - **alsa-utils** — `aplay`, `arecord`, and `amixer` for sound-device troubleshooting.
 - **gdb**, **strace** — crash and system-call diagnostics.
 
-Unchecked options do **not** remove already installed packages. Unlike mandatory
-build dependencies, these extras are never silently installed. Review with
+Unchecked options do **not** remove already installed packages. **Neither
+`./toolkit uninstall` nor `./toolkit uninstall --purge` removes optional
+Recommends/Suggests packages** selected through menuconfig (including their
+SDKs and diagnostic tools). The Debian uninstaller simulates the APT
+transaction first and refuses to proceed if any non-RustyRig package would
+be removed as a dependency consequence. It never runs `apt autoremove`.
+Unlike mandatory build dependencies, these extras are never silently installed. Review with
 `./toolkit optional-list`, or explicitly install using
 `./toolkit install-optionals`. The guided `./toolkit install` flow also
 previews the selected extras and asks for separate confirmation. APT first
