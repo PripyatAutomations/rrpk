@@ -1,162 +1,53 @@
 RustyRig Remote Packaging Kit (rrpk)
 ==================================
 
-With this assortment of magic spells and scrolls of gibberish, an application of much awesomeness can be built.
+rrpk builds and installs RustyRig from its coordinated source repositories.
 
-Reviewed RustyRig user installation guide:
+Quick start
+-----------
+
+1. Install Git, Bash and sudo (on Linux), then clone rrpk:
+
+   git clone https://github.com/PripyatAutomations/rrpk.git
+   cd rrpk
+
+2. Start the guided installation:
+
+   ./toolkit install
+
+That's it. The wizard lets you choose the client/server and optional features,
+select the source collection, fetch source repositories, preview and approve
+build dependencies, and approve the build and installation. A new server asks
+for station identity and service configuration before it can start. No
+automatic dependency or package removal is performed without consent.
+
+Run the same command to resume if setup stops. The first run requires an
+interactive terminal. Never run the entire toolkit with sudo; the toolkit
+requests privilege only when the package manager needs it.
+
+Frequently used commands
+------------------------
+
+   ./toolkit install            Guided setup, build and installation
+   ./toolkit menuconfig         Change selected components and sources
+   ./toolkit config-show        Show your saved choices
+   ./toolkit plan               Preview the build plan
+   ./toolkit deps-list          Preview build dependencies
+   ./toolkit build              Build/install with saved settings
+   ./toolkit build -j4          Override compiler job count
+   ./toolkit update             Update current source checkouts
+   ./toolkit collection status  See currently selected source revisions
+   ./toolkit --help             Advanced commands and options
+
+For testers: select the v1.2.1-pre source collection in menuconfig, or use
+./toolkit -c v1.2.1-pre -j4 after initial configuration. The development
+collection follows current source branches; pinned release collections
+remain reproducible.
+
+Supported installers: Debian/Devuan (DEB), Fedora/RPM and macOS/Homebrew.
+Other platforms and optional features may have experimental package support.
+
+User handbook:
 https://github.com/PripyatAutomations/rustyrig-doc/blob/main/handbook/01-getting-started.md
 
-The rrpk-specific packaging and maintainer instructions below remain in
-this repository as source references.
-
-The first interactive build offers a feature menu; reopen it at any time with:
- ./toolkit menuconfig
-
-
-For users: run these commands from the rrpk directory.
-  ./toolkit menuconfig                   Choose client/server and optional plugins
-
-  ./toolkit config-show                  Show saved selection
-  ./toolkit deps-list                    Preview build-only dependencies
-
-
-  ./toolkit install-deps                    Install required build dependencies
-  ./toolkit plan                        Review selected build targets and profiles
-  ./toolkit reinstall                   Build and install selected components
-  ./toolkit reinstall -j4               Same, with up to four compiler jobs
-  ./toolkit uninstall                   Remove components selected in menuconfig
-
-Component selection is saved by menuconfig. Omit --with-server, --with-client,
-and --all; these legacy flags are reserved for CI compatibility.
-
-The frontends detect your distribution from /etc/os-release. Debian/Devuan
-APT package building, reinstalling and uninstalling are supported.
-Arch/pacman and Fedora/DNF build-dependency installation is supported;
-package reinstall/removal on those platforms is not yet implemented.
-
-For maintainers:
-
-  ./toolkit --help
-  ./toolkit build -j4
-  ./toolkit clean-build -j4
-  ./toolkit cleanup
-  ./toolkit update
-
-All build-*, package-manager and packaging-maintenance implementations live
-in packaging/, not the repository root. Compilation defaults to -j4; pass
--jN to override. Build individual source projects in dependency order, not
-concurrently against a shared checkout.
-
-Working with source branches, tags and collections
--------------------------------------------------
-The toolkit uses 'collections' to ensure all subprojects are checked out at
-src/ with the right version to build together.
-
-under src/ so that coordinated development branches can be built together.
-
-  ./toolkit -c dev -j8                 Rolling development (main)
-  ./toolkit -c experiments -j8         Experimental branches
-  ./toolkit -t TAG -j8                 Build a common release tag
-  ./toolkit -c semantic-actions -j8    Build the shipped collection
-  ./toolkit switch --default-refs      Return to normal branches
-
-With -b, repositories that have the requested branch use it; the others
-use their remote default branch, with a diagnostic. At least one repository
-must have the requested branch. With -t, every selected repository must
-have that tag. Use a collection for repositories with different refs.
-
-Creating your own collection (for example, testing):
-
-  ./toolkit collection set testing librustyaxe branch semantic-actions
-  ./toolkit collection set testing rustyrig-client branch semantic-actions
-  ./toolkit collection set testing librrprotocol default
-
-Repositories not explicitly listed use their remote default branch.
-The first set command creates the collection; further commands edit it.
-A collection can mix branch names, tags, full commit IDs and defaults:
-
-  ./toolkit collection set testing REPO tag TAG
-  ./toolkit collection set testing REPO commit FULL_SHA
-  ./toolkit collection set testing REPO default
-
-Replace REPO, TAG and FULL_SHA with actual repository names and refs.
-Branches follow their upstream; tags and commit IDs select detached,
-pinned checkouts. Explicit collection refs must exist.
-
-  ./toolkit collection use testing     Switch without building
-  ./toolkit -c testing -j8             Switch, build and install
-  ./toolkit -c testing -j8
-  ./toolkit collection status          Show actual checked-out refs
-  ./toolkit collection list            List available collections
-  ./toolkit collection show testing    Show collection definitions
-  ./toolkit collection save known-good Save current exact source commits
-  ./toolkit collection delete testing Delete the local collection
-
-Collections are stored in .rrpk-collections/ (local, ignored by Git) or
-collections/ (shared, tracked presets). Each .refs file contains lines of
-the form "repository branch|tag|commit|default value"; default uses "-".
-Local collections override shared collections with the same name.
-The save command captures current commits rather than moving branches,
-and refuses to overwrite an existing collection.
-
-A normal build/update without a ref option follows the current source
-checkouts; detached commits remain pinned. Use -c again to reapply a
-collection. The --with-testdata option still controls fixture checkout.
-
-Switches refuse dirty worktrees and divergent target branches, rather
-than automatically stashing or resetting changes. Use collection status
-to inspect the result. Changed refs invalidate build state so that
-same-version development branches cannot reuse incompatible SDK objects.
-A switch is not atomic across repositories if a checkout or submodule
-operation fails; fix the error and rerun it.
-
-Returning to the normal build:
-
-  ./toolkit --default-refs -j8
-
-Daily snapshots, releases and downloadable Debian packages
----------------------------------------------------------
-
-The shipped dev collection follows main; experiments follows the
-experimental branch in each source repository. rrpk remains on master.
-
-  ./toolkit -c dev -j8
-  ./toolkit -c experiments -j8
-  ./toolkit daily --dry-run
-  ./toolkit daily
-  ./toolkit -c 20261208.01-daily -j8   Example dated snapshot
-  ./toolkit release --patch --dry-run
-  ./toolkit release --patch
-  ./toolkit bundle my-local-build
-
-
-or
-
-./toolkit daily
-./toolkit release --patch
-
-Daily publishes clean current source commits under a date/sequence
-branch and writes a shipped collection with exact commit IDs. Release
-requires clean source checkouts whose commits include remote main;
-it fast-forwards main, runs the existing version bump and source
-release workflow, and saves vX.Y.Z with the exact new commits. Historical
-release-vX.Y.Z source snapshots remain readable.
-Commit work separately before publishing. Resolve divergence locally;
-no automatic conflict resolution or overwrites of existing daily refs.
-Use --minor or --major as appropriate. Both publishing commands default
-to requesting the GitHub Actions Debian bundle build; --no-build
-publishes source only. Authenticate git and gh first. Cross-repository
-publication cannot be atomic; if interrupted, inspect the refs already
-published before retrying.
-
-Successful CI builds appear at:
-https://github.com/PripyatAutomations/rrpk/releases
-The first supported binary target is Debian 13 (trixie) amd64.
-Each archive contains all selected .debs, SHA256SUMS, INSTALL.txt and
-the pinned source manifest. Dailies are prereleases. A failed package
-build does not publish a binary release. 
-
-See doc/source-collections.md and doc/release-workflow.md for details.
-
-
-See packaging/README.md and the doc/ documentation files.
+Maintainer notes: packaging/README.md and doc/.
