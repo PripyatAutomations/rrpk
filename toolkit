@@ -28,7 +28,7 @@ BUILD & INSTALL
   -c dev modules [-jN]          Short form for development patchbay rebuild.
   reinstall [-jN]               Build and install the saved selection.
   install [-jN]                 Guided setup, dependency check, build/install.
-  uninstall [--purge]           Purge RustyRig packages/conffiles; offer orphaned debconf cleanup.\n  uninstall --purge             Also remove leftover RustyRig debconf answers.
+  uninstall                     Remove RustyRig packages; preserve configuration.\n  uninstall --purge             Also purge conffiles and leftover debconf answers.
   purge                         Purge selected packages and system conffiles (where supported).
   win64-deps                    Install Linux MinGW-w64/NSIS tools or MSYS2 UCRT64 SDK.
   win64-build                   Build native Win64 client on MSYS2 UCRT64.
@@ -283,27 +283,36 @@ case "$action" in
    repair-callsign) exec bash "$root/hotfix/repair-callsign-overlap.sh" "$@" ;;
    uninstall|purge)
       . "$root/packaging/sudo-consent.sh"
-      # uninstall already purges dpkg conffiles. --purge (or toolkit purge)
-      # additionally approves removal of orphaned rrpk-owned debconf answers.
-      debconf_auto_purge=0
+      # Default to apt remove: conffiles, debconf and personal state remain.
+      # Only --purge or the explicit purge action authorizes a full purge.
+      uninstall_purge=0
       uninstall_args=()
       for option in "$@"; do
          case "$option" in
-            --purge) debconf_auto_purge=1 ;;
+            --purge) uninstall_purge=1 ;;
             *) uninstall_args+=("$option") ;;
          esac
       done
-      [[ $action != purge ]] || debconf_auto_purge=1
-      if [[ $(rrpk_package_family) != brew ]]; then
-         rrpk_sudo_consent 'purging RustyRig packages and system conffiles' || exit $?
+      [[ $action != purge ]] || uninstall_purge=1
+      family=$(rrpk_package_family) || exit $?
+      if [[ $family != deb && $uninstall_purge == 1 ]]; then
+         echo 'Purge is supported only for Debian/Devuan package cleanup.' >&2
+         exit 2
       fi
-      if [[ $(rrpk_package_family) == deb ]]; then
-         RRPK_DEBCONF_AUTO_PURGE=$debconf_auto_purge rrpk_package_dispatch purge "${uninstall_args[@]}"
+      if [[ $family != brew ]]; then
+         if ((uninstall_purge)); then
+            rrpk_sudo_consent 'purging RustyRig packages and system conffiles' || exit $?
+         else
+            rrpk_sudo_consent 'removing RustyRig packages (keeping configuration)' || exit $?
+         fi
+      fi
+      if [[ $family == deb ]]; then
+         if ((uninstall_purge)); then
+            rrpk_package_dispatch purge "${uninstall_args[@]}"
+         else
+            rrpk_package_dispatch uninstall "${uninstall_args[@]}"
+         fi
       else
-         (( debconf_auto_purge == 0 )) || {
-            echo '--purge is supported only for Debian/Devuan package cleanup.' >&2
-            exit 2
-         }
          rrpk_package_dispatch "$action" "${uninstall_args[@]}"
       fi ;;
    win64-deps) exec bash "$root/packaging/windows/install-cross-deps.sh" "$@" ;;
