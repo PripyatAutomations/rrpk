@@ -29,6 +29,8 @@ for x in "${source_modules[@]}"; do
     rrpk_rebuild_prepare "$x" "source.$RRPK_SCOPE"
     extras=()
     case "$x" in
+        librustyrig)
+            extras+=("WITH_LV2DSP=$([[ $RRPK_CFG_LV2DSP == 1 ]] && echo yes || echo no)") ;;
         librustyaxe)
             if ((!RRPK_CFG_CLIENT)); then extras+=(WITH_UI=false); fi
             if ((!RRPK_CFG_CLIENT_GTK || !RRPK_CFG_CLIENT)); then extras+=(WITH_GTK=false); fi
