@@ -8,11 +8,11 @@ start=menu.index("rrpk_config_load")
 choice=menu.index("menu_collections || exit $?")
 save=menu.index("rrpk_config_save || exit $?")
 prior=menu[start:choice]
-assert "git pull --ff-only" in prior, "Update rrpk master before opening UI"
+assert "rrpk_update_toolkit || exit $?" in prior, "Update only rrpk master before opening UI"
 assert "scripts/update-all.sh" not in prior, "No source update before choice"
 assert "packaging/menuconfig-setup.sh --before" not in prior
 assert "scripts/fetch-all.sh" not in prior
-assert "rrpk_update_requires_restart" in prior
+assert ". scripts/rrpk-self-update.sh" in prior
 after=menu[choice:save]
 assert 'bash scripts/fetch-all.sh --collection "$RRPK_CFG_COLLECTION"' in after
 assert after.index('bash scripts/fetch-all.sh --collection "$RRPK_CFG_COLLECTION"') < save-choice
