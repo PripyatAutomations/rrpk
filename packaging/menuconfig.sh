@@ -304,16 +304,18 @@ if ((RRPK_CFG_MODEMS || RRPK_CFG_MODEMS_GPL3)); then
         menu_apply "$(< "$menu_choices")" MODEM_TX
     fi
 fi
-rrpk_config_save
-# Restore the terminal BEFORE writing instructions or asking for sudo. Keep
-# APT output outside ncurses and never leave a blue screen on interruption.
+# Match 'collection use'/'collection set NAME': don't persist a new
+# active collection until its source selection has succeeded. All selection
+# commands write the same RRPK_CFG_COLLECTION in .rrpk-build.conf.
+# Restore the terminal before running Git, which may request credentials.
 menu_cleanup
-echo "Build configuration saved: $(rrpk_config_path)"
-echo "Review selections with: ./toolkit config-show"
-echo "Selected source collection: $RRPK_CFG_COLLECTION"
 if [[ ${RRPK_MENUCONFIG_SKIP_SETUP:-0} != 1 ]]; then
     bash scripts/fetch-all.sh --collection "$RRPK_CFG_COLLECTION" || exit $?
 fi
+rrpk_config_save || exit $?
+echo "Build configuration saved: $(rrpk_config_path)"
+echo "Review selections with: ./toolkit config-show"
+echo "Active build collection: $RRPK_CFG_COLLECTION"
 if [[ ${RRPK_MENUCONFIG_SKIP_SETUP:-0} == 1 ]]; then
     if [[ $(uname -s) == Darwin ]]; then
         echo "Next: ./toolkit install  (guided dependency check, build and install)"
