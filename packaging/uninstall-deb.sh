@@ -1,75 +1,141 @@
 #!/bin/bash
+# Remove rrpk-owned Debian packages; purge is always an explicit choice.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . .package-scope.sh
 . packaging/report.sh
 purging=${RRPK_PURGE:-0}
+case "$purging" in 0|1) ;; *) echo "Invalid RRPK_PURGE" >&2; exit 2 ;; esac
 if [[ $purging == 1 ]]; then
     rrpk_report_begin 'DEBIAN PURGE'
 else
     rrpk_report_begin 'DEBIAN UNINSTALL'
 fi
 rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$status"; }
-
-# Match installed package names, not files in deb/ (which may be missing
-# or from a different collection). Include development and debug packages.
-# Scoped removal retains shared dependencies for the other application.
-installed=()
-RRPK_REPORT_STAGE="discovering installed packages"
-inventory=$(dpkg-query -W -f='${binary:Package}\t${db:Status-Status}\n')
-while IFS=$'\t' read -r package status; do
-    case "$status" in
-        installed|unpacked|half-configured|half-installed|triggers-awaited|triggers-pending) ;;
-        config-files) [[ $purging == 1 ]] || continue ;;
-        *) continue ;;
-    esac
-    name=${package%%:*}
+# Remove packages built by rrpk regardless of which targets today's saved
+# configuration selects. Never match arbitrary unrelated SDK packages.
+rrpk_uninstall_package() {
+    local name=${1%%:*}
     case "$name" in
-        rustyrig-server|rustyrig-server-*)
-            [[ $RRPK_SCOPE != client ]] || continue ;;
-        rustyrig-client|rustyrig-client-*|gmatrix|gmatrix-dbgsym)
-            [[ $RRPK_SCOPE != server ]] || continue ;;
-        rustyrig-*|librustyaxe*|librustyrig*|librustyui*|librustyirc*|librustyscript*|librrprotocol*|libfwdspmgr*)
-            [[ $RRPK_SCOPE == all ]] || continue ;;
-        *) continue ;;
+        rustyrig-*|gmatrix|gmatrix-dbgsym|callsign-lookup|callsign-lookup-*|\
+        librustyaxe*|librustyrig*|librustyui*|librustyirc*|\
+        librustyscript*|librrprotocol*|libfwdspmgr*|librrpb*|\
+        librrpatchbay*) return 0 ;;
+        *) return 1 ;;
     esac
-    installed+=("$package")
+}
+RRPK_REPORT_STAGE='discovering RustyRig packages'
+inventory=$(dpkg-query -W -f='${binary:Package}\t${db:Status-Status}\n')
+installed=()
+declare -A owners=()
+while IFS=$'\t' read -r package status; do
+    [[ -n $package ]] || continue
+    rrpk_uninstall_package "$package" || continue
+    name=${package%%:*}
+    owners["$name"]=1
+    case "$status" in
+        installed|unpacked|half-configured|half-installed|triggers-awaited|triggers-pending)
+            installed+=("$package") ;;
+        config-files) [[ $purging == 1 ]] && installed+=("$package") ;;
+    esac
 done <<< "$inventory"
+# Include known Debian binary package names from source controls so debconf
+# remnants can be found after dpkg has forgotten the package itself.
+while IFS= read -r file; do
+    while IFS= read -r name; do
+        if rrpk_uninstall_package "$name"; then owners["$name"]=1; fi
+    done < <(sed -n 's/^Package:[[:space:]]*\([^[:space:]]*\)[[:space:]]*$/\1/p' "$file")
+done < <(find src -type f -path '*/debian/control' -print 2>/dev/null)
 
-if ((${#installed[@]} == 0)); then
-    rrpk_banner success "NOTHING TO REMOVE" "No selected $RRPK_SCOPE packages installed or awaiting purge."
-    exit 0
+rrpk_debconf_leftovers() {
+    local name result
+    command -v debconf-show >/dev/null 2>&1 || return 0
+    for name in "${!owners[@]}"; do
+        result=$(debconf-show "$name" 2>/dev/null || :)
+        [[ -n $result ]] && printf '%s\n' "$name"
+    done | LC_ALL=C sort -u
+}
+rrpk_debconf_purge() {
+    local name result
+    local -a pending=()
+    mapfile -t pending < <(rrpk_debconf_leftovers)
+    (("${#pending[@]}")) || {
+        echo 'No leftover RustyRig debconf answers found.'
+        return 0
+    }
+    echo 'RustyRig debconf owners with residual answers:'
+    printf '  %s\n' "${pending[@]}"
+    if ! command -v debconf-communicate >/dev/null 2>&1; then
+        echo 'debconf-communicate is required to clean these residual answers.' >&2
+        return 1
+    fi
+    for name in "${pending[@]}"; do
+        if ((EUID == 0)); then
+            result=$(printf 'PURGE\n' | debconf-communicate "$name") || return 1
+        else
+            result=$(printf 'PURGE\n' | sudo debconf-communicate "$name") || return 1
+        fi
+        case "$result" in 0*) ;; *)
+            printf 'Failed debconf purge for %s: %s\n' "$name" "$result" >&2
+            return 1 ;;
+        esac
+    done
+    echo 'Debconf cleanup complete.'
+}
+if (("${#installed[@]}" == 0)); then
+    echo 'No installed RustyRig packages need removal.'
+else
+    if [[ $purging == 1 ]]; then
+        echo 'APT will purge these RustyRig packages and dpkg conffiles:'
+    else
+        echo 'APT will remove these RustyRig packages and keep configuration:'
+    fi
+    printf '  %s\n' "${installed[@]}"
+    echo 'User home directories and station databases are outside this operation.'
+    operation=remove
+    [[ $purging == 1 ]] && operation=purge
+    RRPK_REPORT_STAGE='removing RustyRig packages'
+    # No -y: APT shows the dependency plan and asks for consent.
+    if ((EUID == 0)); then
+        apt-get "$operation" -- "${installed[@]}"
+    else
+        sudo apt-get "$operation" -- "${installed[@]}"
+    fi
+    remaining=()
+    for package in "${installed[@]}"; do
+        status=$(dpkg-query -W -f='${db:Status-Status}' "$package" 2>/dev/null || :)
+        case "$status" in
+            ''|not-installed) ;;
+            config-files) [[ $purging == 1 ]] && remaining+=("$package") ;;
+            *) remaining+=("$package") ;;
+        esac
+    done
+    if (("${#remaining[@]}")); then
+        printf 'Package removal incomplete:\n' >&2
+        printf '  %s\n' "${remaining[@]}" >&2
+        exit 1
+    fi
 fi
 if [[ $purging == 1 ]]; then
-    printf 'Purging selected %s packages (including dpkg conffiles):\n' "$RRPK_SCOPE"
-    echo 'Personal configuration and databases under user home directories are NOT deleted.'
+    # Explicit --purge or 'toolkit purge' authorizes debconf cleanup too.
+    rrpk_debconf_purge
 else
-    printf 'Removing selected %s packages:\n' "$RRPK_SCOPE"
-    echo 'Configuration and user data will not be purged.'
+    residual_packages=()
+    while IFS=$'\t' read -r package status; do
+        [[ $status == config-files ]] || continue
+        rrpk_uninstall_package "$package" && residual_packages+=("$package")
+    done < <(dpkg-query -W -f='${binary:Package}\t${db:Status-Status}\n')
+    if (("${#residual_packages[@]}")); then
+        echo 'RustyRig packages retaining dpkg configuration:'
+        printf '  %s\n' "${residual_packages[@]}"
+    fi
+    mapfile -t residual_answers < <(rrpk_debconf_leftovers)
+    if (("${#residual_answers[@]}")); then
+        echo 'RustyRig debconf answers remain for:'
+        printf '  %s\n' "${residual_answers[@]}"
+    fi
+    if (("${#residual_packages[@]} + ${#residual_answers[@]}")); then
+        echo 'Configuration has been preserved. Run ./toolkit uninstall --purge to clean it.'
+    fi
 fi
-printf '  %s\n' "${installed[@]}"
-# Leave APT's interactive confirmation enabled so the operator can inspect
-# reverse dependencies (including other applications using these SDKs).
-RRPK_REPORT_STAGE="removing selected packages"
-operation=remove
-[[ $purging == 1 ]] && operation=purge
-if ((EUID == 0)); then
-    apt-get "$operation" -- "${installed[@]}"
-else
-    sudo apt-get "$operation" -- "${installed[@]}"
-fi
-# APT may exit successfully when the user declines. Verify actual removal.
-remaining=()
-for package in "${installed[@]}"; do
-    status=$(dpkg-query -W -f='${db:Status-Status}' "$package" 2>/dev/null || :)
-    case "$status" in
-        ''|not-installed) ;;
-        config-files) [[ $purging == 1 ]] && remaining+=("$package") ;;
-        *) remaining+=("$package") ;;
-    esac
-done
-if ((${#remaining[@]})); then
-    rrpk_banner warning "PACKAGE REMOVAL INCOMPLETE" "${#remaining[@]} selected packages remain installed or unpurged."
-    exit 1
-fi
-rrpk_banner success "DEBIAN ${operation^^} COMPLETE" "Packages processed: ${#installed[@]}" "Scope: $RRPK_SCOPE"
+rrpk_banner success "DEBIAN UNINSTALL COMPLETE" "APT operation: ${operation:-none}" "Configuration purge: $([[ $purging == 1 ]] && echo requested || echo not-requested)"
