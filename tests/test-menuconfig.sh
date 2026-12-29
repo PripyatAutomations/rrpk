@@ -25,6 +25,24 @@ grep -Fq 'Unknown RRPK_PACKAGE_FAMILY' "$tmp/ci.log"
 . .package-scope.sh
 rrpk_config_defaults
 [[ $RRPK_CFG_MODEM_SSTV == 1 ]]
+# Native LV2 must default ON, be distinct from GStreamer and participate in
+# the stored build signature and Debian source profile.
+[[ $RRPK_CFG_LV2DSP == 1 && $RRPK_CFG_FWDSP == 1 ]]
+[[ " $(rrpk_config_profiles librustyrig) " != *' pkg.rustyrig.no-lv2 '* ]]
+original_sig=$(rrpk_config_signature)
+RRPK_CFG_LV2DSP=0
+[[ " $(rrpk_config_profiles librustyrig) " == *' pkg.rustyrig.no-lv2 '* ]]
+[[ $(rrpk_config_signature) != "$original_sig" ]]
+rrpk_config_save
+rrpk_config_load
+[[ $RRPK_CFG_LV2DSP == 0 && $RRPK_CFG_FWDSP == 1 ]]
+grep -qx 'RRPK_CFG_LV2DSP=0' "$RRPK_CONFIG_FILE"
+RRPK_CFG_LV2DSP=1
+rrpk_config_save
+rrpk_config_load
+[[ $RRPK_CFG_LV2DSP == 1 ]]
+grep -Fq 'LV2DSP "Native LV2 DSP subprocess' packaging/menuconfig.sh
+grep -Fq 'FWDSP "GStreamer DSP worker' packaging/menuconfig.sh
 RRPK_CFG_SERVER=0
 RRPK_CFG_CLIENT=1
 RRPK_CFG_CLIENT_GTK=0
