@@ -316,9 +316,9 @@ if [[ ${RRPK_MENUCONFIG_SKIP_SETUP:-0} != 1 ]]; then
 fi
 if [[ ${RRPK_MENUCONFIG_SKIP_SETUP:-0} == 1 ]]; then
     if [[ $(uname -s) == Darwin ]]; then
-        echo "Next: ./toolkit deps-list && ./toolkit install-deps && ./toolkit build"
+        echo "Next: ./toolkit install  (guided dependency check, build and install)"
     else
-        echo "Next: ./toolkit deps-list && sudo ./toolkit install-deps && ./toolkit build"
+        echo "Next: ./toolkit install  (guided dependency check, build and install)"
     fi
 else
     bash packaging/menuconfig-setup.sh --after
