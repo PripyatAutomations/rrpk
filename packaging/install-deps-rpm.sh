@@ -18,6 +18,7 @@ deps=(bash gcc gcc-c++ make git ca-certificates coreutils findutils
       wslay-devel libargon2-devel sqlite-devel libbsd-devel
       gstreamer1-devel gstreamer1-plugins-base-devel ncurses-devel
       libcurl-devel opus-devel flac-devel libogg-devel libvorbis-devel)
+if ((RRPK_CFG_LV2DSP)); then deps+=(lilv-devel lv2-devel); fi
 if ((RRPK_CFG_CLIENT && RRPK_CFG_CLIENT_GTK)); then deps+=(gtk3-devel); fi
 if ((RRPK_CFG_PULSE)); then deps+=(pulseaudio-libs-devel); fi
 if ((RRPK_CFG_ALSA)); then deps+=(alsa-lib-devel); fi
