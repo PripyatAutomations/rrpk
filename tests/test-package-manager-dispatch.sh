@@ -30,7 +30,8 @@ fi
 test ! -e "$root/install-deps.sh"
 test -f "$root/scripts/install-deps.sh"
 bash -n "$root/scripts/install-deps.sh"
-grep -Fq 'install-deps) exec bash "$root/scripts/install-deps.sh"' "$root/toolkit"
+grep -Fq 'exec bash "$root/scripts/install-deps.sh"' "$root/toolkit"
+grep -Fq "rrpk_sudo_consent 'installing build dependencies'" "$root/toolkit"
 test -f "$root/packaging/install-deps-deb.sh"
 test -f "$root/uninstall.sh"
 bash -n "$root/uninstall.sh"
@@ -40,7 +41,8 @@ for script in "$root"/packaging/*.sh; do
 done
 # Reinstall is a toolkit subcommand, not a separate public wrapper.
 test -f "$root/packaging/reinstall-deb.sh"
-grep -Fq 'reinstall) rrpk_package_dispatch reinstall' "$root/toolkit"
+grep -Fq 'rrpk_package_dispatch reinstall' "$root/toolkit"
+grep -Fq "rrpk_sudo_consent 'rebuilding and reinstalling RustyRig'" "$root/toolkit"
 grep -Fq 'rrpk_package_dispatch purge "${uninstall_args[@]}"' "$root/toolkit"
 grep -Fq 'rrpk_package_dispatch uninstall "${uninstall_args[@]}"' "$root/toolkit"
 grep -Fq 'uninstall_purge=0' "$root/toolkit"
