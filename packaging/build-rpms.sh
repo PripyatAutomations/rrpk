@@ -3,6 +3,8 @@
 set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$root"
+. packaging/build-config.sh
+rrpk_config_load
 [[ -f /etc/fedora-release ]] || {
   echo 'RPM release builder requires Fedora. Use a Fedora container/runner.' >&2
   exit 2
@@ -56,8 +58,9 @@ make -C src/librustyaxe install "${common[@]}" \
   WITH_UI=true WITH_GTK=true WITH_CURSES=true WITH_ALSA=true WITH_PULSE=true
 make -C src/librrprotocol -j"$jobs" all PREFIX=/usr LIBDIR="$libdir"
 make -C src/librrprotocol install "${common[@]}"
-make -C src/librustyrig -j"$jobs" all PREFIX=/usr LIBDIR="$libdir"
-make -C src/librustyrig install "${common[@]}"
+lv2_choice=$([[ $RRPK_CFG_LV2DSP == 1 ]] && echo yes || echo no)
+make -C src/librustyrig -j"$jobs" all PREFIX=/usr LIBDIR="$libdir" WITH_LV2DSP="$lv2_choice"
+make -C src/librustyrig install "${common[@]}" WITH_LV2DSP="$lv2_choice"
 echo '=== Stage RPM application targets ==='
 make -C src/rustyrig-rrserver -j"$jobs" world \
   PREFIX=/usr LIBDIR="$libdir" INCLUDEDIR="$stage/usr/include" \
@@ -86,6 +89,13 @@ for f in "$stage/usr/bin/rrclient" "$stage/usr/bin/rrserver" \
   test -x "$f" || { echo "Missing RPM runtime $f" >&2; exit 1; }
 done
 
+if ((RRPK_CFG_LV2DSP)); then
+  test -x "$stage/usr/libexec/rustyrig/rrlv2dsp" || {
+    echo "Native LV2 enabled but staged RPM worker is missing" >&2
+    exit 1
+  }
+fi
+
 # The normal source build embeds executable-relative RPATHs for local runs.
 # Fedora packages install their shared libraries into the system loader's
 # standard /usr/lib64 path instead. Remove build-tree RUNPATHs from all staged
@@ -113,7 +123,8 @@ rpmbuild -bb "$top/SPECS/rustyrig.spec" \
   --define "_topdir $top" \
   --define "_libdir $libdir" \
   --define "rr_version $version" \
-  --define "rr_release 1"
+  --define "rr_release 1" \
+  --define "with_lv2dsp $RRPK_CFG_LV2DSP"
 mkdir -p dist/rpm
 find "$top/RPMS" -type f -name '*.rpm' -exec cp -v {} dist/rpm/ \;
 (cd dist/rpm && sha256sum ./*.rpm > SHA256SUMS)
