@@ -45,6 +45,8 @@ CONFIGURE & DEPENDENCIES
   deps-list                     Preview selected build dependencies.
   install-deps                  Install selected build dependencies.
   test-deps                     Install optional testing dependencies.
+  optional-list                 Show selected optional Recommends/Suggests packages.
+  install-optionals             Review and install selected optional packages.
   dev-deps                      Install developer tools.
 
 SOURCE SELECTION
@@ -253,6 +255,10 @@ case "$action" in
       done < <(rrpk_config_optional_modules)
       echo "Build dependencies: ./toolkit deps-list"
       ;;
+   optional-list)
+       exec bash "$root/packaging/optional-packages.sh" --list ;;
+   install-optionals)
+       exec bash "$root/packaging/optional-packages.sh" --install ;;
    deps-list)
       family=$(rrpk_package_family)
       case "$family" in
