@@ -30,6 +30,8 @@ A new server is configured through its debconf identity and service prompts befo
 | `./toolkit build` | Build/install the saved selection |
 | `./toolkit build -j4` | Override compiler jobs |
 | `./toolkit update` | Update selected checkouts |
+| `./toolkit collection set v1.2.1-pre` | Select and persist the active source collection (same as menuconfig) |
+| `./toolkit collection set NAME REPO branch\|tag\|commit REF` | Edit a repository ref inside a collection without selecting it |
 | `./toolkit collection status` | Show source revisions |
 | `./toolkit --help` | All advanced commands |
 
