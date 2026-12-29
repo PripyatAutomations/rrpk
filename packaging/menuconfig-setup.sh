@@ -85,7 +85,7 @@ setup_summary() {
 }
 setup_next_steps() {
     [[ -z ${1:-} ]] || printf '\n%s\n' "$1"
-    echo "Build when ready: ./toolkit build -j4"
+    echo "Next: ./toolkit install  (guided setup, build and install)"
 }
 setup_dependency_cmd() {
     # Only the selected config location is passed through sudo.
