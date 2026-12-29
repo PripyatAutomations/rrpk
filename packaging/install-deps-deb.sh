@@ -44,7 +44,7 @@ done < <(rrpk_optional_deb_build_modules)
 # Patchbay's modules (audio, DSP, detectors, etc.) are separate local .debs,
 # not distro prerequisites. Keep every patchbay-* subpackage out of APT and
 # dpkg-checkbuilddeps's external-only expression, including future modules.
-internal='^(librustyrig-patchbay-[a-z0-9+.-]+|librustyaxe-dev|librustyirc-dev|librustyscript-dev|librustyui-dev|librustyui-curses-dev|librustyui-gtk-dev|librrprotocol-dev|librustyrig-dev|rustyrig-dev|rustyrig-fwdsp)
+internal="^(librustyrig-patchbay-[a-z0-9+.-]+|librustyaxe-dev|librustyirc-dev|librustyscript-dev|librustyui-dev|librustyui-curses-dev|librustyui-gtk-dev|librrprotocol-dev|librustyrig-dev|rustyrig-dev|rustyrig-fwdsp)$"
 declare -A requested=([build-essential]=1 [dpkg-dev]=1 [git]=1 [fakeroot]=1)
 declare -A external_expr=()
 for component in "${modules[@]}"; do
