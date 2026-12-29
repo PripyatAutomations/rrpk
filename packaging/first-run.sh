@@ -57,7 +57,7 @@ if [[ ! -r $config ]]; then
 else
     step '1/4  Existing configuration'
     echo "Using $config"
-    if ask 'Change the existing selection?'; then
+    if ask 'Change configuration?'; then
         RRPK_MENUCONFIG_SKIP_SETUP=1 bash packaging/menuconfig.sh ||
             fail "Configuration was cancelled."
     fi
