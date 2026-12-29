@@ -2,7 +2,7 @@
 
 **Last consolidated:** 2026-12-29. **Tracking home:** rrpk `master` (cross-repository coordination). **Development sources:** `v1.2.1-pre`; `main` is for selectively promoted, tester-validated changes. rrpk itself stays on `master`.
 
-This is the **living cross-project backlog**, reconstructed from RustyRig conversations, implementation handoffs, release notes, and repository spot checks spanning approximately August–December 2026. It is **not a claim that every historical conversation or commit was recovered**. Where completion was only reported in a prior discussion, mark it *implemented / verify* rather than *verified*. Keep detailed subsystem engineering logs in their source repos; update this summary when working on them.
+This is the **living cross-project backlog**, reconstructed from RustyRig conversations, implementation handoffs, release notes, and repository spot checks spanning March 2025–December 2026, with some gaps in retrieved conversations (especially early 2026). It is **not a claim that every historical conversation or commit was recovered**. Where completion was only reported in a prior discussion, mark it *implemented / verify* rather than *verified*. Keep detailed subsystem engineering logs in their source repos; update this summary when working on them.
 
 ## How to maintain this file
 
@@ -17,12 +17,47 @@ This is the **living cross-project backlog**, reconstructed from RustyRig conver
 
 | Period | Milestones / ideas | Evidence & state |
 | --- | --- | --- |
+| Mar 2025 — early protocol and audio prototype | One WebSocket for JSON control (CAT/chat/auth) plus binary Opus audio; PipeWire capture after Opus encoder/decoder bring-up; simple HTTP authentication/roles | **Historically evidenced**; verify current transport/audio/auth equivalents rather than resurrecting obsolete code |
+| May 2025 — early security review | `rustyrig-fw` audit: authentication robustness, input validation, fixed-size C buffers, Hamlib dependency and security | **INVESTIGATE** modern code audit coverage; never assume old findings still apply |
+| Jun 2025 — fwdsp, GTK and cross-platform foundation | PulseAudio/FLAC-in-Ogg stream, WebSocket receiver `appsrc ! oggdemux ! flacdec`, Unix-socket GStreamer bridge and reconnect, UI-independent authoritative user list, GTK frequency-entry GObject type split, Win64/MSYS2 build detection, icon fallback | Multiple prototypes **historically evidenced**; modern implementations **partially present / verify** |
+| Jul 2025 — package split | Distinct rrclient/rrserver binaries, Debian **and Arch** packaging, package version/source format and debhelper rules | Debian evolved substantially; **Arch parity needs investigation** |
+| Aug 2025 — fine-grained VFO and GTK UX | Digit-by-digit frequency widget, per-digit +/- and Left/Right; Tab/Shift-Tab must exit the control; CAT frequency sync, keyboard focus; cross-platform icon theming | **INVESTIGATE** whether current VFO UX preserves those details |
+| Sep–Oct 2025 — local testing and TUI | In-tree execution with `LD_LIBRARY_PATH`/`$ORIGIN` RUNPATH, shared library splitting; ncurses dependency and client UI linkage | **INVESTIGATE** source-tree developer workflow and frontend separation |
+| Jan–Jul 2026 — incomplete archive | Not enough project-specific history recovered from this interval to attribute additional ideas confidently | **UNKNOWN — do not invent a feature list** |
 | Aug–Sep 2026 — multiplayer radio foundations | Operators, radios and sites, multi-rig CAT/Hamlib, collaborative chat, remote sound, GTK/TUI, `librrprotocol`, KiwiSDR bridging, optional browser UI `rustyrig-www`, recording, file transfers, audit, Yaesu/CAT/PTY, GPS/serial passthrough | Core architecture **implemented / verify**; web parity, FUSE, CAT/serial interoperability **INVESTIGATE** |
 | Sep 2026 — transport and DSP lifecycle | Pluggable network backends; native OpenSSL/wslay WebSocket; preserve Mongoose option; QUIC/WebTransport exploratory; fwdsp worker ownership and codec teardown; thin FUSE filesystem exposing state/commands | Much evolved since; **INVESTIGATE** backend completeness, worker shutdown, WebTransport/FUSE |
 | Oct 2026 — distributed SDR and authenticated mesh | Signed identity, TLS/WSS, linked stations, resource directories, cross-site grants and room handling; 16-kHz remote SDR RX, waterfalls, remote room chooser, user-defined `-sdr#` rooms; installed-only paths, nested config includes, DB schema/preload | Core flows **implemented / verify**; room naming and multi-VFO audio routing **P2** |
 | Nov 2026 — packaging, platforms, modem/audio/UI | Split packaging, debconf, macOS/Windows bring-up, native transport migration; callsign-lookup on demand, GTK/TUI VFO editing, multi-rate audio, KiwiSDR/fwdsp troubleshooting | Many reported fixes **implemented / verify**; macOS build, Windows polish, codec shutdown **P2** |
 | Dec 2026 — multi-repository/toolkit | rrpk source collections, menuconfig and plain prompt config, dependency/install/reinstall/uninstall, Debian/Devuan integration, Win64 packages, v1.2.0 release, v1.2.1 prerelease | v1.2.0 **DONE as release milestone**; fresh installs/regression paths **P1/P2** |
 | Dec 2026 — patchbay and distributed control | `librustyrig-patchbay`, loadable DSP/modules, switch/trunk/IC, remote routing, RPC/event blocks, TCI, hardware GPIO/MIDI, map layers, signed catalogs, X25519 sealed RPC/MESSAGE | Many commits **implemented / verify**, several substantial missing pieces below |
+
+## Early-project ideas recovered (2025) — verify against current architecture
+
+The oldest RustyRig discussions recovered date to **March 2025**, not only June 2026. Those are useful design requirements, but a 2025 filename or prototype is **not** evidence that today's multi-repository implementation needs restoration. Some older architecture was deliberately superseded (especially GStreamer in GTK, HTTP Basic auth and raw user-array models). Investigate the **behavior** first and retain the modern design boundaries.
+
+- [ ] **EARLY-01 (P2, INVESTIGATE; Mar 18, 2025):** Original unified WebSocket multiplexed CAT/chat/auth JSON and binary Opus audio. Audit current authenticated control+media framing, reconnect, bounded decoding, dispatch and fallback against the original behavior; **do not move GStreamer back into rrclient**. Related: NET-06, RAD-05.
+- [ ] **EARLY-02 (P2, INVESTIGATE; Mar 18 / Jun 4, 2025):** PipeWire capture/playback and Ogg-FLAC/Opus receive pipeline, Unix-domain fwdsp bridge, device selection and cleanup on disconnect. Confirm implemented devices/backends via `rustyrig-fwdsp` with live worker/error behavior; close obsolete GTK-owned prototypes as **superseded**, not missing. Related: RAD-05, UI-03.
+- [ ] **EARLY-03 (P2, INVESTIGATE; Mar 9 / May 20, 2025):** Early HTTP user auth/password hash/roles and security review of `auth.c` input validation and fixed buffers. Modern policy is TLS1.3/TOFU + SPKI identity/cert auth, no default password after cert enrollment. Review privilege/limit behavior and leftover basic-auth fallbacks; **never recreate weaker auth just to match 2025 UI**. Related: REL-04, NET-02.
+- [ ] **EARLY-04 (P2, INVESTIGATE; Jun 19, 2025):** Authoritative user roster independent from GTK: network parser updates user state, GTK/TUI render separate views, correct remove/rename/disconnect and snapshots. Modern `rrclient/userlist.c` exists on `v1.2.1-pre`; check whether it is still truly frontend-neutral, consistent over mesh, and leak-free. Related: PB-10, UI-02.
+- [ ] **EARLY-05 (P2, INVESTIGATE; Jun 11 / Aug 7, 2025):** Digit-by-digit GTK VFO editor and GObject type definition discipline. Left/Right should change digits, Tab/Shift-Tab should leave entire frequency widget, plus/minus should increment selected place, and CAT/WS updates must not steal focus or race user edits. Related: UI-01, RAD-07.
+- [ ] **EARLY-06 (P3, INVESTIGATE; Jun 20–21, 2025):** Cross-platform MSYS2/MinGW detection and GTK themed/local/embedded icon fallback; original examples `rrclient-userlist` and `rustyrig`. Verify Windows installer/theme/icon resource, Linux desktop icon resolution, and HiDPI scale. Related: UI-01/03.
+- [ ] **EARLY-07 (P2, INVESTIGATE; Jul 3, 2025):** Separate rrclient/rrserver Debian **and Arch Linux** packages; packages should allow GTK and TUI to coexist. Check whether Arch PKGBUILDs exist, package dependencies/service integration are current, and no binary paths conflict. Related: PKG-05, PB-10.
+- [ ] **EARLY-08 (P3, INVESTIGATE; Sep 13 / Oct 13, 2025):** Run an uninstalled build from its source directory with correct `$ORIGIN`/library lookup and frontend TUI symbol isolation. Verify developer smoke testing works without system package install and that GTK/TUI imports remain clean. Related: REL-01, PKG-01.
+- [ ] **EARLY-09 (P2, INVESTIGATE; Aug 22–23, 2026):** Later early UI details: VFO docking/top placement, chat input history, window 1–10 shortcuts, PTT Alt+Enter and Ctrl modifier, `/help` shared registry, typed dict/JSON numeric CAT fields, configurable `ui.font.*`. Inspect current code and restore missing affordances only where not superseded. Related: UI-01/02, PB-10, NET-06.
+- [ ] **EARLY-10 (P3, INVESTIGATE; Aug 29, 2026):** Developer tooling `get-func`: function-specific extraction of referenced macros/types/globals (including initialized globals), without recursive call graph. Validate whether the tool exists and whether its narrow scope is still useful in C refactors; keep out of critical-path work.
+- [ ] **EARLY-11 (P2, INVESTIGATE; June 2026 gap):** Locate missing first-half-2026 RustyRig project handoffs, older changelog milestones or README proposals as they surface; add only source-grounded requests and mark replacement/supersession separately. Do not conflate unrelated PBX/FreeSWITCH June 2026 discussions with RustyRig roadmap items.
+
+### How recovered ideas should guide development
+
+For every old item, inspect the current implementation before creating work: **verified present → DONE with evidence; partially present → ACTIVE with exact missing behavior; intentionally replaced → SUPERSEDED with replacement; still worthwhile → TODO; unclear → INVESTIGATE.** Prioritize completing affordances (keyboard focus, per-client state, system packaging, unattended recovery) over rebuilding historical prototypes.
+
+Suggested micro-bundles:
+- **VFO/UI pass:** EARLY-05 + EARLY-06 + EARLY-09 + UI-01 (keyboard tab/focus, icons, hotkeys, HiDPI).
+- **Networking/crypto pass:** EARLY-01 + EARLY-03 + NET-02/03 (authenticated framing, bounded payload, no insecure fallback).
+- **Audio/worker pass:** EARLY-02 + RAD-05 + REL-03 (device integration, worker cleanup, reconnect).
+- **Packaging pass:** EARLY-07 + EARLY-08 + PKG-01/05 (Arch, TUI coexistence, in-tree execution).
+- **Model/TUI pass:** EARLY-04 + PB-10 + UI-02 (user roster/state separated from displays).
+- **Tools maintenance:** EARLY-10 only while working on native C code audit tooling.
 
 ## Release / validation gates (P0–P1)
 
@@ -119,7 +154,7 @@ These are historical **commits/features reported or inspected**, not blanket acc
 
 ## Next bundled work packages
 
-1. **BUILD / PACKAGING:** REL-01 + PKG-01/02: next tester build error, link/headers, dependency graph and smoke-checks.
+1. **BUILD / PACKAGING:** REL-01 + PKG-01/02 + EARLY-07/08: next tester build error, Arch/TUI coexistence, link/headers, developer in-tree run and dependency graph.
 2. **GRAPH / SWITCHES:** PB-01/02/03 + PB-05/06: switches, spare pins, AUTO rates, click-to-place, wire callouts.
 3. **MODULE RECOVERY:** REL-02/03 + RAD-03 + PB-07: missing modules, modem workers after reinstall, LV2 discovery.
 4. **MESH / REMOTE:** REL-04 + NET-01/02/03/04 + PB-08: signed/sealed messages, remote config privacy, RPC status, optional full-profile cleanup.
@@ -128,4 +163,5 @@ These are historical **commits/features reported or inspected**, not blanket acc
 
 ## Update log
 
+- **2026-12-29 (second archival pass):** Extended history back to March–October **2025**; added EARLY-01–11 and year-specific timeline. Recovered UI roster separation, early audio/Opus/PipeWire/fwdsp, VFO keyboard and icon details, Arch packaging, source-tree run, typed CAT JSON and developer tools. June 2026 project conversations remain incompletely retrievable; statuses are INVESTIGATE, not fabricated completion claims. No builds/CI.
 - **2026-12-29:** Historical backlog consolidated from prior discussions (Aug–Dec 2026), recent feature-recovery lists and current repo spot checks. No builds/CI. Items tagged INVESTIGATE or IMPLEMENTED / VERIFY intentionally remain open until code/test evidence confirms closure.
