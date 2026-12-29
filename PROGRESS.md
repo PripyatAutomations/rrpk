@@ -163,6 +163,7 @@ These are historical **commits/features reported or inspected**, not blanket acc
 
 ## Update log
 
+- **2026-12-29 (IC/LV2 control model):** `librustyrig/v1.2.1-pre` `b5a58066`, `7698998a`, `35e68232`: specialized LV2/GStreamer/GNU Radio IC definitions can promote native plugin-property aliases (with foreign/missing-target checks); added headless regression assertions. The existing parent execution plan still exposes one opaque host per placement. Worker-side per-instance property binding, pipeline execution, save/restart, and user build verification remain OPEN under PB-04/PB-07. No build or CI run.
 - **2026-12-29 (second archival pass):** Extended history back to March–October **2025**; added EARLY-01–11 and year-specific timeline. Recovered UI roster separation, early audio/Opus/PipeWire/fwdsp, VFO keyboard and icon details, Arch packaging, source-tree run, typed CAT JSON and developer tools. June 2026 project conversations remain incompletely retrievable; statuses are INVESTIGATE, not fabricated completion claims. No builds/CI.
 - **2026-12-29:** Historical backlog consolidated from prior discussions (Aug–Dec 2026), recent feature-recovery lists and current repo spot checks. No builds/CI. Items tagged INVESTIGATE or IMPLEMENTED / VERIFY intentionally remain open until code/test evidence confirms closure.
 
