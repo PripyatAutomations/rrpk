@@ -6,14 +6,20 @@ cd "$(dirname -- "${BASH_SOURCE[0]}")/.."
 . packaging/build-config.sh
 
 ask() {
-    local question=$1 answer
+    local question=$1 default=${2:-N} answer prompt
+    prompt='[y/N]'
+    [[ $default == Y ]] && prompt='[Y/n]'
     if ! (: </dev/tty >/dev/tty) 2>/dev/null; then
         echo "Interactive installation requires a terminal (/dev/tty)." >&2
         return 2
     fi
-    printf '%s [y/N] ' "$question" >/dev/tty
+    printf '%s %s ' "$question" "$prompt" >/dev/tty
     IFS= read -r answer </dev/tty || return 2
-    case "$answer" in y|Y|yes|YES) return 0 ;; *) return 1 ;; esac
+    case "${answer,,}" in
+        y|yes) return 0 ;;
+        '') [[ $default == Y ]] ;;
+        *) return 1 ;;
+    esac
 }
 step() { printf '\n==> %s\n' "$1"; }
 fail() { echo "Installation stopped: $*" >&2; exit 2; }
@@ -141,7 +147,7 @@ echo 'The build/install stage may configure packages and services.'
 echo 'For a first-time server, debconf must collect station identity before'
 echo 'the service can start; the existing package safety gates remain active.'
 echo 'No RustyRig packages have been installed by this wizard yet.'
-if ! ask 'Build and install the selected RustyRig components now?'; then
+if ! ask 'Build and install the selected RustyRig components now?' Y; then
     echo 'No build started. Resume with ./toolkit install.'
     exit 0
 fi
