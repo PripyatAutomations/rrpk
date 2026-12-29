@@ -56,21 +56,24 @@ fi
 missing=()
 for i in "${!names[@]}"; do
     package=${names[i]}
-    candidate=$(apt-cache policy "$package" | sed -n 's/^[[:space:]]*Candidate: //p' | head -n1)
-    if [[ -z $candidate || $candidate == '(none)' ]]; then
-        echo "Selected optional package unavailable from APT: $package" >&2
-        exit 2
+    # Already-installed options remain valid even when a repository was
+    # disabled or APT has no current candidate for that architecture.
+    installed=$(dpkg-query -W -f='${db:Status-Status}' "$package" 2>/dev/null || :)
+    if [[ $installed != installed ]]; then
+        candidate=$(apt-cache policy "$package" | sed -n 's/^[[:space:]]*Candidate: //p' | head -n1)
+        if [[ -z $candidate || $candidate == '(none)' ]]; then
+            echo "Selected optional package unavailable from APT: $package" >&2
+            exit 2
+        fi
+        missing+=("$package")
     fi
     if [[ $mode == --list ]]; then
         printf '%-12s %s\n' "${kinds[i]}" "$package"
-    elif ! dpkg-query -W -f='${db:Status-Status}' "$package" 2>/dev/null |
-           grep -qx installed; then
-        missing+=("$package")
     fi
 done
 if [[ $mode == --list ]]; then exit 0; fi
 if [[ $mode == --list-missing ]]; then
-    printf '%s\n' "${missing[@]}"
+    (("${#missing[@]}")) && printf '%s\n' "${missing[@]}"
     exit 0
 fi
 ((${#missing[@]})) || {
