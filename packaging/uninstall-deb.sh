@@ -51,7 +51,11 @@ rrpk_debconf_leftovers() {
     local name result
     command -v debconf-show >/dev/null 2>&1 || return 0
     for name in "${!owners[@]}"; do
-        result=$(debconf-show "$name" 2>/dev/null || :)
+        if ((EUID == 0)); then
+            result=$(debconf-show "$name" 2>/dev/null || :)
+        else
+            result=$(sudo -n debconf-show "$name" 2>/dev/null || :)
+        fi
         [[ -n $result ]] && printf '%s\n' "$name"
     done | LC_ALL=C sort -u
 }
@@ -135,7 +139,29 @@ else
         printf '  %s\n' "${residual_answers[@]}"
     fi
     if (("${#residual_packages[@]} + ${#residual_answers[@]}")); then
-        echo 'Configuration has been preserved. Run ./toolkit uninstall --purge to clean it.'
+        echo 'Configuration has been preserved.'
+        echo 'For a full cleanup later: ./toolkit uninstall --purge'
+        if [[ -r /dev/tty && -w /dev/tty ]]; then
+            printf 'Purge these remaining RustyRig system configurations now? [y/N] ' >/dev/tty
+            IFS= read -r answer </dev/tty || answer=''
+            case "$answer" in
+                y|Y|yes|YES)
+                    # This second, explicit approval is separate from the
+                    # earlier apt remove confirmation.
+                    if (("${#residual_packages[@]}")); then
+                        echo 'Purging residual dpkg configuration for:'
+                        printf '  %s\\n' "${residual_packages[@]}"
+                        if ((EUID == 0)); then
+                            apt-get purge -- "${residual_packages[@]}"
+                        else
+                            sudo apt-get purge -- "${residual_packages[@]}"
+                        fi
+                    fi
+                    rrpk_debconf_purge
+                    ;;
+                *) echo 'Keeping system configuration.' ;;
+            esac
+        fi
     fi
 fi
 rrpk_banner success "DEBIAN UNINSTALL COMPLETE" "APT operation: ${operation:-none}" "Configuration purge: $([[ $purging == 1 ]] && echo requested || echo not-requested)"
