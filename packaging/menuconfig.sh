@@ -159,7 +159,7 @@ menu_collections() {
     RRPK_CFG_COLLECTION=$choice
 }
 menu_collections || exit $?
-menu_checklist "1/5: What to build" \
+menu_checklist "1/6: What to build" \
     "Select the targets. Space toggles; Tab moves to Next/Cancel." \
     SERVER "Native RustyRig server" "$(flag SERVER)" \
     CLIENT "GTK/TUI RustyRig client" "$(flag CLIENT)" \
@@ -174,7 +174,7 @@ if ((!RRPK_CFG_SERVER && !RRPK_CFG_CLIENT)); then
     whiptail --title "No build targets" --msgbox "Choose server or client." 8 48 </dev/tty >/dev/tty
     exit 2
 fi
-menu_checklist "2/5: Shared / add-on modules" \
+menu_checklist "2/6: Shared / add-on modules" \
     "Select add-ons. FWDSP OFF is saved for v2.0 but cannot build on 1.x." \
     FWDSP "DSP worker (REQUIRED for current client/server)" "$(flag FWDSP)" \
     PULSE "PulseAudio/PipeWire-Pulse backend" "$(flag PULSE)" \
@@ -223,7 +223,7 @@ if ((!RRPK_CFG_FWDSP)); then
        "FWDSP is required by today's client and server. You may SAVE it unchecked as a future v2.0 plan, but dependency installation and building will stop with an explanation. Save it unchecked anyway?" 12 72 </dev/tty >/dev/tty || exit 1
 fi
 if ((RRPK_CFG_SERVER)); then
-    menu_checklist "3/5: Server modules" \
+    menu_checklist "3/6: Server modules" \
         "Server add-ons: unchecked modules do not need their development SDKs." \
         SERVER_HAMLIB "Hamlib CAT rig backend" "$(flag SERVER_HAMLIB)" \
         SERVER_GPSD "GPSD provider" "$(flag SERVER_GPSD)" \
@@ -234,7 +234,7 @@ if ((RRPK_CFG_SERVER)); then
     menu_apply "$(< "$menu_choices")" SERVER_HAMLIB SERVER_GPSD SERVER_UDEV SERVER_GPIO SERVER_RTLSDR SERVER_HTTP
 fi
 if ((RRPK_CFG_CLIENT)); then
-    menu_checklist "4/5: Client modules" \
+    menu_checklist "4/6: Client modules" \
         "TUI is part of the core client. GTK and local RTL-SDR are optional." \
         CLIENT_GTK "GTK desktop frontend and gmatrix" "$(flag CLIENT_GTK)" \
         CLIENT_CODECS "Optional FLAC/Ogg recording codec module" "$(flag CLIENT_CODECS)" \
@@ -285,7 +285,7 @@ if ((RRPK_CFG_MODEMS || RRPK_CFG_MODEMS_GPL3)); then
         modem_add GPL3_PI4 "PI4 beacons experimental RX (GPLv3+)"
         modem_add GPL3_WSPR "WSPR external wsprd (GPLv3+)"
     fi
-    menu_checklist "5/5: Modem workers" \
+    menu_checklist "5/6: Modem workers" \
         "Choose workers from the enabled modem packages; known licenses are in ()." \
         "${modem_items[@]}" || exit $?
     menu_apply "$(< "$menu_choices")" "${modem_keys[@]}"
@@ -297,6 +297,22 @@ if ((RRPK_CFG_MODEMS || RRPK_CFG_MODEMS_GPL3)); then
         menu_apply "$(< "$menu_choices")" MODEM_TX
     fi
 fi
+# Independent, opt-in Debian optional packages. Required Build-Depends are
+# handled elsewhere and are never made optional by this checklist.
+if [[ $(rrpk_package_family) == deb ]]; then
+    menu_checklist "6/6: Optional packages" \
+        "These packages enable extra features/tools; nothing is installed here. Install only after a separate APT preview and approval." \
+        OPT_NOTIFY "libnotify-dev: build GTK desktop popups (scripts/pass alerts)" "$(flag OPT_NOTIFY)" \
+        OPT_HAMRADIO_FILES "hamradio-files: offline DXCC/callsign-prefix lookups" "$(flag OPT_HAMRADIO_FILES)" \
+        OPT_HAMLIB_TOOLS "libhamlib-utils: rigctl/rigctld CAT testing tools" "$(flag OPT_HAMLIB_TOOLS)" \
+        OPT_GPSD_TOOLS "gpsd-tools: inspect and diagnose GPS receivers" "$(flag OPT_GPSD_TOOLS)" \
+        OPT_RTLSDR_TOOLS "rtl-sdr: rtl_test and USB SDR diagnostics" "$(flag OPT_RTLSDR_TOOLS)" \
+        OPT_ALSA_TOOLS "alsa-utils: aplay/arecord/amixer sound checks" "$(flag OPT_ALSA_TOOLS)" \
+        OPT_DEBUG_TOOLS "gdb + strace: troubleshoot crashes and syscalls" "$(flag OPT_DEBUG_TOOLS)" || exit $?
+    menu_apply "$(< "$menu_choices")" OPT_NOTIFY OPT_HAMRADIO_FILES \
+        OPT_HAMLIB_TOOLS OPT_GPSD_TOOLS OPT_RTLSDR_TOOLS OPT_ALSA_TOOLS OPT_DEBUG_TOOLS
+fi
+
 # Match 'collection use'/'collection set NAME': don't persist a new
 # active collection until its source selection has succeeded. All selection
 # commands write the same RRPK_CFG_COLLECTION in .rrpk-build.conf.
