@@ -35,6 +35,23 @@ A new server is configured through its debconf identity and service prompts befo
 | `./toolkit collection status` | Show source revisions |
 | `./toolkit --help` | All advanced commands |
 
+## Source-reference implementation
+
+Source selection has three small Bash modules, loaded through the
+backward-compatible `scripts/source-refs.sh` entry point:
+
+- `source-collection-defs.sh` validates collection names, ref kinds and
+  manifest records without changing checkouts.
+- `source-git-safety.sh` handles cloning, generated-file exclusions,
+  dirty-tree preflight, remote-default discovery and branch tracking.
+- `source-sync.sh` resolves targets, verifies every requested ref,
+  preflights all trees, invalidates build stamps before switching and
+  applies fast-forward-only checkouts.
+
+The integration harness `tests/test-source-refs.sh` and the module
+boundary test `tests/test-source-ref-modules.py` protect this contract.
+They do not need a live network for their tests.
+
 ## How source updates work
 
 `./toolkit menuconfig` updates **rrpk/master only**, then shows the
