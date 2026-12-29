@@ -21,7 +21,9 @@ export GIT_ALLOW_PROTOCOL=file
 mkdir -p "$tmp/work/src" "$tmp/work/scripts" "$tmp/work/collections" "$tmp/work/packaging"
 cp "$root/.package-scope.sh" "$tmp/work/"
 cp "$root/packaging/build-config.sh" "$tmp/work/packaging/"
-cp "$root/scripts/source-refs.sh" "$root/scripts/collections.sh" "$tmp/work/scripts/"
+cp "$root/scripts/source-refs.sh" "$root/scripts/source-collection-defs.sh" \
+   "$root/scripts/source-git-safety.sh" "$root/scripts/source-sync.sh" \
+   "$root/scripts/collections.sh" "$tmp/work/scripts/"
 cat > "$tmp/work/.modules" <<'EOF'
 BUILD="librustyaxe rustyrig-fw librrprotocol"
 OPTIONAL_BUILD=""
