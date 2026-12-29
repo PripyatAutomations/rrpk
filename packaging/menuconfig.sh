@@ -176,7 +176,8 @@ if ((!RRPK_CFG_SERVER && !RRPK_CFG_CLIENT)); then
 fi
 menu_checklist "2/6: Shared / add-on modules" \
     "Select add-ons. FWDSP OFF is saved for v2.0 but cannot build on 1.x." \
-    FWDSP "DSP worker (REQUIRED for current client/server)" "$(flag FWDSP)" \
+    FWDSP "GStreamer DSP worker (required for current 1.x)" "$(flag FWDSP)" \
+    LV2DSP "Native LV2 DSP subprocess (Lilv; independently selectable)" "$(flag LV2DSP)" \
     PULSE "PulseAudio/PipeWire-Pulse backend" "$(flag PULSE)" \
     ALSA "ALSA backend" "$(flag ALSA)" \
     HTTP_CURL "Outbound HTTP provider (optional libcurl module)" "$(flag HTTP_CURL)" \
@@ -184,7 +185,7 @@ menu_checklist "2/6: Shared / add-on modules" \
     MODEMS "Receive-only modem workers" "$(flag MODEMS)" \
     MODEMS_GPL3 "GPLv3 modem extensions" "$(flag MODEMS_GPL3)" \
     CALLSIGN "Callsign lookup service" "$(flag CALLSIGN)" || exit $?
-menu_apply "$(< "$menu_choices")" FWDSP PULSE ALSA HTTP_CURL BRIDGE MODEMS MODEMS_GPL3 CALLSIGN
+menu_apply "$(< "$menu_choices")" FWDSP LV2DSP PULSE ALSA HTTP_CURL BRIDGE MODEMS MODEMS_GPL3 CALLSIGN
 if [[ $(rrpk_package_family) == deb ]]; then
     menu_checklist "Debian packaging options" \
         "Optional development packages. Debug symbols are unnecessary for normal operation." \
