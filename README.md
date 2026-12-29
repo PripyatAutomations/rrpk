@@ -28,7 +28,8 @@ A new server is configured through its debconf identity and service prompts befo
 | Command | Purpose |
 | --- | --- |
 | `./toolkit install` | Guided setup or resume |
-| `./toolkit menuconfig` | Change selected components or sources |
+| `./toolkit menuconfig` | Full-screen config menu (falls back to prompts when unavailable) |
+| `./toolkit config` | Plain-text question-and-answer config; no whiptail needed |
 | `./toolkit config-show` | Show saved choices |
 | `./toolkit plan` | Preview the selected build |
 | `./toolkit deps-list` | Preview build dependencies |
@@ -60,8 +61,13 @@ They do not need a live network for their tests.
 ## How source updates work
 
 `./toolkit menuconfig` updates **rrpk/master only**, then shows the
-configuration menu. Source repositories are not fetched or switched until
-you confirm a collection. Cancelling the menu leaves source checkouts alone.
+configuration menu. If whiptail is unavailable or the terminal is too small,
+it uses the plain-text prompts instead. `./toolkit config` always uses prompts
+and retains each existing value when you press Enter. Neither form installs
+packages merely by selecting a feature. Source repositories are not fetched
+or switched until you confirm the configuration; cancelling leaves source
+checkouts alone. The prompt wizard uses the same validated configuration file
+as menuconfig, and works when stdout is redirected but a controlling TTY exists.
 
 `./toolkit collection use v1.2.1-pre` (or the one-argument
 `collection set v1.2.1-pre`) switches checkouts and saves that collection
@@ -87,7 +93,7 @@ Package installers: Debian/Devuan (**DEB**), Fedora (**RPM**) and macOS (**Homeb
 
 ## Optional packages (Debian/Devuan)
 
-`./toolkit menuconfig` includes an **Optional packages** checklist separate from
+`./toolkit menuconfig` and `./toolkit config` include **Optional packages** choices separate from
 required Build-Depends. Each choice explains which feature it enables:
 
 - **libnotify-dev** — optional GTK desktop popups, including script and satellite-pass alerts (build-time SDK).
