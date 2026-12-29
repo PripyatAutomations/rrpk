@@ -48,7 +48,7 @@ if ((RRPK_CFG_OPT_DEBUG_TOOLS)); then
     add Suggest gdb
     add Suggest strace
 fi
-if (("${#names[@]}")); then
+if ((${#names[@]})); then
     command -v apt-cache >/dev/null || {
         echo 'APT metadata is unavailable (apt-cache not found).' >&2; exit 2;
     }
@@ -73,12 +73,27 @@ if [[ $mode == --list-missing ]]; then
     printf '%s\n' "${missing[@]}"
     exit 0
 fi
-(("${#missing[@]}")) || {
+((${#missing[@]})) || {
     echo 'All selected optional packages are already installed.'
     exit 0
 }
 echo 'Selected OPTIONAL packages (not required Build-Depends):'
 printf '  %s\n' "${missing[@]}"
+echo 'APT transaction preview (no packages may be removed):'
+apt-get --assume-no --no-remove --no-install-recommends --simulate install -- "${missing[@]}" || {
+    echo 'APT could not produce a safe optional-package transaction.' >&2
+    exit 2
+}
+if ! (: </dev/tty >/dev/tty) 2>/dev/null; then
+    echo 'Optional packages require interactive approval; use --list-missing to preview.' >&2
+    exit 2
+fi
+printf 'Install these optional packages? [y/N] ' >/dev/tty
+read -r approval </dev/tty || exit 2
+case "${approval,,}" in
+    y|yes) ;;
+    *) echo 'Optional packages skipped; existing packages unchanged.'; exit 0 ;;
+esac
 # No --autoremove, no implicit recommends, refuse removals.
 if ((EUID == 0)); then
     apt-get install --no-remove --no-install-recommends -- "${missing[@]}"
