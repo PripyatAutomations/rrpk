@@ -88,10 +88,10 @@ if ! (: </dev/tty >/dev/tty) 2>/dev/null; then
     echo 'Optional packages require interactive approval; use --list-missing to preview.' >&2
     exit 2
 fi
-printf 'Install these optional packages? [y/N] ' >/dev/tty
+printf 'Install these optional packages? [Y/n] ' >/dev/tty
 read -r approval </dev/tty || exit 2
 case "${approval,,}" in
-    y|yes) ;;
+    ""|y|yes) ;;
     *) echo 'Optional packages skipped; existing packages unchanged.'; exit 0 ;;
 esac
 # No --autoremove, no implicit recommends, refuse removals.
