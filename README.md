@@ -2,6 +2,8 @@
 
 Build and install RustyRig without memorizing packaging commands.
 
+Project-wide historical backlog and current integration status: **[PROGRESS.md](PROGRESS.md)**. Detailed subsystem checklists remain with the individual source repositories.
+
 ## Quick start
 
 Clone the toolkit (requires **Git**, **Bash**, and an interactive terminal):
