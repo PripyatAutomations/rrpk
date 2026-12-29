@@ -126,6 +126,23 @@ case "$family" in
         else
             echo 'All selected build dependencies are present.'
         fi
+        # Optional data, not a build dependency: Debian maintains CTY.DAT
+        # for offline DXCC/prefix lookups. Ask once, do not install silently.
+        if ! dpkg-query -W -f='${db:Status-Status}' hamradio-files 2>/dev/null |
+             grep -qx installed; then
+            echo 'Optional: Debian hamradio-files supplies offline amateur callsign prefixes and DXCC country rules.'
+            if ask 'Install the amateur-radio prefix database (hamradio-files)?' Y; then
+                if ((EUID == 0)); then
+                    apt-get install --no-remove --no-install-recommends hamradio-files ||
+                        fail "Could not install hamradio-files."
+                else
+                    command -v sudo >/dev/null ||
+                        fail "sudo is required to install the optional prefix database."
+                    sudo apt-get install --no-remove --no-install-recommends hamradio-files ||
+                        fail "Could not install hamradio-files."
+                fi
+            fi
+        fi
         ;;
     brew)
         plan=$(mktemp "${TMPDIR:-/tmp}/rrpk-first-run.XXXXXXXX") || exit 1
