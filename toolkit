@@ -11,25 +11,20 @@ RustyRig Packaging Toolkit (rrpk)
 =================================
 
 GETTING STARTED
-  1. ./toolkit menuconfig       Choose client, server and optional components.
-  2. ./toolkit plan             Review the exact build targets and profiles.
-  3. ./toolkit deps-list        Preview build dependencies for your selection.
-  4. ./toolkit install-deps     Install any missing build dependencies.
-  5. ./toolkit reinstall       Build and install your selected packages.
+  ./toolkit install               Guided first run: configure, dependencies,
+                                  build and install with explicit approval.
+  ./toolkit menuconfig            Change the saved components and sources.
+  ./toolkit plan                  Preview the selected build.
 
-  Run ./toolkit menuconfig again to change the selection.
-  Run ./toolkit config-show to review the saved configuration.
-  Debian/Devuan use DEB, Fedora uses RPM, and macOS uses Homebrew.
-  Debian debug-symbol packages (-dbgsym) are off by default; toggle them
-  under menuconfig's Debian packaging options for GDB troubleshooting.
-  Some platform-specific features and packaging remain experimental.
+  Run ./toolkit install again to resume an interrupted setup.
+  Package operations still require approval and retain existing safety gates.
 
 BUILD & INSTALL
   build [-jN]                   Build selected packages (Debian also installs).\n  build --package NAME [-jN]     Build/install just NAME and its prerequisites.\n  build --package NAME --with-dependants [-jN]\n                                Also rebuild affected reverse dependencies.
   modules [-jN]                 Build/install all patchbay module packages.
   -c dev modules [-jN]          Short form for development patchbay rebuild.
   reinstall [-jN]               Build and install the saved selection.
-  install                       Install verified packages, or offer to build.
+  install [-jN]                 Guided setup, dependency check, build/install.
   uninstall                     Remove selected packages; preserve user state.
   purge                         Purge selected packages and system conffiles (where supported).
   win64-deps                    Install Linux MinGW-w64/NSIS tools or MSYS2 UCRT64 SDK.
@@ -160,13 +155,13 @@ if [[ ${CI:-} != true && ${RRPK_ALLOW_LEGACY_SCOPE:-0} != 1 ]]; then
    done
 fi
 case "$action" in
-   build|reinstall|install|clean-build|source-build)
+   build|reinstall|clean-build|source-build)
       rrpk_toolkit_require_menuconfig || exit $? ;;
 esac
 case "$action" in
    install-deps) exec bash "$root/scripts/install-deps.sh" "$@" ;;
    reinstall) rrpk_package_dispatch reinstall "$@" ;;
-   install) rrpk_package_dispatch install "$@" ;;
+   install) exec bash "$root/packaging/first-run.sh" "$@" ;;
    help|-h|--help) usage ;;
    menuconfig) exec bash "$root/packaging/menuconfig.sh" "$@" ;;
    config-show)
