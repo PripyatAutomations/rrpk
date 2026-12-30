@@ -4,6 +4,28 @@
 # Only compilation inputs belong in the key. Reporting, APT policy,
 # scheduler implementation and unrelated menu choices must not flush it.
 
+# Runtime patchbay DSP modules can be upgraded without relinking consumers.
+# Only a change to the SDK-visible ABI/headers or packaging interface must
+# invalidate librustyrig, rrclient and rrserver. Hash file contents, not Git
+# HEAD: it covers edited tracked files and untracked headers alike.
+rrpk_patchbay_interface_key() {
+    local dir=src/librustyrig-patchbay path
+    [[ -d $dir/include && -f $dir/debian/control ]] || return 1
+    (
+        cd "$dir" || exit 1
+        { find include -type f -print0
+          for path in debian/control debian/*.symbols pkgconfig/*.pc.in \
+                      pkgconfig/*.pc .version; do
+              [[ -f $path ]] && printf '%s\\0' "$path"
+          done
+        } | LC_ALL=C sort -zu |
+        while IFS= read -r -d '' path; do
+            printf '%s\\0' "$path"
+            sha256sum -- "$path" || exit 1
+        done
+    ) | sha256sum | awk '{print $1}'
+}
+
 rrpk_build_inputs() {
     local module=$1 profiles=$2 options
     options=$(sed -E 's/(^|[[:space:]])parallel=[^[:space:]]+//g' \
