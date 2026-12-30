@@ -237,7 +237,8 @@ case "$action" in
          { command -v tput >/dev/null 2>&1 &&
            { [[ $(tput lines 2>/dev/null || echo 0) -lt 20 ]] ||
              [[ $(tput cols 2>/dev/null || echo 0) -lt 70 ]]; }; }; then
-         echo 'whiptail or a compatible terminal is unavailable; using plain prompts.' >&2
+         echo 'Full-screen menu unavailable; using plain-text configuration.' >&2
+         echo 'To use the full-screen menu, install whiptail (libnewt) and rerun ./toolkit menuconfig.' >&2
          exec bash "$root/packaging/config-prompts.sh" "$@"
       fi
       exec bash "$root/packaging/menuconfig.sh" "$@" ;;
