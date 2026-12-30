@@ -327,6 +327,12 @@ rrpk_compile_module() {
         fi
         DEB_BUILD_OPTIONS=$(sed -E 's/(^|[[:space:]])parallel=[^[:space:]]+//g' <<< " ${DEB_BUILD_OPTIONS:-} " | xargs)
         export DEB_BUILD_OPTIONS="${DEB_BUILD_OPTIONS:+$DEB_BUILD_OPTIONS }parallel=$worker_jobs"
+        # Skipping dpkg's pre-build clean must NOT reuse Debian packaging
+        # state from an earlier +rN build. In particular, debian/files can
+        # still reference an old .buildinfo, causing dpkg-genchanges to
+        # fail after all compilation and packaging completed. dh_clean
+        # clears debhelper staging/metadata without deleting compiler objects.
+        dh_clean
         # Pass the chosen count into the package's make/deb wrapper too.
         # dpkg-buildpackage has its own make process and cannot borrow
         # rrpk's jobserver; DEB_BUILD_OPTIONS=parallel=N alone does not
