@@ -157,6 +157,13 @@ These are historical **commits/features reported or inspected**, not blanket acc
 - [x] **MILE-05:** Built broad native DSP/modem/map and SDR capability and cross-site connected-radio workflows, including early TCI, catalogs and recording integration. **Foundation achieved**; per-feature status stays in RAD/MAP tickets.
 - [x] **MILE-06:** Introduced rrpk prompt-based `./toolkit config` alongside `menuconfig`, source collections and optional-package selection. **Feature committed**; install/tester validation remains PKG-01–04.
 
+## 2026-12-30 arbitrary map marker placement and symbols (IMPLEMENTED / VERIFY)
+
+- `rustyrig-client/v1.2.1-pre` `cde03395`: persist 6 user-selected saved-marker shapes (pin/dot/star/diamond/flag/cross) with existing marker label/notes/colors and legacy records defaulting to pin.
+- `a1dac2eb`: shared saved-marker editor permits name + chosen symbol plus Maidenhead grid center or explicit decimal latitude/longitude, with missing/invalid location validation and retry.
+- `13101d14`: right-click canvas **Place Marker…** captures exact clicked coordinates and toolbar **Place Marker** opens identical editor with blank location (no station-grid default). `7e143fec` removes superseded grid-only marker dialog/helper.
+- `8c48684b` source-level regression guard added. **No local builds/tests/CI**; GTK UI still requires verification for visual markers, persisted edits and context-menu coverage. No `main` promotion.
+
 ## 2026-12-30 map marker hover details and scale-mounted zoom (IMPLEMENTED / VERIFY)
 
 - `rustyrig-client/v1.2.1-pre` `07e5d4d0`: map zoom-out/zoom-in/receiver-locate controls are integrated into lower-left Cairo scale and no longer consume toolbar width. Locate centers a genuinely connected SDR/rig listening marker (selected or Auto), never an unconnected station fallback (`04063a77`), and raises zoom to ≥4 without silently enabling Follow. Hover hit filtering for METAR and quakes matches the displayed layers (`4e9b1baf`); guard updated (`cc9e7eb6`).
