@@ -16,11 +16,11 @@ rrpk_patchbay_interface_key() {
         { find include -type f -print0
           for path in debian/control debian/*.symbols pkgconfig/*.pc.in \
                       pkgconfig/*.pc .version; do
-              [[ -f $path ]] && printf '%s\\0' "$path"
+              [[ -f $path ]] && printf '%s\0' "$path"
           done
         } | LC_ALL=C sort -zu |
         while IFS= read -r -d '' path; do
-            printf '%s\\0' "$path"
+            printf '%s\0' "$path"
             sha256sum -- "$path" || exit 1
         done
     ) | sha256sum | awk '{print $1}'
