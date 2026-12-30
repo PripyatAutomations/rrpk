@@ -218,6 +218,13 @@ This is the **living cross-project backlog**, reconstructed from RustyRig conver
 - This avoids unresolved symbols if optional feature configuration is disabled/mismatched, while preserving real notifications when the flag is correctly enabled. **Important:** if the next build succeeds but notifications don't appear, inspect the actual effective `USE_LIBNOTIFY`/GTK_CFLAGS and ensure `RR_GTK_HAS_LIBNOTIFY=1` is set; do not treat stub linkage as proof that the user's selected libnotify option was honored.
 - **VERIFY:** rebuild GTK module; expect `gtk.notify.c` in object list and no unresolved symbol. With libnotify selected, verify compile command includes `-DRR_GTK_HAS_LIBNOTIFY=1`, `pkg-config --cflags/--libs libnotify`, and desktop notifications function. No build/test/CI run by assistant; `main` untouched.
 
+## December 30 GTK notification API urgency decoupling (FIX IMPLEMENTED / VERIFY)
+
+- User rebuild exposed `NOTIFY_URGENCY_NORMAL` undeclared in `gtk.decoders.c` after making libnotify headers optional. That constant belongs to libnotify and must not leak into backend-neutral GTK call sites.
+- `rustyrig-client/v1.2.1-pre` `d8c6e10b` adds public `RR_UI_NOTIFY_URGENCY_*` values to `gtk.notify.h`, independent of libnotify headers. `73779305` and `3a93ab4f` update decoder and core call sites to use the neutral normal urgency. The libnotify implementation maps the matching numeric values to libnotify urgency constants internally.
+- `9f18f4e6` extends source regression coverage to ensure the public header doesn't include libnotify and decoder call sites don't use libnotify constants.
+- **VERIFY:** rebuild GTK decoder/core objects; confirm the undeclared urgency error is gone and notifications work when enabled. No build/test/CI run by assistant; `main` untouched.
+
 ## How to maintain this file
 
 - **DONE** = implementation exists and a tester has established it works in the intended environment; **IMPLEMENTED / VERIFY** = committed or previously reported, but complete integration/runtime verification is missing; **ACTIVE** = partially wired / incomplete; **TODO** = requested but not demonstrably implemented; **INVESTIGATE** = historical idea, status unknown, determine whether still wanted/relevant; **REGRESSION** = known failure or behavior to restore.
