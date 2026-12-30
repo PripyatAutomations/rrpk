@@ -1,8 +1,15 @@
 # RustyRig — Project Progress, Recovery and Historical Backlog
 
-**Last consolidated:** 2026-12-30. **Tracking home:** rrpk `master` (cross-repository coordination). **Development sources:** `v1.2.1-pre`; `main` is for selectively promoted, tester-validated changes. rrpk itself stays on `master`.
+**Last consolidated:** 2026-12-30. **Tracking home:** rrpk `master` (cross-repository coordination). **Development sources:** `v1.2.1-pre` (preview) and `main` (promoted baseline). On December 30 the user confirmed the integrated sources build and explicitly authorized full preview→main promotion. rrpk itself stays on `master`.
 
 This is the **living cross-project backlog**, reconstructed from RustyRig conversations, implementation handoffs, release notes, and repository spot checks spanning March 2025–December 2026, with some gaps in retrieved conversations (especially early 2026). It is **not a claim that every historical conversation or commit was recovered**. Where completion was only reported in a prior discussion, mark it *implemented / verify* rather than *verified*. Keep detailed subsystem engineering logs in their source repos; update this summary when working on them.
+
+## 2026-12-30 whole-preview promotion to main (DONE: Git merges; runtime verify separately)
+
+- **User confirmation:** local integrated build succeeds; explicitly requested promoting *all* available `v1.2.1-pre` changes rather than only the Place Marker patch. No assistant-initiated CI/build/tests.
+- **Merged:** `rustyrig-client` [PR #128](https://github.com/PripyatAutomations/rustyrig-client/pull/128) merge `f2718530`; `librustyrig` [PR #29](https://github.com/PripyatAutomations/librustyrig/pull/29) merge `9a7bd002`; `librustyrig-patchbay` [PR #1](https://github.com/PripyatAutomations/librustyrig-patchbay/pull/1) merge `c23f5203`; `librustyaxe` [PR #37](https://github.com/PripyatAutomations/librustyaxe/pull/37) merge `2cc6962c`; `rustyrig-rrserver` [PR #31](https://github.com/PripyatAutomations/rustyrig-rrserver/pull/31) merge `4526a62d`; `rustyrig-rrbridge` [PR #10](https://github.com/PripyatAutomations/rustyrig-rrbridge/pull/10) merge `79218a6d`; `rustyrig-modems` [PR #11](https://github.com/PripyatAutomations/rustyrig-modems/pull/11) merge `f36a44f6`.
+- All seven GitHub comparisons showed main as an ancestor of `v1.2.1-pre` (no divergent main-only commits), so full PR merge was straightforward. **Exception:** repository path `PripyatAutomations/rustyrig-fwdsp` returned GitHub 404 and could not be inspected/promoted; verify its canonical repo name separately. Do not claim it was merged.
+- This milestone is a **branch promotion**, not blanket functional completion: keep per-feature `IMPLEMENTED / VERIFY` until user testing, and continue using safe PTT/graph reload gates.
 
 ## How to maintain this file
 
