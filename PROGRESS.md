@@ -233,6 +233,21 @@ These are historical **commits/features reported or inspected**, not blanket acc
   Next: binding real binary media sessions to this gate, fwdsp lifecycle,
   buffering/backpressure, revalidation/stop and two-host hardware testing.
 
+- **PB-03 + PB-01/02 (2026-12-30 native-rate audit):**
+  Beep Buster transparent bypass no longer assumes 16 kHz mono: exact
+  native 16/44.1/48 kHz mono inputs can pass unchanged, preserving
+  PCM frames/clock without a hidden resampler (`rustyrig-client`
+  `6bd6cf25`, guard `78da3cf3`). The 8-to-1 Input Switch no longer
+  routes mismatched-rate sources through the mixer's implicit FIR path;
+  cables remain saved but dormant until AUTO retunes or an explicit
+  resampler is placed (`637a2e0e`, guard `7c2cdb18`; UI explanation
+  `1db0c5a3`). Native switch module already supports 16/44.1/48 kHz
+  and typed fan-out; no claim that live output-switch/modem fan-out
+  regressions were fixed. **IMPLEMENTED / VERIFY**: tester should
+  exercise 44.1/48k bypass, CV-selected input switch, dashed-red
+  mismatch wires, two-output L/R mixer links, modem destinations,
+  module reload while active and TX interlock. No assistant build/test/CI.
+
 ## Next bundled work packages
 
 1. **BUILD / PACKAGING:** REL-01 + PKG-01/02 + EARLY-07/08: next tester build error, Arch/TUI coexistence, link/headers, developer in-tree run and dependency graph.
