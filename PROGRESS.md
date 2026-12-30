@@ -18,6 +18,12 @@ This is the **living cross-project backlog**, reconstructed from RustyRig conver
 - Earlier related decoder alerts: `dddbcfd0` distinguishes CQ using own callsign, directed calls with a plausible caller, and plain own-call mentions; treats possible self-spots neutrally rather than claiming impersonation. Only local PTT recency is known; cross-radio TX provenance still remains open.
 - **VERIFY (user build/runtime):** dense FT8 map with many more ordinary spots than watched spots, overlapping watched labels, label budget/age/zoom, APRS layer, CQ filters, and light/dark GTK decode sidebar. No build/test/CI run. Do not promote to `main` before tester validation.
 
+## December 30 Layers sidebar mouse-wheel safety (IMPLEMENTED / VERIFY)
+
+- `rustyrig-client/v1.2.1-pre` `7376bac2`: wheel input over map Layers sidebar opacity, line thickness, marker-scale sliders and refresh-minute spin buttons now scrolls the layer list rather than changing a setting under the pointer. Slider dragging and explicit numeric editing remain functional.
+- Addresses tester report (luldangs, 10:58): scrolling the settings list accidentally changed horizontal sliders under the cursor. This is deliberately stricter than restricting slider changes to direct hover: even direct hover does not change values with the wheel.
+- **VERIFY:** wheel/trackpad over opacity sliders, top settings sliders, refresh spin controls, and whitespace; scroll list should move but values remain unchanged. Also verify drag/keyboard adjustments and HiDPI. User handles builds; no CI/build/tests run and `main` unchanged.
+
 ## How to maintain this file
 
 - **DONE** = implementation exists and a tester has established it works in the intended environment; **IMPLEMENTED / VERIFY** = committed or previously reported, but complete integration/runtime verification is missing; **ACTIVE** = partially wired / incomplete; **TODO** = requested but not demonstrably implemented; **INVESTIGATE** = historical idea, status unknown, determine whether still wanted/relevant; **REGRESSION** = known failure or behavior to restore.
