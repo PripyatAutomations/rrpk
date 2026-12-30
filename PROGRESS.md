@@ -51,6 +51,12 @@ This is the **living cross-project backlog**, reconstructed from RustyRig conver
 - `fbb8e0a1`: right-click **Properties** on control faces in UI view stays enabled even with disconnected bindings; graph `control.<UUID>` resolves to the existing control property editor instead of accidentally creating another numeric widget. `ccc6f7f9`: Properties shows read-only **Internal name** (`control.<UUID>`) for both switches and other compact controls.
 - **VERIFY:** edits and restart persistence (including old saved widgets), switching between UI/routing, right-click on title and interactive knob/toggle/selector faces, disconnected target behavior, graph UUID source wiring, long Unicode titles/HiDPI, panel docking and roll-up, and menu/drag interactions. No builds/tests/CI by assistant; keep `main` as validated baseline.
 
+## December 30 control widget Title regression hardening (IMPLEMENTED / VERIFY)
+
+- `rustyrig-client/v1.2.1-pre` `f72fe241`: toggle-switch transactional Properties updates now prevalidate the new `title` field's length and newline restrictions before applying **any** field. Prevents partial mutation when Title is invalid and other switch properties are changed in the same dialog.
+- `00361276`: new opt-in source-level regression guard `rrclient/tests/test_gtk_control_titles.py` covers distinct internal UUID and display title, persistence/restoration, regular panel header replacing the edit strip, provider-backed Title and read-only name descriptors, title prevalidation, and both UI and Routing Properties dispatch.
+- **VERIFY:** manual GTK Title edit for switch and numeric control followed by reopen/restart; Properties in UI view when disconnected, right-click graph widget, panel docking/rollup and Unicode title; reject an overlong Title without applying accompanying switch edits. Test file has been added but **not executed**; no builds/CI. `main` untouched.
+
 ## How to maintain this file
 
 - **DONE** = implementation exists and a tester has established it works in the intended environment; **IMPLEMENTED / VERIFY** = committed or previously reported, but complete integration/runtime verification is missing; **ACTIVE** = partially wired / incomplete; **TODO** = requested but not demonstrably implemented; **INVESTIGATE** = historical idea, status unknown, determine whether still wanted/relevant; **REGRESSION** = known failure or behavior to restore.
