@@ -244,6 +244,12 @@ This is the **living cross-project backlog**, reconstructed from RustyRig conver
 - This strengthens the final delivery boundary in addition to existing negotiation tests for mixed connected inputs. No switch runtime behavior changed.
 - **VERIFY:** run patchbay switch tests on the normal SDK test path; no assistant build/tests/CI. User continues testing REL-01 separately; `main` untouched.
 
+## December 30 REL-01 / PB-01 regression follow-up (IMPLEMENTED / VERIFY)
+
+- **PB-01:** `librustyrig-patchbay/v1.2.1-pre` `36577abe` adds explicit negative tests at the opaque-payload switch forwarding boundary for mismatched signal ID, format, rate and channel count. Each mismatch must be rejected before the emit callback and leave the emitted mask empty. Runtime switch implementation unchanged.
+- **REL-01 / OPT_NOTIFY:** rrpk `a05e9c9e` asserts OPT_NOTIFY is only offered for Client+GTK and that build-debs exports the selected value as `RRPK_OPT_NOTIFY`. Client `009f35cc` asserts Debian rules translate that value into `USE_LIBNOTIFY` for the inner Make invocation. This closes a missing regression gap in the feature plumbing but does not replace tester build verification.
+- **VERIFY:** run the patchbay switch test and source guards through the normal tester workflow; verify notification on/off builds. No assistant builds/tests/CI; `main` unchanged.
+
 ## How to maintain this file
 
 - **DONE** = implementation exists and a tester has established it works in the intended environment; **IMPLEMENTED / VERIFY** = committed or previously reported, but complete integration/runtime verification is missing; **ACTIVE** = partially wired / incomplete; **TODO** = requested but not demonstrably implemented; **INVESTIGATE** = historical idea, status unknown, determine whether still wanted/relevant; **REGRESSION** = known failure or behavior to restore.
