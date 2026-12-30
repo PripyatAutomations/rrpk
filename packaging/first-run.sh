@@ -52,6 +52,23 @@ case "$(rrpk_package_family)" in
     *) fail "This platform has no supported guided package installation." ;;
 esac
 
+# Refresh rrpk *before* asking whether to reconfigure. A changed toolkit
+# must restart before its old wizard can display or save new configuration.
+# This does not switch source collections or touch source repositories.
+step '0/4  Check for rrpk toolkit updates'
+. scripts/rrpk-update-impact.sh
+. scripts/rrpk-self-update.sh
+if rrpk_update_toolkit; then
+    :
+else
+    status=$?
+    if (( status == 75 )); then
+        echo 'rrpk toolkit changed. Rerun ./toolkit install before configuration.' >&2
+        exit 75
+    fi
+    fail "Unable to update rrpk toolkit."
+fi
+
 printf 'RustyRig setup\n==============\n'
 echo 'This wizard configures a build, updates sources, previews dependencies,'
 echo 'and asks before any package changes or RustyRig installation.'
