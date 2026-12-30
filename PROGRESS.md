@@ -197,6 +197,12 @@ This is the **living cross-project backlog**, reconstructed from RustyRig conver
 - `rustyrig-client/v1.2.1-pre` commits `4cf57c45` and `1980b345` escape the regex end anchors in the GTK unresolved-symbol and duplicate-renderer link checks.
 - **VERIFY:** rerun the GTK build/link. Expect link command to complete, post-link `nm` checks to execute, and a fresh `rrclient-gtk.so` to be packaged/installed. No assistant build/test/CI; `main` untouched.
 
+## December 30 GTK floating-panel visibility sync pedantic warnings (FIX IMPLEMENTED / VERIFY)
+
+- User reported `-Wpedantic` warnings in `gtk.floating-panel.c:3563`: GLib `g_signal_handlers_block_by_func/unblock_by_func` macros pass a function pointer through a `gpointer` parameter, which ISO C diagnoses.
+- `rustyrig-client/v1.2.1-pre` `ad91ae38` replaces that by-function blocking with a per-widget `rr-visibility-sync` guard. Both visibility toggle callbacks ignore programmatic synchronization; user interactions still persist normally. `7b83699b` removes the now-unused callback context variable.
+- **VERIFY:** rebuild GTK floating-panel object; confirm the two pedantic warnings disappear and visibility checklist still synchronizes "All tabs" and per-tab states without recursive persistence. No build/test/CI run by assistant; `main` untouched.
+
 ## How to maintain this file
 
 - **DONE** = implementation exists and a tester has established it works in the intended environment; **IMPLEMENTED / VERIFY** = committed or previously reported, but complete integration/runtime verification is missing; **ACTIVE** = partially wired / incomplete; **TODO** = requested but not demonstrably implemented; **INVESTIGATE** = historical idea, status unknown, determine whether still wanted/relevant; **REGRESSION** = known failure or behavior to restore.
