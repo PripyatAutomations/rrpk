@@ -24,8 +24,8 @@ add() {
     names+=("$package")
     kinds+=("$kind")
 }
-# Build-time extra SDK; selecting the package does not automatically
-# enable libnotify in the source build.
+# Build-time SDK for the GTK notification feature. build-debs.sh forwards
+# this same selection as USE_LIBNOTIFY=true into Debian's inner make.
 if ((RRPK_CFG_CLIENT && RRPK_CFG_CLIENT_GTK && RRPK_CFG_OPT_NOTIFY)); then
     add 'Build extra' libnotify-dev
 fi
