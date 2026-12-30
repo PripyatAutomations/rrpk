@@ -157,6 +157,12 @@ These are historical **commits/features reported or inspected**, not blanket acc
 - [x] **MILE-05:** Built broad native DSP/modem/map and SDR capability and cross-site connected-radio workflows, including early TCI, catalogs and recording integration. **Foundation achieved**; per-feature status stays in RAD/MAP tickets.
 - [x] **MILE-06:** Introduced rrpk prompt-based `./toolkit config` alongside `menuconfig`, source collections and optional-package selection. **Feature committed**; install/tester validation remains PKG-01–04.
 
+## 2026-12-30 floating-widget / timer face audit (IMPLEMENTED / VERIFY)
+
+- **PB-09 / timer face labels (partial):** `rustyrig-client/v1.2.1-pre` `3201d5a9` removes a second hard-coded OUT label when timer output may actually be a typed EVENT socket. `8a6b923d` removes duplicate solar OUT/DUSK/DAWN names, leaving the shared named-port painter responsible for captions and retaining per-pin runtime indicators. No timer scheduling, codec, UI properties or graph contracts changed. Needs GTK rendering and HiDPI smoke test; no builds/CI/tests performed.
+- **PB-09 / floating-widget audit:** Shared `gtk.floating-panel.c` already exposes graph navigation from chrome context menus and Settings when an identity/callback exists; client callbacks were found for voltmeter displays, ON AIR indicator, compact controls, Beep Buster notch views and sign panels. AF waterfall uses its own `gtk.spectrum.c` context-menu navigation. No broad callback rewrite was warranted. Remaining graph-backed widgets, detached windows, actual focus/navigation and high-DPI rendering require tester confirmation.
+- **PB-09 / logic gates:** `gtk.audio-routing.c` already resolves typed Boolean DETECT/COS output descriptors instead of assuming a fixed socket ordinal; this source inspection does not verify actual live wiring. Keep the DETECT-to-gate acceptance test open.
+
 ## 2026-12-30 subscribed graph RPC diagnostics and IC audit (IMPLEMENTED / VERIFY)
 
 - **B13 / PB-08 (partial):** `rustyrig-rrserver/v1.2.1-pre` `dc7d4427` adds six aggregate RPC metrics to the existing subscription-driven `status-media` frame as `rpc_stats_v1`; `rustyrig-client/v1.2.1-pre` `4c11637d`, `e3d18b1d` show the bounded, expiring server-wide totals in RPC Client graph details, explicitly warning that enqueue does not imply delivery. No new polling. Per-block correlation display/telemetry remain open. Neither GTK nor rrserver was compiled/tested here.
