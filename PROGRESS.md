@@ -217,6 +217,22 @@ These are historical **commits/features reported or inspected**, not blanket acc
   path, rollback and PTT authorization checks on two hosts. Peer probes
   are NOT media transport.
 
+- **PB-08 / reciprocal PCM media admission (2026-12-30):**
+  `rustyrig-rrserver/v1.2.1-pre` introduced an explicit fail-closed
+  media-start *candidate* check, requiring configured MESSAGE trunks,
+  a validated non-off audio profile, a fresh authenticated exact-peer
+  nonce-bound probe, current routing generation, live mesh route,
+  locally wired PCM direction and the opposite graph-wired peer lane.
+  Commits `1c263bc6`, `d38c9a1a`, `668f9edd`, `62ee1ccb`.
+  Probe now carries canonical audio offer + 0–3 PCM lane mask;
+  client displays distinct peer-unwired state (`cbc78e07`).
+  Guards `rrserver:b2c8f343` and `client:496ff916`; server contract
+  `doc/remote-trunk-pcm-admission.md`. Both peer servers must update;
+  old probes fail closed for PCM. **IMPLEMENTED / VERIFY**, no builds,
+  tests, CI, media workers, actual PCM frame transport or TX grants.
+  Next: binding real binary media sessions to this gate, fwdsp lifecycle,
+  buffering/backpressure, revalidation/stop and two-host hardware testing.
+
 ## Next bundled work packages
 
 1. **BUILD / PACKAGING:** REL-01 + PKG-01/02 + EARLY-07/08: next tester build error, Arch/TUI coexistence, link/headers, developer in-tree run and dependency graph.
