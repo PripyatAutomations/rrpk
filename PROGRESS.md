@@ -157,6 +157,12 @@ These are historical **commits/features reported or inspected**, not blanket acc
 - [x] **MILE-05:** Built broad native DSP/modem/map and SDR capability and cross-site connected-radio workflows, including early TCI, catalogs and recording integration. **Foundation achieved**; per-feature status stays in RAD/MAP tickets.
 - [x] **MILE-06:** Introduced rrpk prompt-based `./toolkit config` alongside `menuconfig`, source collections and optional-package selection. **Feature committed**; install/tester validation remains PKG-01–04.
 
+## 2026-12-30 map marker hover details and scale-mounted zoom (IMPLEMENTED / VERIFY)
+
+- `rustyrig-client/v1.2.1-pre` `07e5d4d0`: map zoom-out/zoom-in/receiver-locate controls are integrated into lower-left Cairo scale and no longer consume toolbar width. Locate centers the tracked/active receiver and raises zoom to ≥4 without continuous Follow.
+- `8229b7d7`, `d06e7dd0`, `614e7bde`: hover summaries for listening SDRs, remote rigs, receiver directory, decoded spots, METAR, POTA, sea temperatures, USGS earthquakes; existing saved markers/weather-symbol tooltips remain. Right-click actions preserved.
+- `f9bcc0cb`, `c7951483`: compact normal-DPI GTK toolbar button CSS, scale tooltips, bounded decode excerpts. `d8c9ae0b` / `a4cb14dd` adds source regression checks. GTK behavior still needs verification; no builds/tests/CI, no main promotion.
+
 ## 2026-12-30 satellite current/next pass and map edge continuity (IMPLEMENTED / VERIFY)
 
 - `rustyrig-client/v1.2.1-pre` `9ea13ec2`: on-map selected satellite track now separates solid warm amber current orbit from dashed lighter amber next orbit using mean-motion orbital period, preserving same-satellite color identity. Ground tracks unwrap antimeridian continuously and draw period-shifted copies clipped against the map viewport instead of breaking at per-point centering. Geometric horizon footprint stays solid.
