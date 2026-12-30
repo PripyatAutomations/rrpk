@@ -6,7 +6,7 @@ Project-wide historical backlog and current integration status: **[PROGRESS.md](
 
 ## Quick start
 
-Clone the toolkit (requires **Git**, **Bash**, and an interactive terminal):
+Clone the toolkit (requires **Git**, **Bash**, and an interactive terminal). **whiptail/libnewt is optional**: without it, setup and `./toolkit menuconfig` use the plain-text configuration prompts. Install your distribution's `whiptail`/`libnewt` package if you prefer the full-screen menu.
 
 ```sh
 git clone https://github.com/PripyatAutomations/rrpk.git
@@ -43,7 +43,7 @@ changing the option, so its package cache signature changes.
 | Command | Purpose |
 | --- | --- |
 | `./toolkit install` | Guided setup or resume |
-| `./toolkit menuconfig` | Full-screen config menu (falls back to prompts when unavailable) |
+| `./toolkit menuconfig` | Full-screen config menu when whiptail is installed; otherwise plain-text prompts |
 | `./toolkit config` | Plain-text question-and-answer config; no whiptail needed |
 | `./toolkit config-show` | Show saved choices |
 | `./toolkit plan` | Preview the selected build |
@@ -77,7 +77,8 @@ They do not need a live network for their tests.
 
 `./toolkit menuconfig` updates **rrpk/master only**, then shows the
 configuration menu. If whiptail is unavailable or the terminal is too small,
-it uses the plain-text prompts instead. `./toolkit config` always uses prompts
+it uses the plain-text prompts instead. To use the full-screen menu, install
+whiptail/libnewt with your system package manager and rerun the command. `./toolkit config` always uses prompts
 and retains each existing value when you press Enter. Neither form installs
 packages merely by selecting a feature. Source repositories are not fetched
 or switched until you confirm the configuration; cancelling leaves source
