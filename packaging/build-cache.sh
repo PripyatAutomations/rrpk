@@ -16,7 +16,9 @@ rrpk_patchbay_interface_key() {
         { find include -type f -print0
           for path in debian/control debian/*.symbols pkgconfig/*.pc.in \
                       pkgconfig/*.pc .version; do
-              [[ -f $path ]] && printf '%s\0' "$path"
+              if [[ -f $path ]]; then
+                  printf '%s\0' "$path"
+              fi
           done
         } | LC_ALL=C sort -zu |
         while IFS= read -r -d '' path; do
