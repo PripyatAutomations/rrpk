@@ -259,6 +259,13 @@ This is the **living cross-project backlog**, reconstructed from RustyRig conver
 - `README.md` `8aceabd5` documents whiptail as optional; `tests/test-menuconfig.sh` `384bd622` guards against reintroducing automatic whiptail installation.
 - **VERIFY:** shell/test suite not run here. Normal install, menuconfig with/without whiptail, and direct menuconfig-script fallback remain for tester verification. No source repositories or main branches changed.
 
+## December 30 GTK link-stage Bash quoting failure (FIX IMPLEMENTED / VERIFY)
+
+- User reported GTK objects compiled and `rrclient` linked, but the GTK module link target failed with Bash `unexpected EOF while looking for matching '"'`.
+- Root cause in `rustyrig-client/rrclient/rules.mk`: `GTK_BUILD_SIGNATURE` used `$(shell printf ... '$(CFLAGS_RRCLI)' ...)`. `CFLAGS_RRCLI` includes a deliberately nested quoted define, `-DRRPB_MODULE_DIR='"..."'`, which terminates the shell's single-quoted argument and leaves an unmatched double quote. This is evaluated while Make expands the GTK build signature; the later link rule was misleadingly where the diagnostic surfaced.
+- Fix: client `v1.2.1-pre` `23ac2cae` has GNU Make write all effective flags directly to a signature-input file using `$(file ...)`, then hashes the file. No compiler flags are interpolated into shell source. `681186fb` adds a regression guard to `test_gtk_notify_module.py`.
+- **VERIFY:** user should retry the same Debian/toolkit build. No build or test run by assistant; `main` unchanged.
+
 ## How to maintain this file
 
 - **DONE** = implementation exists and a tester has established it works in the intended environment; **IMPLEMENTED / VERIFY** = committed or previously reported, but complete integration/runtime verification is missing; **ACTIVE** = partially wired / incomplete; **TODO** = requested but not demonstrably implemented; **INVESTIGATE** = historical idea, status unknown, determine whether still wanted/relevant; **REGRESSION** = known failure or behavior to restore.
