@@ -33,6 +33,36 @@ scripts. Each cache miss reports why: changed key components, untracked source
 input, missing/corrupt artifact, or mismatched installed package. A one-time
 cache schema upgrade from v3 to v4 rebuilds the selected sources.
 
+## Debian package builds preserve existing compiler objects
+
+An ordinary rrpk-managed build passes `RRPK_INCREMENTAL_PACKAGE=1` to
+the selected source recipe. Its `dpkg-buildpackage` invocation uses `-nc`
+to skip Debian's **unconditional pre-build clean**, since
+`rrpk_rebuild_prepare` already cleans when a version, headers, build recipe,
+history rewrite, or explicit pending rebuild actually requires it.
+
+Without `-nc`, `debian/rules clean` invokes `distclean` (in particular
+for rrclient) before *every* package, defeating the source-revision/object
+incremental logic. The package's normal debhelper build and install phases
+still run and its Debian staging directories are cleared by package-specific
+helpers; this switch does not skip compilation or package verification.
+
+Direct `make deb` outside rrpk retains Debian's standard clean-before-build
+behavior. An intentional `./toolkit reinstall`, `distclean` or
+`clean-build` remains a full rebuild. The first build after this particular
+source recipe change may clean once, because the recipe itself changed;
+subsequent ordinary source-only commits should preserve other objects.
+
+For GTK-only changes, try:
+
+```sh
+./toolkit -c v1.2.1-pre build --package rustyrig-client -j8
+```
+
+This still checks and reuses client prerequisites but avoids selecting the
+unrelated server and modem builds. Watch for `[INCR]` in place of
+`[CLEAN]`, and for a much smaller list of compiler invocations.
+
 ## Source commits versus full cleans
 
 For a source commit that changes only ordinary implementation files, rrpk
