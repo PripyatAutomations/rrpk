@@ -26,8 +26,26 @@ git -C src/sample add code.c
 git -C src/sample commit -qm second
 [[ $(cat src/sample/.version) == 1.2.3 ]]
 rrpk_rebuild_prepare sample deb.client
-[[ $(wc -l < src/clean.log) == 2 ]]
+# A normal source-only commit must preserve compiled objects and not clean.
+[[ $(wc -l < src/clean.log) == 1 ]]
 rrpk_rebuild_complete sample deb.client
 rrpk_rebuild_prepare sample deb.client
+[[ $(wc -l < src/clean.log) == 1 ]]
+# A header change invalidates dependent translation units and forces cleanup.
+printf '%s\n' '#define BUILD_ABI 2' > src/sample/abi.h
+git -C src/sample add abi.h
+git -C src/sample commit -qm header
+rrpk_rebuild_prepare sample deb.client
 [[ $(wc -l < src/clean.log) == 2 ]]
-echo 'PASS: Git HEAD change with unchanged version forces one full clean'
+rrpk_rebuild_complete sample deb.client
+# Explicit rebuild requests and version changes still perform full clean.
+rrpk_rebuild_mark_pending sample
+rrpk_rebuild_prepare sample deb.client
+[[ $(wc -l < src/clean.log) == 3 ]]
+rrpk_rebuild_complete sample deb.client
+printf '%s\n' 1.2.4 > src/sample/.version
+git -C src/sample add .version
+git -C src/sample commit -qm release
+rrpk_rebuild_prepare sample deb.client
+[[ $(wc -l < src/clean.log) == 4 ]]
+echo 'PASS: incremental source commits, header changes, explicit clean and new version'
