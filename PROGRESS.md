@@ -203,6 +203,14 @@ This is the **living cross-project backlog**, reconstructed from RustyRig conver
 - `rustyrig-client/v1.2.1-pre` `ad91ae38` replaces that by-function blocking with a per-widget `rr-visibility-sync` guard. Both visibility toggle callbacks ignore programmatic synchronization; user interactions still persist normally. `7b83699b` removes the now-unused callback context variable.
 - **VERIFY:** rebuild GTK floating-panel object; confirm the two pedantic warnings disappear and visibility checklist still synchronizes "All tabs" and per-tab states without recursive persistence. No build/test/CI run by assistant; `main` untouched.
 
+## December 30 GTK linker recipe quoting and QRZ argv warning (FIX IMPLEMENTED / VERIFY)
+
+- User's rebuild reached the link recipe but again failed with shell `unexpected EOF while looking for matching '`. Inspection found two remaining unescaped Make recipe regex anchors and a duplicate `ui_notify_message` check.
+- `rustyrig-client/v1.2.1-pre` `61912285`: removed the duplicate notification check, changed the unresolved-symbol test to a fixed-string grep, and escaped the renderer regex end anchor for Make (`$`). This removes the shell-quoting failure path from the notification check and retains a duplicate-renderer check.
+- `23d27996`: explicitly casts the static `"qrz"` argv token to `char *`, matching the legacy `cmd_qrz(int,char **)` interface and removing the reported discarded-const warning in `gtk.map.c`.
+- `c3c16b1b`: extended the source regression guard to catch unsafe Make dollar anchors and duplicate notify checks.
+- **VERIFY:** rerun link; ensure recipe completes and module checks execute; verify QRZ warning gone. If shell quoting still fails, capture the expanded command using `make -n` and inspect exact recipe line. No build/test/CI run by assistant; `main` untouched.
+
 ## How to maintain this file
 
 - **DONE** = implementation exists and a tester has established it works in the intended environment; **IMPLEMENTED / VERIFY** = committed or previously reported, but complete integration/runtime verification is missing; **ACTIVE** = partially wired / incomplete; **TODO** = requested but not demonstrably implemented; **INVESTIGATE** = historical idea, status unknown, determine whether still wanted/relevant; **REGRESSION** = known failure or behavior to restore.
