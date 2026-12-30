@@ -748,7 +748,15 @@ for wave in 0 1 2 3; do
             if [[ $dep == librustyrig-patchbay ]]; then
                 # Only exported ABI/SDK changes invalidate runtime plugin hosts.
                 # Hot-swappable module implementation changes do not.
-                sdk_hash=$(rrpk_patchbay_interface_key) || exit 1
+                sdk_hash=$(rrpk_patchbay_interface_key) || {
+                    echo "Cannot fingerprint patchbay public headers/metadata for $x" >&2
+                    echo "Check src/librustyrig-patchbay/include and debian/control." >&2
+                    exit 1
+                }
+                [[ $sdk_hash =~ ^[0-9a-f]{64}$ ]] || {
+                    echo "Invalid patchbay interface hash for $x: $sdk_hash" >&2
+                    exit 1
+                }
                 rrpk_dependency_key+="/patchbay-api:$sdk_hash"
             elif [[ $dep == librustyrig && ( $x == rustyrig-rrbridge || $x == rustyrig-modems ) ]]; then
                 sdk_hash=$(rrpk_sdk_header_key) || exit 1
