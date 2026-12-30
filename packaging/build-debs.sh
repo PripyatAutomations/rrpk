@@ -341,6 +341,9 @@ rrpk_compile_module() {
         # let dpkg-buildpackage invoke debian/rules clean again: that destroys
         # incremental compiler objects for even a one-line source edit.
         # Standalone make deb retains dpkg's normal clean by default.
+        # OPT_NOTIFY selects both the libnotify-dev SDK and the actual GTK
+        # feature. Carry it through dpkg-buildpackage to debian/rules.
+        export RRPK_OPT_NOTIFY="$RRPK_CFG_OPT_NOTIFY"
         make deb RRPK_INCREMENTAL_PACKAGE=1 DEB_BUILD_JOBS="$worker_jobs" WITH_SSTV="$WITH_SSTV"
     )
 
