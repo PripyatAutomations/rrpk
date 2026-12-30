@@ -252,6 +252,13 @@ This is the **living cross-project backlog**, reconstructed from RustyRig conver
 
 - **REL-01 regression-guard correction:** Client `v1.2.1-pre` `fedb90cc` fixes an over-escaped Python regex in `test_gtk_notify_module.py`. The prior pattern searched for a literal backslash rather than matching a word boundary, so it could miss accidental libnotify API calls outside the optional backend. The guard now actually scans all GTK C/header files for `notify_init`, `notify_uninit`, and `notify_notification_*` use outside `gtk.notify.c`. Test source only; not executed.
 
+## December 30 optional whiptail configuration frontend (IMPLEMENTED / VERIFY)
+
+- `packaging/menuconfig.sh` `900fdd9f` no longer offers to install whiptail automatically. If called without whiptail it clearly says the dependency is optional and execs the existing plain-text `config-prompts.sh` path.
+- `toolkit` `e45b3381` now gives the same actionable message when `./toolkit menuconfig` selects prompt mode: install the distro's `whiptail`/`libnewt` package and rerun the command to use the full-screen interface. The first-run installer already falls back to prompts and does not require whiptail.
+- `README.md` `8aceabd5` documents whiptail as optional; `tests/test-menuconfig.sh` `384bd622` guards against reintroducing automatic whiptail installation.
+- **VERIFY:** shell/test suite not run here. Normal install, menuconfig with/without whiptail, and direct menuconfig-script fallback remain for tester verification. No source repositories or main branches changed.
+
 ## How to maintain this file
 
 - **DONE** = implementation exists and a tester has established it works in the intended environment; **IMPLEMENTED / VERIFY** = committed or previously reported, but complete integration/runtime verification is missing; **ACTIVE** = partially wired / incomplete; **TODO** = requested but not demonstrably implemented; **INVESTIGATE** = historical idea, status unknown, determine whether still wanted/relevant; **REGRESSION** = known failure or behavior to restore.
