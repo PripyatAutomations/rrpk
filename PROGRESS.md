@@ -72,6 +72,14 @@ This is the **living cross-project backlog**, reconstructed from RustyRig conver
 - **PB-02 review:** the current output-switch spare-row helper derives drawing/hit-test geometry from the same packed row function and retains stable N1..N8 identities. Existing source guard covers this contract; actual dangling-junction/reconnect/fan-out anomalies still require reproducible user snapshots and GTK runtime verification. No speculative geometry rewrite.
 - No assistant build/test/CI. User is running the preview build separately. Promote subsequent tested changesets only after explicit approval.
 
+## December 30 REL-01 link-time guard and switch contract test expansion
+
+- `rustyrig-client/v1.2.1-pre` `983b636a`: GTK module link recipe now fails immediately if `nm -D --undefined-only rrclient-gtk.so` still reports `ui_notify_message`. This directly catches the optional-libnotify unresolved import before installation/dlopen; intentional host-resolved API imports remain allowed.
+- `4aacdf1a`: extend `test_gtk_notify_module.py` source guard to require the new link-time check.
+- `librustyrig-patchbay/v1.2.1-pre` `95e6344e`: switch negotiation tests now cover format and channel-count mismatch, and verify unconnected inputs don't constrain the contract. Existing PB-01 tests already exercise signal and rate mismatch, all four switch classes, payload forwarding and active masks.
+- PB-02 source review confirms output-switch spare outlet rendering and hit-testing share the same packed-row helper and preserve stable N1..N8 IDs. Dangling-junction/reconnect reports still need an exact graph snapshot or reproducible interaction; no speculative geometry change.
+- **VERIFY:** user rebuild will exercise the new GTK link-time guard. Patchbay test additions are committed but not executed. No assistant build/test/CI.
+
 ## How to maintain this file
 
 - **DONE** = implementation exists and a tester has established it works in the intended environment; **IMPLEMENTED / VERIFY** = committed or previously reported, but complete integration/runtime verification is missing; **ACTIVE** = partially wired / incomplete; **TODO** = requested but not demonstrably implemented; **INVESTIGATE** = historical idea, status unknown, determine whether still wanted/relevant; **REGRESSION** = known failure or behavior to restore.
