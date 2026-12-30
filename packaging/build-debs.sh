@@ -745,7 +745,12 @@ for wave in 0 1 2 3; do
         rrpk_dependency_key=""
         for dep in $(rrpk_schedule_dependencies "$x"); do
             [[ -n ${module_key[$dep]:-} ]] || { echo "Missing dependency key: $x -> $dep" >&2; exit 1; }
-            if [[ $dep == librustyrig && ( $x == rustyrig-rrbridge || $x == rustyrig-modems ) ]]; then
+            if [[ $dep == librustyrig-patchbay ]]; then
+                # Only exported ABI/SDK changes invalidate runtime plugin hosts.
+                # Hot-swappable module implementation changes do not.
+                sdk_hash=$(rrpk_patchbay_interface_key) || exit 1
+                rrpk_dependency_key+="/patchbay-api:$sdk_hash"
+            elif [[ $dep == librustyrig && ( $x == rustyrig-rrbridge || $x == rustyrig-modems ) ]]; then
                 sdk_hash=$(rrpk_sdk_header_key) || exit 1
                 rrpk_dependency_key+="/$sdk_hash"
             else
