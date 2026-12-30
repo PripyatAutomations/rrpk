@@ -211,6 +211,13 @@ This is the **living cross-project backlog**, reconstructed from RustyRig conver
 - `c3c16b1b`: extended the source regression guard to catch unsafe Make dollar anchors and duplicate notify checks.
 - **VERIFY:** rerun link; ensure recipe completes and module checks execute; verify QRZ warning gone. If shell quoting still fails, capture the expanded command using `make -n` and inspect exact recipe line. No build/test/CI run by assistant; `main` untouched.
 
+## December 30 GTK notification provider symbol mismatch (IMPLEMENTED / VERIFY)
+
+- User confirmed libnotify is selected in menuconfig, but link guard reports unresolved `ui_notify_message`. This proves the previous Make condition and generated GTK compile feature state are not reliably aligned in the packaging build.
+- **Robust fix:** `rustyrig-client/v1.2.1-pre` `caa09ddd` always adds `gtk/gtk.notify.o` to the GTK module. `3e096253` makes that provider compile real libnotify implementations when `RR_GTK_HAS_LIBNOTIFY` is enabled, and otherwise provide ABI-complete no-op stubs (without including libnotify headers). `7241afff` makes the public notification header conditional on the module feature flag. `6fd614b4` removes a duplicate include. `4f8fa749` extends source-level regression guards for the always-linked provider and stub.
+- This avoids unresolved symbols if optional feature configuration is disabled/mismatched, while preserving real notifications when the flag is correctly enabled. **Important:** if the next build succeeds but notifications don't appear, inspect the actual effective `USE_LIBNOTIFY`/GTK_CFLAGS and ensure `RR_GTK_HAS_LIBNOTIFY=1` is set; do not treat stub linkage as proof that the user's selected libnotify option was honored.
+- **VERIFY:** rebuild GTK module; expect `gtk.notify.c` in object list and no unresolved symbol. With libnotify selected, verify compile command includes `-DRR_GTK_HAS_LIBNOTIFY=1`, `pkg-config --cflags/--libs libnotify`, and desktop notifications function. No build/test/CI run by assistant; `main` untouched.
+
 ## How to maintain this file
 
 - **DONE** = implementation exists and a tester has established it works in the intended environment; **IMPLEMENTED / VERIFY** = committed or previously reported, but complete integration/runtime verification is missing; **ACTIVE** = partially wired / incomplete; **TODO** = requested but not demonstrably implemented; **INVESTIGATE** = historical idea, status unknown, determine whether still wanted/relevant; **REGRESSION** = known failure or behavior to restore.
