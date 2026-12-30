@@ -225,6 +225,13 @@ This is the **living cross-project backlog**, reconstructed from RustyRig conver
 - `9f18f4e6` extends source regression coverage to ensure the public header doesn't include libnotify and decoder call sites don't use libnotify constants.
 - **VERIFY:** rebuild GTK decoder/core objects; confirm the undeclared urgency error is gone and notifications work when enabled. No build/test/CI run by assistant; `main` untouched.
 
+## December 30 OPT_NOTIFY feature plumbing (FIX IMPLEMENTED / VERIFY)
+
+- User correctly noted `OPT_NOTIFY` was enabled in rrpk menuconfig, but the GTK build still compiled the no-libnotify stub. Root cause: rrpk's `OPT_NOTIFY` only installed `libnotify-dev`; it was not forwarded into RustyRig's `USE_LIBNOTIFY` Make variable. `config/rrclient.config.json` defaults `features.libnotify=false`, so the generated config overrode the user's expectation. The prior comment explicitly said the SDK selection did not enable the source feature.
+- **Fix:** rrpk `e4e3ebc3` clarifies the option as enabling the actual GTK feature; `6fb910ac` exports `RRPK_OPT_NOTIFY` into the Debian build. RustyRig client `94a391a8` maps that selection in `debian/rules` to `USE_LIBNOTIFY=true` on the inner Make invocation, which enables `RR_GTK_HAS_LIBNOTIFY=1`, libnotify cflags/libs, and the GTK build signature.
+- `rustyrig-client/v1.2.1-pre` `7d25039e`, `339781c5`, `7aa64d3c` extend source guards to keep libnotify API usage inside `gtk.notify.c`, behind `RR_GTK_HAS_LIBNOTIFY`, while retaining a no-op stub when disabled.
+- **VERIFY:** with `OPT_NOTIFY=1`, Debian build must compile GTK notification provider with `-DRR_GTK_HAS_LIBNOTIFY=1`, link `-lnotify`, and include the real implementation. Confirm `pkg-config --modversion libnotify`; inspect verbose compile/link commands. With option off, compile the stub and do not require libnotify headers/libs. No build/test/CI run by assistant; `main` source branch untouched.
+
 ## How to maintain this file
 
 - **DONE** = implementation exists and a tester has established it works in the intended environment; **IMPLEMENTED / VERIFY** = committed or previously reported, but complete integration/runtime verification is missing; **ACTIVE** = partially wired / incomplete; **TODO** = requested but not demonstrably implemented; **INVESTIGATE** = historical idea, status unknown, determine whether still wanted/relevant; **REGRESSION** = known failure or behavior to restore.
