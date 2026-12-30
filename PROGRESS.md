@@ -159,7 +159,7 @@ These are historical **commits/features reported or inspected**, not blanket acc
 
 ## 2026-12-30 map marker hover details and scale-mounted zoom (IMPLEMENTED / VERIFY)
 
-- `rustyrig-client/v1.2.1-pre` `07e5d4d0`: map zoom-out/zoom-in/receiver-locate controls are integrated into lower-left Cairo scale and no longer consume toolbar width. Locate centers the tracked/active receiver and raises zoom to ≥4 without continuous Follow.
+- `rustyrig-client/v1.2.1-pre` `07e5d4d0`: map zoom-out/zoom-in/receiver-locate controls are integrated into lower-left Cairo scale and no longer consume toolbar width. Locate centers a genuinely connected SDR/rig listening marker (selected or Auto), never an unconnected station fallback (`04063a77`), and raises zoom to ≥4 without silently enabling Follow. Hover hit filtering for METAR and quakes matches the displayed layers (`4e9b1baf`); guard updated (`cc9e7eb6`).
 - `8229b7d7`, `d06e7dd0`, `614e7bde`: hover summaries for listening SDRs, remote rigs, receiver directory, decoded spots, METAR, POTA, sea temperatures, USGS earthquakes; existing saved markers/weather-symbol tooltips remain. Right-click actions preserved.
 - `f9bcc0cb`, `c7951483`: compact normal-DPI GTK toolbar button CSS, scale tooltips, bounded decode excerpts. `d8c9ae0b` / `a4cb14dd` adds source regression checks. GTK behavior still needs verification; no builds/tests/CI, no main promotion.
 
