@@ -43,7 +43,11 @@ history rewrite, or explicit pending rebuild actually requires it.
 
 Without `-nc`, `debian/rules clean` invokes `distclean` (in particular
 for rrclient) before *every* package, defeating the source-revision/object
-incremental logic. The package's normal debhelper build and install phases
+incremental logic. rrpk now runs `dh_clean` just before the Debian build:
+it removes stale `debian/files`, generated substvars and package staging
+metadata **without removing compiler objects**. This is required because
+`dpkg-genchanges` otherwise can reference a deleted `+rN.buildinfo` from
+an earlier local revision and fail after successfully compiling packages. The package's normal debhelper build and install phases
 still run and its Debian staging directories are cleared by package-specific
 helpers; this switch does not skip compilation or package verification.
 
