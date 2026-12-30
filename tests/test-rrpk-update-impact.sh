@@ -25,11 +25,23 @@ fi
 if rrpk_update_requires_restart "$ci" "$ci"; then
     echo "FAIL: identical commits forced restart" >&2; exit 1
 fi
+# Documentation may change frequently while the backlog is maintained.
+# Neither root-level notes nor nested docs should interrupt a running toolkit.
+mkdir -p doc
+printf 'milestone\n' > PROGRESS.md
+printf 'user instructions\n' > README.txt
+printf 'details\n' > doc/architecture.md
+git add .
+git commit -qm docs-only
+docs=$(git rev-parse HEAD)
+if rrpk_update_requires_restart "$ci" "$docs"; then
+    echo "FAIL: documentation-only update forced restart" >&2; exit 1
+fi
 printf 'new-build\n' > packaging/build.sh
 git add .
 git commit -qm build-change
 toolkit=$(git rev-parse HEAD)
-if ! rrpk_update_requires_restart "$ci" "$toolkit"; then
+if ! rrpk_update_requires_restart "$docs" "$toolkit"; then
     echo "FAIL: build-script update did not force restart" >&2; exit 1
 fi
 printf 'ci-v3\n' > .github/workflows/windows.yml
