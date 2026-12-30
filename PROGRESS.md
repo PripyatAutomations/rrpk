@@ -157,6 +157,10 @@ These are historical **commits/features reported or inspected**, not blanket acc
 - [x] **MILE-05:** Built broad native DSP/modem/map and SDR capability and cross-site connected-radio workflows, including early TCI, catalogs and recording integration. **Foundation achieved**; per-feature status stays in RAD/MAP tickets.
 - [x] **MILE-06:** Introduced rrpk prompt-based `./toolkit config` alongside `menuconfig`, source collections and optional-package selection. **Feature committed**; install/tester validation remains PKG-01–04.
 
+## 2026-12-30 DETECT → logic reverse-wiring follow-up (IMPLEMENTED / VERIFY)
+
+- **PB-09 / PB-02:** A remaining reverse-wiring path in `rustyrig-client/rrclient/gtk/gtk.audio-routing.c` accepted `proc.utility.*` using an approximate output coordinate instead of checking that the selected descriptor was actually Boolean. The output-first DETECT/COS → logic-gate path and separate logic canvas callback were already type-aware. Client `v1.2.1-pre` `1a9e0d36` makes reverse selection go through `routing_detector_boolean_hit()` with the exact socket position and excludes generic utility outputs; modem PTT remains separate. `0660999d` adds a non-running source guard covering both gestures. No backend gate logic or TX permission was changed. **IMPLEMENTED / VERIFY**: user should test reverse and forward drags from speech DETECT and squelch COS into AND/OR, confirm non-Boolean utility outputs refuse those pins, move/zoom and save/restart. No builds/CI executed.
+
 ## 2026-12-30 floating-widget / timer face audit (IMPLEMENTED / VERIFY)
 
 - **PB-09 / timer face labels (partial):** `rustyrig-client/v1.2.1-pre` `3201d5a9` removes a second hard-coded OUT label when timer output may actually be a typed EVENT socket. `8a6b923d` removes duplicate solar OUT/DUSK/DAWN names, leaving the shared named-port painter responsible for captions and retaining per-pin runtime indicators. No timer scheduling, codec, UI properties or graph contracts changed. Needs GTK rendering and HiDPI smoke test; no builds/CI/tests performed.
