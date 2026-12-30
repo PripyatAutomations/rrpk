@@ -11,6 +11,13 @@ This is the **living cross-project backlog**, reconstructed from RustyRig conver
 - All seven GitHub comparisons showed main as an ancestor of `v1.2.1-pre` (no divergent main-only commits), so full PR merge was straightforward. **Exception:** repository path `PripyatAutomations/rustyrig-fwdsp` returned GitHub 404 and could not be inspected/promoted; verify its canonical repo name separately. Do not claim it was merged.
 - This milestone is a **branch promotion**, not blanket functional completion: keep per-feature `IMPLEMENTED / VERIFY` until user testing, and continue using safe PTT/graph reload gates.
 
+## December 30 map watched-decode visibility (IMPLEMENTED / VERIFY)
+
+- `rustyrig-client/v1.2.1-pre` `3d4e8ade`: map spot rendering now uses two passes through the same SQLite statement, placing own-call/watchlist markers and collision-aware labels before ordinary decodes. This prevents high-volume ordinary traffic from consuming the label budget first. Existing age, layer, mode-symbol, clipping and collision rules remain in effect.
+- `28ad8a0e`: recent-decode sidebar also uses high-contrast filled amber/yellow backgrounds with dark bold text for watched/own-call rows, matching map marker semantics.
+- Earlier related decoder alerts: `dddbcfd0` distinguishes CQ using own callsign, directed calls with a plausible caller, and plain own-call mentions; treats possible self-spots neutrally rather than claiming impersonation. Only local PTT recency is known; cross-radio TX provenance still remains open.
+- **VERIFY (user build/runtime):** dense FT8 map with many more ordinary spots than watched spots, overlapping watched labels, label budget/age/zoom, APRS layer, CQ filters, and light/dark GTK decode sidebar. No build/test/CI run. Do not promote to `main` before tester validation.
+
 ## How to maintain this file
 
 - **DONE** = implementation exists and a tester has established it works in the intended environment; **IMPLEMENTED / VERIFY** = committed or previously reported, but complete integration/runtime verification is missing; **ACTIVE** = partially wired / incomplete; **TODO** = requested but not demonstrably implemented; **INVESTIGATE** = historical idea, status unknown, determine whether still wanted/relevant; **REGRESSION** = known failure or behavior to restore.
