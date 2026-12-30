@@ -157,6 +157,12 @@ These are historical **commits/features reported or inspected**, not blanket acc
 - [x] **MILE-05:** Built broad native DSP/modem/map and SDR capability and cross-site connected-radio workflows, including early TCI, catalogs and recording integration. **Foundation achieved**; per-feature status stays in RAD/MAP tickets.
 - [x] **MILE-06:** Introduced rrpk prompt-based `./toolkit config` alongside `menuconfig`, source collections and optional-package selection. **Feature committed**; install/tester validation remains PKG-01–04.
 
+## 2026-12-30 subscribed graph RPC diagnostics and IC audit (IMPLEMENTED / VERIFY)
+
+- **B13 / PB-08 (partial):** `rustyrig-rrserver/v1.2.1-pre` `dc7d4427` adds six aggregate RPC metrics to the existing subscription-driven `status-media` frame as `rpc_stats_v1`; `rustyrig-client/v1.2.1-pre` `4c11637d`, `e3d18b1d` show the bounded, expiring server-wide totals in RPC Client graph details, explicitly warning that enqueue does not imply delivery. No new polling. Per-block correlation display/telemetry remain open. Neither GTK nor rrserver was compiled/tested here.
+- **C03 / PB-08 (partial):** Client `1cfa8487` now decodes and presents the server's `invalid` peer audio-profile status distinctly. No media activation is claimed.
+- **A03 / A08 / PB-04 (audit / regression only):** `librustyrig/src/compound.graph.c` serializes stable placement IDs, saved public pin IDs, order and external wires, and prevents removing pins still in use. `librustyrig/v1.2.1-pre` `7a5d5a60` adds a saved/reloaded IC identity, interface and external cable regression. No schema change and no test execution. GTK persistent graph round-trip and multiple independent live workers remain unverified.
+
 ## 2026-12-30 RPC accounting follow-up (IMPLEMENTED / VERIFY)
 
 - **B13 / NET-03:** `rustyrig-rrserver/v1.2.1-pre` now counts failed graph RPC enqueues separately as `outbound_send_failed` in existing `rrserver_rpc_stats_t` (`f679b0b6`, `95a43086`, `160a853e`). A pending correlation is removed before the existing `routing.server.rpc.failed` event fires. Ordinary cancellation is not counted as failed sending. This is aggregate control-thread telemetry only: **not yet exposed in a per-block UI**, and there is no claim of delivered/acknowledged requests. No build/tests/CI run; runtime and diagnostic surface remain OPEN.
