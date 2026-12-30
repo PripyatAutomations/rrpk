@@ -33,6 +33,26 @@ scripts. Each cache miss reports why: changed key components, untracked source
 input, missing/corrupt artifact, or mismatched installed package. A one-time
 cache schema upgrade from v3 to v4 rebuilds the selected sources.
 
+## Source commits versus full cleans
+
+For a source commit that changes only ordinary implementation files, rrpk
+now keeps existing compiler objects and lets the repository's incremental
+Makefile rebuild changed translation units. Git-changed files are touched
+before compiling so stale checkout timestamps cannot hide a modification.
+
+A changed version, explicit pending rebuild, missing/non-ancestor previous
+commit, deleted source, changed public header or changed build recipe still
+forces `clean`/`distclean` for safety. The console distinguishes
+`[INCR]` from `[CLEAN]`. A Debian package cache miss still produces a
+new package revision; saving compilation time is separate from skipping an
+APT install. `./toolkit reinstall` remains a deliberate full rebuild.
+
+During `./toolkit build`, `[CACHED]` source packages are skipped entirely.
+If all ten sources show `[INSTALL]`, inspect the preceding `[MISS]`
+messages: a collection build may legitimately repackage all ten when their
+revisions, profiles or dependent SDK ABIs changed. A targeted
+`--package` build avoids selecting unrelated sources.
+
 ## Fast patchbay module iteration
 
 Loadable patchbay modules can change without rebuilding their host executables.
