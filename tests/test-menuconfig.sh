@@ -43,6 +43,14 @@ rrpk_config_load
 [[ $RRPK_CFG_LV2DSP == 1 ]]
 grep -Fq 'LV2DSP "Native LV2 DSP subprocess' packaging/menuconfig.sh
 grep -Fq 'FWDSP "GStreamer DSP worker' packaging/menuconfig.sh
+# Target-specific pages/options are conditional, and machine tuning is last.
+grep -Fq 'if ((RRPK_CFG_SERVER)); then' packaging/menuconfig.sh
+grep -Fq 'if ((RRPK_CFG_CLIENT)); then' packaging/menuconfig.sh
+grep -Fq 'if ((RRPK_CFG_CLIENT && RRPK_CFG_CLIENT_GTK)); then' packaging/menuconfig.sh
+grep -Fq 'if ((RRPK_CFG_SERVER && RRPK_CFG_SERVER_HAMLIB)); then' packaging/menuconfig.sh
+jobs_line=$(grep -n 'jobs_value=$(menu_numeric_setting' packaging/menuconfig.sh | cut -d: -f1)
+optional_line=$(grep -n 'menu_checklist "Optional packages"' packaging/menuconfig.sh | cut -d: -f1)
+[[ -n $jobs_line && -n $optional_line && $jobs_line -gt $optional_line ]]
 # Debian package boundaries: the LV2 binary and SDKs belong only to the
 # selected native build profile, never to the GStreamer worker package.
 grep -q 'liblilv-dev <!pkg.rustyrig.no-lv2>' src/librustyrig/debian/control 2>/dev/null || {
