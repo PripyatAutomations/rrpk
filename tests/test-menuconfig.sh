@@ -51,6 +51,11 @@ grep -Fq 'if ((RRPK_CFG_SERVER && RRPK_CFG_SERVER_HAMLIB)); then' packaging/menu
 jobs_line=$(grep -n 'jobs_value=$(menu_numeric_setting' packaging/menuconfig.sh | cut -d: -f1)
 optional_line=$(grep -n 'menu_checklist "Optional packages"' packaging/menuconfig.sh | cut -d: -f1)
 [[ -n $jobs_line && -n $optional_line && $jobs_line -gt $optional_line ]]
+# OPT_NOTIFY must be offered only for GTK client builds and forwarded
+# through dpkg-buildpackage into the source package's inner make.
+grep -Fq 'if ((RRPK_CFG_CLIENT && RRPK_CFG_CLIENT_GTK)); then' packaging/menuconfig.sh
+grep -Fq 'optional_add OPT_NOTIFY' packaging/menuconfig.sh
+grep -Fq 'export RRPK_OPT_NOTIFY="$RRPK_CFG_OPT_NOTIFY"' packaging/build-debs.sh
 # Debian package boundaries: the LV2 binary and SDKs belong only to the
 # selected native build profile, never to the GStreamer worker package.
 grep -q 'liblilv-dev <!pkg.rustyrig.no-lv2>' src/librustyrig/debian/control 2>/dev/null || {
