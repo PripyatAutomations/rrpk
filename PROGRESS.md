@@ -157,6 +157,19 @@ These are historical **commits/features reported or inspected**, not blanket acc
 - [x] **MILE-05:** Built broad native DSP/modem/map and SDR capability and cross-site connected-radio workflows, including early TCI, catalogs and recording integration. **Foundation achieved**; per-feature status stays in RAD/MAP tickets.
 - [x] **MILE-06:** Introduced rrpk prompt-based `./toolkit config` alongside `menuconfig`, source collections and optional-package selection. **Feature committed**; install/tester validation remains PKG-01–04.
 
+## 2026-12-30 initially rolled panel blank content regression (IMPLEMENTED / VERIFY)
+
+- Reporter luldangs observed Channel Memories open rolled up, then draw a
+  blank body upon unrolling. Shared client `v1.2.1-pre`
+  `a0361185` adds a GTK idle scroller+child+frame relayout after
+  roll-down, coalesced per panel and safe against destruction, to address
+  never-allocated content on first-show-rolled panels.
+- `9e4b7c0e` extends `rrclient/tests/gtk_floating_panel.c` with
+  first-presentation-rolled TreeView reproduction and asserts data remains
+  allocated/mapped after unroll. `049d86ab` updates stale Visibility
+  tests to the recent GtkPopover API. Requires tester GTK verification;
+  no local builds/tests/CI, no main promotion.
+
 ## 2026-12-30 stable module socket IDs and transactional graph adapter (IMPLEMENTED / VERIFY)
 
 - **Persistent identity:** `librustyrig-patchbay/v1.2.1-pre` `c3326189` / `b687adbf` adds a stable, module-local FNV-1a `socket_id` to the lease pin inventory, derived exclusively from the immutable string ID, never pin order, tab location or label. Module loader validation rejects overlong/invalid/duplicate/colliding pin IDs before publication instead of renumbering. Regression guard `f935edd8` and fixed known hash `99358231` cover stable identity; no tests run.
