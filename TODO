@@ -1,3 +1,7 @@
+* Implement NOAA decoders
+  - ability to stich multiple passes to form complete image
+  - allow displaying as a map layer
+
 * Improve cluster-wide caching of outside resources, so clients dont have to keep fetching
   - map layers
   - SDR directories
