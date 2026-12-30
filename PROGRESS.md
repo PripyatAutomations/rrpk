@@ -157,6 +157,12 @@ These are historical **commits/features reported or inspected**, not blanket acc
 - [x] **MILE-05:** Built broad native DSP/modem/map and SDR capability and cross-site connected-radio workflows, including early TCI, catalogs and recording integration. **Foundation achieved**; per-feature status stays in RAD/MAP tickets.
 - [x] **MILE-06:** Introduced rrpk prompt-based `./toolkit config` alongside `menuconfig`, source collections and optional-package selection. **Feature committed**; install/tester validation remains PKG-01–04.
 
+## 2026-12-30 graph-aware module lifecycle adapter (IMPLEMENTED / VERIFY)
+
+- `librustyrig-patchbay/v1.2.1-pre` `4e36c6ac`: optional headless `<rrpb/rustyrig.graph.adapter.h>` now has `rrpb_graph_live_block_create()` (create DSP instance before atomically publishing complete socket inventory; rollback instance on graph failure) and `rrpb_graph_live_blocks_handoff()` (check old/new lease pin contracts against graph-owned sockets, then call existing core `rrpb_registry_handoff()` with host PTT/quiescence barrier). The graph retains its stable nodes, pin IDs, wire IDs and resolved wire types; reject schema-changing hot replacements fail closed.
+- `f7298cbc` / `ff3bd989` extends opt-in two-SDK regression for true module instance creation, duplicate registration rollback, no-new-generation handoff, missing graph pin refusal, preserved BOOL detector wire identity, and no unnecessary barrier entry. `c8e24501` documents operational contract. Tests added but **not run**.
+- **OPEN:** Existing `rustyrig-client/rrclient/audio.blocks.c` continues to own its established utility execution/handoff paths; the optional graph-aware adapter is NOT yet invoked from Local or server graph instance lifecycle. Real host adoption requires exact graph topology ownership, module generation complete-set accounting, and callback-safe graph locks. Specialized multiport/generator/timer/logic migrations remain separate. No automatic PTT behavior change and no `main` promotion.
+
 ## 2026-12-30 initially rolled panel blank content regression (IMPLEMENTED / VERIFY)
 
 - Reporter luldangs observed Channel Memories open rolled up, then draw a
