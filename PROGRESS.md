@@ -157,6 +157,11 @@ These are historical **commits/features reported or inspected**, not blanket acc
 - [x] **MILE-05:** Built broad native DSP/modem/map and SDR capability and cross-site connected-radio workflows, including early TCI, catalogs and recording integration. **Foundation achieved**; per-feature status stays in RAD/MAP tickets.
 - [x] **MILE-06:** Introduced rrpk prompt-based `./toolkit config` alongside `menuconfig`, source collections and optional-package selection. **Feature committed**; install/tester validation remains PKG-01–04.
 
+## 2026-12-30 satellite current/next pass and map edge continuity (IMPLEMENTED / VERIFY)
+
+- `rustyrig-client/v1.2.1-pre` `9ea13ec2`: on-map selected satellite track now separates solid warm amber current orbit from dashed lighter amber next orbit using mean-motion orbital period, preserving same-satellite color identity. Ground tracks unwrap antimeridian continuously and draw period-shifted copies clipped against the map viewport instead of breaking at per-point centering. Geometric horizon footprint stays solid.
+- `e2da81c1` adds source/wrap regression guard. Tester to verify at whole-earth zoom, panned zoom, and polar/seam crossings; no build/test/CI or `main` promotion.
+
 ## 2026-12-30 graph-aware module lifecycle adapter (IMPLEMENTED / VERIFY)
 
 - `librustyrig-patchbay/v1.2.1-pre` `4e36c6ac`: optional headless `<rrpb/rustyrig.graph.adapter.h>` now has `rrpb_graph_live_block_create()` (create DSP instance before atomically publishing complete socket inventory; rollback instance on graph failure) and `rrpb_graph_live_blocks_handoff()` (check old/new lease pin contracts against graph-owned sockets, then call existing core `rrpb_registry_handoff()` with host PTT/quiescence barrier). The graph retains its stable nodes, pin IDs, wire IDs and resolved wire types; reject schema-changing hot replacements fail closed.
