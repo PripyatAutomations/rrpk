@@ -80,6 +80,13 @@ This is the **living cross-project backlog**, reconstructed from RustyRig conver
 - PB-02 source review confirms output-switch spare outlet rendering and hit-testing share the same packed-row helper and preserve stable N1..N8 IDs. Dangling-junction/reconnect reports still need an exact graph snapshot or reproducible interaction; no speculative geometry change.
 - **VERIFY:** user rebuild will exercise the new GTK link-time guard. Patchbay test additions are committed but not executed. No assistant build/test/CI.
 
+## December 30 GTK stale-object / incremental rebuild follow-up (IMPLEMENTED / VERIFY)
+
+- User reported the same installed `rrclient-gtk.so` loader error again at 12:17:54: `undefined symbol: ui_notify_message`. The prior feature-guard fix alone did not prove the GTK module had actually been recompiled/relinked/reinstalled.
+- **Root cause class addressed:** GNU make does not normally detect a changed compiler command/feature flag as an object dependency. `rustyrig-client/v1.2.1-pre` `ebdfe6df`, refined in `b4898d1b`, adds a GTK build-configuration signature over the effective compiler, compile flags, finalized GTK linker flags, libnotify flags and feature setting. If it changes, GTK module objects and the module target are invalidated before make evaluates targets, forcing recompilation/relink. Signature calculation is after `GTK_LDFLAGS` is finalized.
+- The GTK module link recipe now explicitly fails if `nm -D --undefined-only` still finds `ui_notify_message`, preventing a broken module from being silently installed. `d9bc0aab` extends the source regression guard to cover signature placement/invalidation and the link check.
+- **VERIFY:** user rebuild should show `[compile-gtk]` for `gtk.core.c` and, if enabled, `gtk.notify.c`, followed by `[link]` for `rrclient-gtk.so`. Check installed module timestamp/path matches build output and `nm -D --undefined-only /usr/lib/rustyrig/modules/rrclient/rrclient-gtk.so | grep ui_notify_message` returns no match. If the error persists after this build, compare installed module hash against freshly linked build artifact; then investigate toolkit install/copy destination rather than source compile flags. No builds/tests/CI by assistant; `main` remains tested baseline.
+ 
 ## How to maintain this file
 
 - **DONE** = implementation exists and a tester has established it works in the intended environment; **IMPLEMENTED / VERIFY** = committed or previously reported, but complete integration/runtime verification is missing; **ACTIVE** = partially wired / incomplete; **TODO** = requested but not demonstrably implemented; **INVESTIGATE** = historical idea, status unknown, determine whether still wanted/relevant; **REGRESSION** = known failure or behavior to restore.
