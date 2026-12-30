@@ -248,6 +248,19 @@ These are historical **commits/features reported or inspected**, not blanket acc
   mismatch wires, two-output L/R mixer links, modem destinations,
   module reload while active and TX interlock. No assistant build/test/CI.
 
+- **PB-02/PB-03 output switch + modem pin review (2026-12-30):**
+  Fixed a typed-port fast path that returned the *pointer* instead of
+  socket center when snapping numbered switch outlets to RX mixer L/R
+  or modem PCM ports (`rustyrig-client:v1.2.1-pre` `a80de291`).
+  The GTK rate-invalid check now includes 8→1 Input Switch wiring
+  (`ba89af29`) and explicitly marks only the incompatible numbered
+  Output Switch → LQ/HQ RX mixer link inactive (`80f7411b`), not
+  its valid sibling fan-out links. Static checks `036c1435`,
+  `d07b81ba`; recovery checklist `09bbdc27`.
+  **IMPLEMENTED / VERIFY**: inspect 16/44.1/48 kHz cable rendering,
+  reverse drags, L+R fan-out, multiple consumers, and modem switching
+  on real GTK/client builds. No build, tests or CI executed.
+
 ## Next bundled work packages
 
 1. **BUILD / PACKAGING:** REL-01 + PKG-01/02 + EARLY-07/08: next tester build error, Arch/TUI coexistence, link/headers, developer in-tree run and dependency graph.
