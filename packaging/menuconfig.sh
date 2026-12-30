@@ -192,33 +192,6 @@ if [[ $(rrpk_package_family) == deb ]]; then
         DEBUG_SYMBOLS "Build and install -dbgsym packages (for GDB)" "$(flag DEBUG_SYMBOLS)" || exit $?
     menu_apply "$(< "$menu_choices")" DEBUG_SYMBOLS
 fi
-# Persist build concurrency in the same plan as the feature selections.
-# Input boxes use a separate result file so Cancel never mutates a value.
-menu_numeric_setting() {
-    local title=$1 prompt=$2 current=$3 value
-    : > "$menu_choices"
-    whiptail --backtitle "RustyRig rrpk build configuration" --title "$title" \
-        --inputbox "$prompt" 11 "$menu_width" "$current" \
-        </dev/tty >/dev/tty 2>"$menu_choices" || return $?
-    value=$(< "$menu_choices")
-    printf '%s' "$value"
-}
-jobs_value=$(menu_numeric_setting "Build parallelism" \
-    "Maximum compiler jobs across concurrent package builds (positive integer)." \
-    "$RRPK_CFG_JOBS") || exit $?
-[[ $jobs_value =~ ^[1-9][0-9]*$ ]] || {
-    whiptail --title "Invalid job count" --msgbox "Enter a positive integer." 8 52 </dev/tty >/dev/tty
-    exit 2
-}
-RRPK_CFG_JOBS=$jobs_value
-load_value=$(menu_numeric_setting "GNU Make load limit" \
-    "Enter inherit (system default), unlimited (no load throttle), or a numeric maximum load average." \
-    "$RRPK_CFG_LOAD") || exit $?
-[[ $load_value == inherit || $load_value == unlimited || $load_value =~ ^[0-9]+([.][0-9]+)?$ ]] || {
-    whiptail --title "Invalid load limit" --msgbox "Use inherit, unlimited, or a nonnegative number." 8 60 </dev/tty >/dev/tty
-    exit 2
-}
-RRPK_CFG_LOAD=$load_value
 if ((!RRPK_CFG_FWDSP)); then
     whiptail --title "FWDSP (v2.0 planning)" --yesno \
        "FWDSP is required by today's client and server. You may SAVE it unchecked as a future v2.0 plan, but dependency installation and building will stop with an explanation. Save it unchecked anyway?" 12 72 </dev/tty >/dev/tty || exit 1
@@ -298,21 +271,70 @@ if ((RRPK_CFG_MODEMS || RRPK_CFG_MODEMS_GPL3)); then
         menu_apply "$(< "$menu_choices")" MODEM_TX
     fi
 fi
-# Independent, opt-in Debian optional packages. Required Build-Depends are
-# handled elsewhere and are never made optional by this checklist.
+# Independent, opt-in Debian optional packages. Show only options relevant
+# to the selected build targets and enabled backends.
 if [[ $(rrpk_package_family) == deb ]]; then
-    menu_checklist "6/6: Optional packages" \
-        "These packages enable extra features/tools; nothing is installed here. Install only after a separate APT preview and approval." \
-        OPT_NOTIFY "libnotify-dev: build GTK desktop popups (scripts/pass alerts)" "$(flag OPT_NOTIFY)" \
-        OPT_HAMRADIO_FILES "hamradio-files: offline DXCC/callsign-prefix lookups" "$(flag OPT_HAMRADIO_FILES)" \
-        OPT_HAMLIB_TOOLS "libhamlib-utils: rigctl/rigctld CAT testing tools" "$(flag OPT_HAMLIB_TOOLS)" \
-        OPT_GPSD_TOOLS "gpsd-tools: inspect and diagnose GPS receivers" "$(flag OPT_GPSD_TOOLS)" \
-        OPT_RTLSDR_TOOLS "rtl-sdr: rtl_test and USB SDR diagnostics" "$(flag OPT_RTLSDR_TOOLS)" \
-        OPT_ALSA_TOOLS "alsa-utils: aplay/arecord/amixer sound checks" "$(flag OPT_ALSA_TOOLS)" \
-        OPT_DEBUG_TOOLS "gdb + strace: troubleshoot crashes and syscalls" "$(flag OPT_DEBUG_TOOLS)" || exit $?
-    menu_apply "$(< "$menu_choices")" OPT_NOTIFY OPT_HAMRADIO_FILES \
-        OPT_HAMLIB_TOOLS OPT_GPSD_TOOLS OPT_RTLSDR_TOOLS OPT_ALSA_TOOLS OPT_DEBUG_TOOLS
+    optional_keys=()
+    optional_items=()
+    optional_add() {
+        local key=$1 description=$2
+        optional_keys+=("$key")
+        optional_items+=("$key" "$description" "$(flag "$key")")
+    }
+    if ((RRPK_CFG_CLIENT && RRPK_CFG_CLIENT_GTK)); then
+        optional_add OPT_NOTIFY "libnotify-dev: GTK desktop notifications"
+    fi
+    if ((RRPK_CFG_CLIENT)); then
+        optional_add OPT_HAMRADIO_FILES "hamradio-files: offline DXCC/callsign-prefix lookups"
+        optional_add OPT_ALSA_TOOLS "alsa-utils: aplay/arecord/amixer diagnostics"
+    fi
+    if ((RRPK_CFG_SERVER && RRPK_CFG_SERVER_HAMLIB)); then
+        optional_add OPT_HAMLIB_TOOLS "libhamlib-utils: rigctl/rigctld CAT diagnostics"
+    fi
+    if ((RRPK_CFG_SERVER && RRPK_CFG_SERVER_GPSD)); then
+        optional_add OPT_GPSD_TOOLS "gpsd-tools: inspect and diagnose GPS receivers"
+    fi
+    if (( (RRPK_CFG_SERVER && RRPK_CFG_SERVER_RTLSDR) || (RRPK_CFG_CLIENT && RRPK_CFG_CLIENT_RTLSDR) )); then
+        optional_add OPT_RTLSDR_TOOLS "rtl-sdr: rtl_test and USB SDR diagnostics"
+    fi
+    if ((RRPK_CFG_SERVER || RRPK_CFG_CLIENT)); then
+        optional_add OPT_DEBUG_TOOLS "gdb + strace: troubleshoot crashes and syscalls"
+    fi
+    if (("${#optional_keys[@]}")); then
+        menu_checklist "Optional packages" \
+            "These packages enable extra features/tools; nothing is installed here. Install only after a separate APT preview and approval." \
+            "${optional_items[@]}" || exit $?
+        menu_apply "$(< "$menu_choices")" "${optional_keys[@]}"
+    fi
 fi
+
+# Keep machine/load tuning at the end, after feature and package choices.
+# Input boxes use a separate result file so Cancel never mutates a value.
+menu_numeric_setting() {
+    local title=$1 prompt=$2 current=$3 value
+    : > "$menu_choices"
+    whiptail --backtitle "RustyRig rrpk build configuration" --title "$title" \
+        --inputbox "$prompt" 11 "$menu_width" "$current" \
+        </dev/tty >/dev/tty 2>"$menu_choices" || return $?
+    value=$(< "$menu_choices")
+    printf '%s' "$value"
+}
+jobs_value=$(menu_numeric_setting "Build parallelism" \
+    "Maximum compiler jobs across concurrent package builds (positive integer)." \
+    "$RRPK_CFG_JOBS") || exit $?
+[[ $jobs_value =~ ^[1-9][0-9]*$ ]] || {
+    whiptail --title "Invalid job count" --msgbox "Enter a positive integer." 8 52 </dev/tty >/dev/tty
+    exit 2
+}
+RRPK_CFG_JOBS=$jobs_value
+load_value=$(menu_numeric_setting "GNU Make load limit" \
+    "Enter inherit (system default), unlimited (no load throttle), or a numeric maximum load average." \
+    "$RRPK_CFG_LOAD") || exit $?
+[[ $load_value == inherit || $load_value == unlimited || $load_value =~ ^[0-9]+([.][0-9]+)?$ ]] || {
+    whiptail --title "Invalid load limit" --msgbox "Use inherit, unlimited, or a nonnegative number." 8 60 </dev/tty >/dev/tty
+    exit 2
+}
+RRPK_CFG_LOAD=$load_value
 
 # Match 'collection use'/'collection set NAME': don't persist a new
 # active collection until its source selection has succeeded. All selection
