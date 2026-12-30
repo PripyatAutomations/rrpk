@@ -160,6 +160,8 @@ These are historical **commits/features reported or inspected**, not blanket acc
 ## 2026-12-30 RPC accounting follow-up (IMPLEMENTED / VERIFY)
 
 - **B13 / NET-03:** `rustyrig-rrserver/v1.2.1-pre` now counts failed graph RPC enqueues separately as `outbound_send_failed` in existing `rrserver_rpc_stats_t` (`f679b0b6`, `95a43086`, `160a853e`). A pending correlation is removed before the existing `routing.server.rpc.failed` event fires. Ordinary cancellation is not counted as failed sending. This is aggregate control-thread telemetry only: **not yet exposed in a per-block UI**, and there is no claim of delivered/acknowledged requests. No build/tests/CI run; runtime and diagnostic surface remain OPEN.
+- **PB-08 / C03 (partial):** Server peer-status batch no longer silently drops a paired trunk with malformed saved audio: it reports `invalid` without allowing it to appear PCM-compatible (`rustyrig-rrserver:v1.2.1-pre` `b112772b`). Updated the status API comment to distinguish authenticated MESSAGE-probe connectivity from any future streaming media (`4c82f202`). Not runtime-verified; media start, reconnect and per-peer byte/drop metrics still missing.
+- **RPC regression assertions:** Added source test cases for failed-send count versus normal cancellation and expiry (`rustyrig-rrserver:v1.2.1-pre` `9c2dbb87`), not executed.
 - **Tracker hygiene:** Renamed duplicate SSTV UI backlog identifier to `RAD-SSTV-UI`, preserving `RAD-05` for shared fwdsp/audio, and separated the accidentally joined `UI-CHANNEL-ROLL`/`RAD-04` entries.
 
 ## 2026-12-30 source reconciliation (IMPLEMENTED / VERIFY, not DONE)
