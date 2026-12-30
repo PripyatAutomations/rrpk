@@ -33,6 +33,32 @@ scripts. Each cache miss reports why: changed key components, untracked source
 input, missing/corrupt artifact, or mismatched installed package. A one-time
 cache schema upgrade from v3 to v4 rebuilds the selected sources.
 
+## Fast patchbay module iteration
+
+Loadable patchbay modules can change without rebuilding their host executables.
+The incremental cache hashes patchbay **public SDK headers and Debian interface
+metadata** separately from module implementations. Changing only
+`blocks/timers/module.c` (or another module implementation) rebuilds the
+patchbay source but **does not** invalidate unchanged `librustyrig`,
+`rustyrig-client` or `rustyrig-rrserver` packages. Changes to an exported
+header/ABI or packaging contract still invalidate consumers; clients also
+rebuild when their **own source revisions change**.
+
+For the quickest edit/test cycle, build just the affected binary package:
+
+```sh
+./toolkit -c v1.2.1-pre build --package librustyrig-patchbay-timers -j8
+# or replace timers with logic, dsp, filters, detectors, switches, etc.
+```
+
+`./toolkit -c v1.2.1-pre modules -j8` installs *all* patchbay module
+packages, without requesting client/server reverse dependencies.
+`./toolkit -c v1.2.1-pre build -j8` checks every selected source against
+the cache and builds only invalidated packages. The public-interface cache
+key is new, so the first full build after upgrading rrpk may refresh older
+downstream cache records once; use the targeted package form for immediate
+module-only rebuilds. Neither command runs CI.
+
 To deliberately rebuild from scratch:
 
 ```sh
