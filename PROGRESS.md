@@ -192,6 +192,16 @@ These are historical **commits/features reported or inspected**, not blanket acc
   Subsequent NASA and timer-face polishing remains on `v1.2.1-pre`.
   No source-wide branch synchronization is implied.
 
+- **PB-07 (2026-12-30 typed-page Add/LV2 cleanup):** Existing Local/Remote typed-page
+  select/move implementation and source regression guards were inspected,
+  not rewritten. LV2 plugin browser now uses a smaller MDI-friendly initial
+  size and scrolled content minimum, disables Add until a row is selected,
+  and supports row double-click to submit. Commits `36e9e743`,
+  source guard `7fcb04ae` in client `v1.2.1-pre`.
+  **Implemented / verify:** no compiler, GTK, CI or runtime test executed.
+  Server/worker native plugin discovery and actual IC execution are
+  separate open tasks.
+
 ## Next bundled work packages
 
 1. **BUILD / PACKAGING:** REL-01 + PKG-01/02 + EARLY-07/08: next tester build error, Arch/TUI coexistence, link/headers, developer in-tree run and dependency graph.
