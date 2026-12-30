@@ -202,6 +202,21 @@ These are historical **commits/features reported or inspected**, not blanket acc
   Server/worker native plugin discovery and actual IC execution are
   separate open tasks.
 
+- **PB-08 / Remote Trunk PCM control-plane visibility (2026-12-30):**
+  Reviewed existing `librustyrig/src/message.audio.c` profile offer,
+  strict codec/rate/channel validation and `rustyrig-rrserver/rrserver/message.routes.c`
+  reciprocal authenticated MESSAGE probe. Client Remote Routing now
+  displays *requested* media profile, exact nominal raw PCM bandwidth
+  (including 44.1 kHz fractions), inactive/off and invalid-profile states,
+  but explicitly does **not** claim media workers are running. Commits
+  `rustyrig-client/v1.2.1-pre` `f4d4601a`, `5d2d47cc`;
+  source guard `178756c6`; recovery checklist `0db41d35`.
+  **IMPLEMENTED / VERIFY**, no assistant build/test/CI.
+  The next actual transport step requires authenticated negotiated stream
+  session ownership, bounded PCM send/receive buffers, fwdsp codec/PCM
+  path, rollback and PTT authorization checks on two hosts. Peer probes
+  are NOT media transport.
+
 ## Next bundled work packages
 
 1. **BUILD / PACKAGING:** REL-01 + PKG-01/02 + EARLY-07/08: next tester build error, Arch/TUI coexistence, link/headers, developer in-tree run and dependency graph.
