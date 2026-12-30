@@ -63,4 +63,28 @@ if rrpk_cache_reuse sdk "$sdk_key" "$sdk_inputs"; then exit 1; fi
 rm src/sdk/local.c
 dpkg-query() { printf 'install ok installed 2.0'; }
 if rrpk_cache_reuse sdk "$sdk_key" "$sdk_inputs"; then exit 1; fi
+# Public interface keys remain stable when a loadable patchbay implementation
+# changes; headers and package ABI contracts must invalidate consumers.
+mkdir -p src/librustyrig-patchbay/include/rrpb src/librustyrig-patchbay/debian \
+         src/librustyrig-patchbay/blocks/timers
+printf 'int rrpb_abi_v1;\\n' > src/librustyrig-patchbay/include/rrpb/abi.h
+printf 'Source: librustyrig-patchbay\\n' > src/librustyrig-patchbay/debian/control
+printf 'int timer_impl_v1;\\n' > src/librustyrig-patchbay/blocks/timers/module.c
+api_key=$(rrpk_patchbay_interface_key)
+printf 'int timer_impl_v2;\\n' > src/librustyrig-patchbay/blocks/timers/module.c
+[[ $(rrpk_patchbay_interface_key) == "$api_key" ]] || {
+    echo "FAIL: module-only changes invalidated the patchbay interface" >&2
+    exit 1
+}
+printf 'int rrpb_abi_v2;\\n' > src/librustyrig-patchbay/include/rrpb/abi.h
+[[ $(rrpk_patchbay_interface_key) != "$api_key" ]] || {
+    echo "FAIL: header changes did not invalidate the patchbay interface" >&2
+    exit 1
+}
+api_key=$(rrpk_patchbay_interface_key)
+printf 'Build-Depends: new-sdk\\n' >> src/librustyrig-patchbay/debian/control
+[[ $(rrpk_patchbay_interface_key) != "$api_key" ]] || {
+    echo "FAIL: package contract changes did not invalidate the interface" >&2
+    exit 1
+}
 echo 'PASS: client-only revision, job independence, scoped artifact retention, corruption and installed-state checks'
