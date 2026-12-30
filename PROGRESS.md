@@ -183,7 +183,10 @@ These are historical **commits/features reported or inspected**, not blanket acc
   `routing_switch_outlet_row` with their face height and hit-test geometry.
   Phantom junctions, spare-pin diagonals and cable anomalies still need
   reproducible snapshots/tester verification; **do not mark fixed solely
-  because the geometry was reviewed**.
+  because the geometry was reviewed**. The static regression
+  `test_patchbay_switch_photo.sh` was updated to assert the current packed
+  spare-row and shared face-height contract instead of retired fixed-row
+  assumptions (`e3c12f9d`); test execution remains pending.
 - **REL-06:** User explicitly fast-forwarded `rustyrig-client/main`
   to `f1b020dc` from `v1.2.1-pre` after a 148-commit ahead-only check.
   Subsequent NASA and timer-face polishing remains on `v1.2.1-pre`.
