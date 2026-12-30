@@ -25,42 +25,9 @@ if [[ $(uname -s) == Darwin ]] && command -v brew >/dev/null 2>&1; then
     export PATH="$(brew --prefix newt)/bin:$PATH"
 fi
 if ! command -v whiptail >/dev/null 2>&1; then
-    echo "The menu uses whiptail (libnewt). It is optional for noninteractive builds." >&2
-    install=()
-    if command -v apt-get >/dev/null 2>&1; then
-        install=(apt-get install -y --no-install-recommends whiptail)
-    elif [[ $(uname -s) == Darwin ]] && command -v brew >/dev/null 2>&1; then
-        install=(brew install newt)
-    elif command -v dnf >/dev/null 2>&1; then
-        install=(dnf install -y newt)
-    elif command -v pacman >/dev/null 2>&1; then
-        install=(pacman -S --needed libnewt)
-    fi
-    if (("${#install[@]}" == 0)); then
-        echo "Install your distribution's whiptail/libnewt package, then rerun ./toolkit menuconfig." >&2
-        exit 2
-    fi
-    printf 'Install it now using %s? [y/N] ' "${install[*]}" >/dev/tty
-    read -r answer </dev/tty || exit 2
-    case "$answer" in
-        y|Y|yes|YES)
-            if [[ ${install[0]} == brew ]]; then
-                "${install[@]}" || exit $?
-            elif ((EUID == 0)); then
-                "${install[@]}" || exit $?
-            else
-                command -v sudo >/dev/null 2>&1 || {
-                    echo 'sudo is unavailable; install whiptail using your system package manager.' >&2
-                    exit 2
-                }
-                sudo -- "${install[@]}" || exit $?
-            fi ;;
-        *) echo 'No changes made. Install whiptail manually, then rerun ./toolkit menuconfig.' >&2; exit 2 ;;
-    esac
-    command -v whiptail >/dev/null 2>&1 || {
-        echo 'whiptail was not installed successfully.' >&2
-        exit 2
-    }
+    echo "whiptail is optional. Continuing with plain-text configuration." >&2
+    echo "For the full-screen menu, install whiptail (libnewt), then rerun ./toolkit menuconfig." >&2
+    exec bash packaging/config-prompts.sh "$@"
 fi
 # No source fetch or checkout switch before the collection is chosen.
 # Whiptail paints to stdout and writes selections to stderr by default.
