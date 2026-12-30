@@ -164,6 +164,12 @@ These are historical **commits/features reported or inspected**, not blanket acc
 - [x] **MILE-05:** Built broad native DSP/modem/map and SDR capability and cross-site connected-radio workflows, including early TCI, catalogs and recording integration. **Foundation achieved**; per-feature status stays in RAD/MAP tickets.
 - [x] **MILE-06:** Introduced rrpk prompt-based `./toolkit config` alongside `menuconfig`, source collections and optional-package selection. **Feature committed**; install/tester validation remains PKG-01–04.
 
+## 2026-12-30 map Layers picker becomes resizable left sidebar (IMPLEMENTED / VERIFY)
+
+- `rustyrig-client/v1.2.1-pre` `0a53954b`: map Layers picker moves from modal popover to left GtkPaned sidebar alongside map and existing Recent Decodes pane; list scrolls vertically while controls and map remain available for immediate comparison. Sidebar starts open at 335 logical px, min 180.
+- `423bfbc0`: sidebar close action; Layers toggle now occupies first toolbar position and stays in sync with canvas right-click Layers menu. Width and visible state persist under `map.layers.sidebar.width` / `map.layers.sidebar.visible`.
+- `0ee17f48`, `5edc8db6`: source-level regression guards updated. **User UI/build verification pending**, no build/test/CI run; development stays on `v1.2.1-pre`, `main` retains last validated promotion.
+
 ## 2026-12-30 arbitrary map marker placement and symbols (IMPLEMENTED / VERIFY)
 
 - `rustyrig-client/v1.2.1-pre` `cde03395`: persist 6 user-selected saved-marker shapes (pin/dot/star/diamond/flag/cross) with existing marker label/notes/colors and legacy records defaulting to pin.
