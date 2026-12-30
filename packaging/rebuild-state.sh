@@ -63,7 +63,7 @@ rrpk_rebuild_prepare() {
            ! git -C "src/$module" merge-base --is-ancestor "$previous_head" "$head"; then
             full_clean=1
             reason='source history rewritten or previous revision unavailable'
-        elif ! changed=$(git -C "src/$module" diff --name-only --diff-filter=DM "$previous_head" "$head"); then
+        elif ! changed=$(git -C "src/$module" diff --name-only --diff-filter=ACMRTD "$previous_head" "$head"); then
             full_clean=1
             reason='cannot inspect changed build inputs'
         elif [[ -n $changed ]] && grep -Eq '(^|/)(Makefile|GNUmakefile|CMakeLists.txt|meson.build|configure|configure.ac|debian/(rules|control))$|\\.(h|hh|hpp|mk|in)$' <<< "$changed"; then
