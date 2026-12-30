@@ -43,6 +43,9 @@ rrpk_config_load
 [[ $RRPK_CFG_LV2DSP == 1 ]]
 grep -Fq 'LV2DSP "Native LV2 DSP subprocess' packaging/menuconfig.sh
 grep -Fq 'FWDSP "GStreamer DSP worker' packaging/menuconfig.sh
+grep -Fq 'whiptail is optional. Continuing with plain-text configuration.' packaging/menuconfig.sh
+! grep -Fq 'apt-get install -y --no-install-recommends whiptail' packaging/menuconfig.sh
+! grep -Fq 'brew install newt' packaging/menuconfig.sh
 # Target-specific pages/options are conditional, and machine tuning is last.
 grep -Fq 'if ((RRPK_CFG_SERVER)); then' packaging/menuconfig.sh
 grep -Fq 'if ((RRPK_CFG_CLIENT)); then' packaging/menuconfig.sh
