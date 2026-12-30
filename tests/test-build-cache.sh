@@ -70,7 +70,17 @@ mkdir -p src/librustyrig-patchbay/include/rrpb src/librustyrig-patchbay/debian \
 printf 'int rrpb_abi_v1;\\n' > src/librustyrig-patchbay/include/rrpb/abi.h
 printf 'Source: librustyrig-patchbay\\n' > src/librustyrig-patchbay/debian/control
 printf 'int timer_impl_v1;\\n' > src/librustyrig-patchbay/blocks/timers/module.c
-api_key=$(rrpk_patchbay_interface_key)
+# No optional pkgconfig files, .symbols, or .version are present. This must
+# succeed under set -euo pipefail (a missing final .version once exited 1).
+[[ -n "$api_key" && "$api_key" =~ ^[0-9a-f]{64}$ ]] || {
+    echo "FAIL: missing optional patchbay metadata made interface fingerprint fail" >&2
+    exit 1
+}
+api_key_missing_optional=$(rrpk_patchbay_interface_key) || {
+    echo "FAIL: missing optional .version returned an error" >&2
+    exit 1
+}
+[[ "$api_key_missing_optional" == "$api_key" ]] || exit 1
 printf 'int timer_impl_v2;\\n' > src/librustyrig-patchbay/blocks/timers/module.c
 [[ $(rrpk_patchbay_interface_key) == "$api_key" ]] || {
     echo "FAIL: module-only changes invalidated the patchbay interface" >&2
