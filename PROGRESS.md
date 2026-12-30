@@ -250,6 +250,8 @@ This is the **living cross-project backlog**, reconstructed from RustyRig conver
 - **REL-01 / OPT_NOTIFY:** rrpk `a05e9c9e` asserts OPT_NOTIFY is only offered for Client+GTK and that build-debs exports the selected value as `RRPK_OPT_NOTIFY`. Client `009f35cc` asserts Debian rules translate that value into `USE_LIBNOTIFY` for the inner Make invocation. This closes a missing regression gap in the feature plumbing but does not replace tester build verification.
 - **VERIFY:** run the patchbay switch test and source guards through the normal tester workflow; verify notification on/off builds. No assistant builds/tests/CI; `main` unchanged.
 
+- **REL-01 regression-guard correction:** Client `v1.2.1-pre` `fedb90cc` fixes an over-escaped Python regex in `test_gtk_notify_module.py`. The prior pattern searched for a literal backslash rather than matching a word boundary, so it could miss accidental libnotify API calls outside the optional backend. The guard now actually scans all GTK C/header files for `notify_init`, `notify_uninit`, and `notify_notification_*` use outside `gtk.notify.c`. Test source only; not executed.
+
 ## How to maintain this file
 
 - **DONE** = implementation exists and a tester has established it works in the intended environment; **IMPLEMENTED / VERIFY** = committed or previously reported, but complete integration/runtime verification is missing; **ACTIVE** = partially wired / incomplete; **TODO** = requested but not demonstrably implemented; **INVESTIGATE** = historical idea, status unknown, determine whether still wanted/relevant; **REGRESSION** = known failure or behavior to restore.
