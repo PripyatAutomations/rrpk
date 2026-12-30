@@ -238,6 +238,12 @@ This is the **living cross-project backlog**, reconstructed from RustyRig conver
 - **Notifications:** OPT_NOTIFY is a true optional GTK feature, not a runtime stub. rrpk forwarding from `6fb910ac` plus client Debian mapping `94a391a8` enables `USE_LIBNOTIFY=true`. The client build only adds `gtk.notify.o` when enabled and fails early if the libnotify SDK is unavailable. Call sites are compile-guarded; disabled builds omit the provider and never call it. See client commits `e7ce537a`, `cf47dc63`, `6284c76f`, `33901b80`, `64a5f53d`, `bbf82cda`, `3d7b0d12`, `10797ad9`, `c3d3f268`.
 - **VERIFY:** run rrpk menuconfig manually and confirm jobs/load are last, and target/backend-specific options disappear when selections are off. Rebuild client with OPT_NOTIFY both on/off: on must compile with `RR_GTK_HAS_LIBNOTIFY=1` and link libnotify; off must omit `gtk.notify.o` and all notification calls. No builds/tests run by assistant; source development remains on `v1.2.1-pre`, rrpk on `master`.
 
+## December 30 PB-01 switch forwarding contract coverage (IMPLEMENTED / VERIFY)
+
+- `librustyrig-patchbay/v1.2.1-pre` `36577abe` extends `tests/switches.c`: the opaque-payload forwarding API now has explicit negative cases for arrival-contract mismatches in **signal, format, rate and channel count**. Every mismatch must fail before invoking the downstream emit callback and leave the emitted mask empty.
+- This strengthens the final delivery boundary in addition to existing negotiation tests for mixed connected inputs. No switch runtime behavior changed.
+- **VERIFY:** run patchbay switch tests on the normal SDK test path; no assistant build/tests/CI. User continues testing REL-01 separately; `main` untouched.
+
 ## How to maintain this file
 
 - **DONE** = implementation exists and a tester has established it works in the intended environment; **IMPLEMENTED / VERIFY** = committed or previously reported, but complete integration/runtime verification is missing; **ACTIVE** = partially wired / incomplete; **TODO** = requested but not demonstrably implemented; **INVESTIGATE** = historical idea, status unknown, determine whether still wanted/relevant; **REGRESSION** = known failure or behavior to restore.
