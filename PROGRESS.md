@@ -24,6 +24,13 @@ This is the **living cross-project backlog**, reconstructed from RustyRig conver
 - Addresses tester report (luldangs, 10:58): scrolling the settings list accidentally changed horizontal sliders under the cursor. This is deliberately stricter than restricting slider changes to direct hover: even direct hover does not change values with the wheel.
 - **VERIFY:** wheel/trackpad over opacity sliders, top settings sliders, refresh spin controls, and whitespace; scroll list should move but values remain unchanged. Also verify drag/keyboard adjustments and HiDPI. User handles builds; no CI/build/tests run and `main` unchanged.
 
+## December 30 QRZ credentials and map callbook hover (IMPLEMENTED / VERIFY)
+
+- `rustyrig-client/v1.2.1-pre`: `a104e73d`, `e7cad97a` integrate the existing API Keys dialog's `qrz.xml.username`/`qrz.xml.password` with `/call`/`/qrz`; the canonical `/etc/rustyrig/callsign-lookup.cfg` remains the helper endpoint/cache configuration. Local user credentials are passed to the native helper using a private temporary config, never sent to an rrserver. Existing shared system config also remains usable; connected rrserver fallback is retained.
+- `cf656faa`, `cb8e866e`, `cf93ad71`: QRZ command availability and context-menu lookup for saved markers, decoded station spots, and POTA callsigns. A disconnected client without a configured local helper/credential path disables the action.
+- `de3fa0a4`, `526dd11a`, `b7a3f6be`, `b75b61e8`: bounded client-session cache populated by received lookup result lines (local helper and rrserver), with public station fields only. Saved, decoded and POTA marker hover tooltips append cached information without network I/O or helper execution. The helper's existing disk cache is separate; this new tooltip cache does **not** reload historical cache records after restart.
+- **VERIFY:** API Keys dialog credentials, offline local lookup, server fallback with no local key, disabled action when neither path is available, actual QRZ helper output labels, map hover before/after lookup, and cache behavior after client restart. Native helper must be installed and configured. No build/CI/test run; `main` remains the tested baseline.
+
 ## How to maintain this file
 
 - **DONE** = implementation exists and a tester has established it works in the intended environment; **IMPLEMENTED / VERIFY** = committed or previously reported, but complete integration/runtime verification is missing; **ACTIVE** = partially wired / incomplete; **TODO** = requested but not demonstrably implemented; **INVESTIGATE** = historical idea, status unknown, determine whether still wanted/relevant; **REGRESSION** = known failure or behavior to restore.
