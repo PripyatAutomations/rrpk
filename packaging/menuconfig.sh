@@ -159,7 +159,7 @@ menu_collections() {
     RRPK_CFG_COLLECTION=$choice
 }
 menu_collections || exit $?
-menu_checklist "1/6: What to build" \
+menu_checklist "What to build" \
     "Select the targets. Space toggles; Tab moves to Next/Cancel." \
     SERVER "Native RustyRig server" "$(flag SERVER)" \
     CLIENT "GTK/TUI RustyRig client" "$(flag CLIENT)" \
@@ -197,7 +197,7 @@ if ((!RRPK_CFG_FWDSP)); then
        "FWDSP is required by today's client and server. You may SAVE it unchecked as a future v2.0 plan, but dependency installation and building will stop with an explanation. Save it unchecked anyway?" 12 72 </dev/tty >/dev/tty || exit 1
 fi
 if ((RRPK_CFG_SERVER)); then
-    menu_checklist "3/6: Server modules" \
+    menu_checklist "Server modules" \
         "Server add-ons: unchecked modules do not need their development SDKs." \
         SERVER_HAMLIB "Hamlib CAT rig backend" "$(flag SERVER_HAMLIB)" \
         SERVER_GPSD "GPSD provider" "$(flag SERVER_GPSD)" \
@@ -208,7 +208,7 @@ if ((RRPK_CFG_SERVER)); then
     menu_apply "$(< "$menu_choices")" SERVER_HAMLIB SERVER_GPSD SERVER_UDEV SERVER_GPIO SERVER_RTLSDR SERVER_HTTP
 fi
 if ((RRPK_CFG_CLIENT)); then
-    menu_checklist "4/6: Client modules" \
+    menu_checklist "Client modules" \
         "TUI is part of the core client. GTK and local RTL-SDR are optional." \
         CLIENT_GTK "GTK desktop frontend and gmatrix" "$(flag CLIENT_GTK)" \
         CLIENT_CODECS "Optional FLAC/Ogg recording codec module" "$(flag CLIENT_CODECS)" \
@@ -259,7 +259,7 @@ if ((RRPK_CFG_MODEMS || RRPK_CFG_MODEMS_GPL3)); then
         modem_add GPL3_PI4 "PI4 beacons experimental RX (GPLv3+)"
         modem_add GPL3_WSPR "WSPR external wsprd (GPLv3+)"
     fi
-    menu_checklist "5/6: Modem workers" \
+    menu_checklist "Modem workers" \
         "Choose workers from the enabled modem packages; known licenses are in ()." \
         "${modem_items[@]}" || exit $?
     menu_apply "$(< "$menu_choices")" "${modem_keys[@]}"
