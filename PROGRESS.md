@@ -1,6 +1,6 @@
 # RustyRig — Project Progress, Recovery and Historical Backlog
 
-**Last consolidated:** 2026-12-29. **Tracking home:** rrpk `master` (cross-repository coordination). **Development sources:** `v1.2.1-pre`; `main` is for selectively promoted, tester-validated changes. rrpk itself stays on `master`.
+**Last consolidated:** 2026-12-30. **Tracking home:** rrpk `master` (cross-repository coordination). **Development sources:** `v1.2.1-pre`; `main` is for selectively promoted, tester-validated changes. rrpk itself stays on `master`.
 
 This is the **living cross-project backlog**, reconstructed from RustyRig conversations, implementation handoffs, release notes, and repository spot checks spanning March 2025–December 2026, with some gaps in retrieved conversations (especially early 2026). It is **not a claim that every historical conversation or commit was recovered**. Where completion was only reported in a prior discussion, mark it *implemented / verify* rather than *verified*. Keep detailed subsystem engineering logs in their source repos; update this summary when working on them.
 
@@ -155,6 +155,39 @@ These are historical **commits/features reported or inspected**, not blanket acc
 - [x] **MILE-04:** Began modular patchbay core and headless loadable blocks, Remote Routing, MESSAGE/RPC blocks, reusable IC definitions. **Foundation achieved**; migration/polish remains PB-01–10.
 - [x] **MILE-05:** Built broad native DSP/modem/map and SDR capability and cross-site connected-radio workflows, including early TCI, catalogs and recording integration. **Foundation achieved**; per-feature status stays in RAD/MAP tickets.
 - [x] **MILE-06:** Introduced rrpk prompt-based `./toolkit config` alongside `menuconfig`, source collections and optional-package selection. **Feature committed**; install/tester validation remains PKG-01–04.
+
+## 2026-12-30 source reconciliation (IMPLEMENTED / VERIFY, not DONE)
+
+- **PB-06 / UI-PANEL-VIEWS:** Client floating panel per-view visibility and bulk
+  Panel Visibility picker are implemented on the client prerelease branch.
+  Actions preserve remembered per-view preferences and offer Show here / Show
+  only here. Compact menu label, GLib callback warning cleanup, and selection
+  counter were also committed. Relevant commits:
+  `d9c11ebb`, `7a06d31c`, `b9b63b85`, `ee625fa1`, `e92f03b4`.
+  Runtime review of roll, dock, minimize and tab persistence remains open.
+- **PB-09 / PB-06:** Voltage meters and graph-backed AF waterfalls now offer
+  Show in graph (`814936d4`, `8e068625`). Timer properties section visibility
+  protected against MDI show-all (`f1b020dc`); timer block faces display
+  active interval/daily/solar/output configuration (`f094c07e`, `87a12d82`)
+  and the solar summary is compacted to avoid line truncation
+  (`87ea86d2`). **Needs GTK build and visual verification.**
+- **MAP-04 / MAP-03:** Keyless NASA EONET has separate opt-in wildfire,
+  volcano, severe storm, flood, landslide and Other categories using a shared
+  bounded feed/cache, geographic Point markers and source observation times.
+  Recent commits: `2da0a027`, `e37243c7`, `501dcf28`, `ab4a0f69`.
+  Existing POTA and station-specific PSK Reporter adapters are reflected in
+  the catalog (`2e8e5cf4`); this is not a claim of validated live service.
+  foF2/MUF, GloTEC, lightning, repeaters, external APRS-IS and SOTA remain
+  pending. No assistant build/CI was run.
+- **PB-02 investigation:** Multiway switch ports already share
+  `routing_switch_outlet_row` with their face height and hit-test geometry.
+  Phantom junctions, spare-pin diagonals and cable anomalies still need
+  reproducible snapshots/tester verification; **do not mark fixed solely
+  because the geometry was reviewed**.
+- **REL-06:** User explicitly fast-forwarded `rustyrig-client/main`
+  to `f1b020dc` from `v1.2.1-pre` after a 148-commit ahead-only check.
+  Subsequent NASA and timer-face polishing remains on `v1.2.1-pre`.
+  No source-wide branch synchronization is implied.
 
 ## Next bundled work packages
 
