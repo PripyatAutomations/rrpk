@@ -331,7 +331,11 @@ rrpk_compile_module() {
         # dpkg-buildpackage has its own make process and cannot borrow
         # rrpk's jobserver; DEB_BUILD_OPTIONS=parallel=N alone does not
         # control every repository's make deb recipe.
-        make deb DEB_BUILD_JOBS="$worker_jobs" WITH_SSTV="$WITH_SSTV"
+        # rrpk_rebuild_prepare already performed any required clean. Do not
+        # let dpkg-buildpackage invoke debian/rules clean again: that destroys
+        # incremental compiler objects for even a one-line source edit.
+        # Standalone make deb retains dpkg's normal clean by default.
+        make deb RRPK_INCREMENTAL_PACKAGE=1 DEB_BUILD_JOBS="$worker_jobs" WITH_SSTV="$WITH_SSTV"
     )
 
 
