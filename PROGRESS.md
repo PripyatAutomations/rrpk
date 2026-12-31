@@ -4,6 +4,24 @@
 
 This is the **living cross-project backlog**, reconstructed from RustyRig conversations, implementation handoffs, release notes, and repository spot checks spanning March 2025–December 2026, with some gaps in retrieved conversations (especially early 2026). It is **not a claim that every historical conversation or commit was recovered**. Where completion was only reported in a prior discussion, mark it *implemented / verify* rather than *verified*. Keep detailed subsystem engineering logs in their source repos; update this summary when working on them.
 
+## 2026-12-31 patchbay parallel virtual-outlet cable overlap (IMPLEMENTED / VERIFY)
+
+- Reproduced from the user's Output Switch -> Trunk A screenshot: numbered
+  switch outlets are separate graph nodes painted over one parent face, so
+  the shared renderer treated them as unrelated sources and reused the same
+  cable aisle. Translating all blocks cannot correct that relative routing.
+- librustyaxe/v1.2.1-pre: renderer node route-group metadata
+  e511999d; sibling virtual-source lane allocation and stable socket
+  ordering b4705532; clearer 18px aisle separation a3c358f9.
+  Regression coverage in test_fanin_route.c: 0b474339, strengthened to
+  require visible aisle clearance in d2c30710.
+- rustyrig-client/v1.2.1-pre 2524adbd assigns N1..N8 the parent switch
+  route group. FEATURE-RECOVERY-CHECKLIST.md updated (39d4e8c1).
+- VERIFY: user build/runtime should confirm two switch outlets feeding
+  Trunk A render as distinct cables at normal/HiDPI zoom and remain separately
+  selectable. No builds, tests or CI run by assistant; do not promote to
+  main until tester validation.
+
 ## 2026-12-30 whole-preview promotion to main (DONE: Git merges; runtime verify separately)
 
 - **User confirmation:** local integrated build succeeds; explicitly requested promoting *all* available `v1.2.1-pre` changes rather than only the Place Marker patch. No assistant-initiated CI/build/tests.
