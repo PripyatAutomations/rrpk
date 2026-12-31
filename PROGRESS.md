@@ -771,3 +771,4 @@ Also https://github.com/PripyatAutomations/rustyrig-client/blob/v1.2.1-pre/doc/F
   lead at an explicit splice junction square (no rounded bend at the splice);
   renderer regression `1cbd376a` checks both branch departure and arrival.
   Client checklist `4edc3a73`. No build/test/CI run; pending operator verification.
+  Follow-up `librustyaxe` `ca99cf62` forces actual fanout/fanin splice routes to orthogonal geometry even when ordinary wires are configured Curved; non-splice wires keep their preference. Client checklist `a7553f77`.
