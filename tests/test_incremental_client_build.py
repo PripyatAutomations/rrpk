@@ -5,9 +5,13 @@ Opt-in: python3 tests/test_incremental_client_build.py
 Does not compile, install, or run make.
 """
 from pathlib import Path
+import subprocess
 
 root = Path(__file__).resolve().parents[1]
-rebuild = (root / "packaging/rebuild-state.sh").read_text()
+rebuild_path = root / "packaging/rebuild-state.sh"
+rebuild = rebuild_path.read_text()
+# Syntax-only Bash validation: no make invocation or package operations.
+subprocess.run(["bash", "-n", str(rebuild_path)], check=True)
 assert "rrpk_rebuild_client_depfiles_ready()" in rebuild
 assert "[[ $module == rustyrig-client ]]" in rebuild
 assert '[[ -s ${object%.o}.d ]]' in rebuild
