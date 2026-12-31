@@ -126,6 +126,10 @@ This is the **living cross-project backlog**, reconstructed from RustyRig conver
 - **Local SDR / AF / Output Switch shared splice:** `librustyaxe/v1.2.1-pre` `dbf7245f`, `4aad3e18` make same-source fanout with a short nearby AF destination use a common 16px stem as distant same-output consumers, subject to obstacle-clearance check. This aims to place the visual split at the shared vertical trunk turn below the waterfall, rather than immediately on the SDR output. **Visual test pending**; no change to persisted graph cables, socket IDs or executable DSP.
 - No builds/CI run; no promotion to `main`.
 
+## December 31 GTK log level change stalls (SOURCE FIX / VERIFY)
+
+- Tester observed temporary GTK freeze changing log verbosity. `rustyrig-client/v1.2.1-pre` `8f83307f` defers/coalesces log-level and search refilter requests (previously synchronous `gtk_tree_model_filter_refilter` over 3,000 retained rows inside the settings apply event); `0cca8f0a` replaces one GTK idle GSource per asynchronously queued log with a single queued idle draining at most 64 entries per iteration. Existing 2,048 pending-message cap, drop accounting and GTK owner-thread discipline remain. **Tester verify:** change info/debug/crazy, scroll and filter log rows while heavy messages arrive; ensure no freezes, missing rows or shutdown warnings. **No build/CI run.**
+
 ## December 31 incremental client rebuild refinement (IMPLEMENTED / VERIFY)
 
 - `rrpk/master` `7a24f77b`: version/commit-aware rebuild state no longer `distclean`s all of `rustyrig-client` just because a header changed, provided every existing `build/rrclient/**/*.o` has a corresponding GCC `.d` dependency file. Changed source/header timestamps are refreshed after Git updates, and make recompiles only dependent objects. An absent/incomplete dependency inventory, changed Make recipes, rewritten history, deleted source or version change still requests a full clean. Other repositories retain the conservative policy.
