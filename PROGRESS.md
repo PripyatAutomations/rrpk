@@ -763,3 +763,11 @@ Also https://github.com/PripyatAutomations/rustyrig-client/blob/v1.2.1-pre/doc/F
   another socket or routing PCM through JSON/base64. Server design note:
   `rustyrig-rrserver` `c84f25c7`; checklist refinement:
   `rustyrig-client` `cf4202e1`. No runtime behavior changed.
+
+- 2026-12-31: Follow-up patchbay rendering fixes on `v1.2.1-pre`:
+  `rustyrig-client` `1ed194f7` distinguishes an offline `local.sdr.*` source
+  from a missing runtime provider, retaining its saved faceplate/wires as
+  INACTIVE during restart. `librustyaxe` `f2cd6e0c` keeps the first/last
+  lead at an explicit splice junction square (no rounded bend at the splice);
+  renderer regression `1cbd376a` checks both branch departure and arrival.
+  Client checklist `4edc3a73`. No build/test/CI run; pending operator verification.
