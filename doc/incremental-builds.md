@@ -27,11 +27,16 @@ cached artifacts are never silently treated as successful builds.
 Build parallelism (`-jN`) does not invalidate package content. Changing the
 client/server build profile can rebuild `rustyrig-fw`, but does not on its
 own force an unchanged shared library to rebuild. Relevant changes to a shared
-library invalidate downstream packages. The fingerprint includes the actual
-compiler recipe, not reporting, APT installation policy or unrelated toolkit
-scripts. Each cache miss reports why: changed key components, untracked source
-input, missing/corrupt artifact, or mismatched installed package. A one-time
-cache schema upgrade from v3 to v4 rebuilds the selected sources.
+library invalidate downstream packages. The fingerprint includes an explicitly versioned common compiler/packaging
+contract plus module-specific build options, not the full source of the
+package-build driver. Client-only argument changes cannot invalidate
+`librustyaxe` and other shared SDK packages. Each cache miss reports why: changed key components, untracked source
+input, missing/corrupt artifact, or mismatched installed package. An older cache schema upgrade from v3 to v4 rebuilds the selected sources.
+An existing v4 SDK cache with the legacy whole-function recipe fingerprint
+is migrated without rebuilding, but only when all other build inputs match,
+its package artifacts pass checksum and dpkg-installed-version verification,
+and any transitive dependencies were also verified cache hits. Real source,
+toolchain, build options or ABI changes still invalidate the cache.
 
 ## Debian package builds preserve existing compiler objects
 
