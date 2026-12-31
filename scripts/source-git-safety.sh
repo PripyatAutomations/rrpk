@@ -73,11 +73,55 @@ rrpk_debian_excludes() {
     fi
 }
 
+# Recover only a proven rrpk packaging version bump after an interrupted
+# Debian build. A normal build's EXIT trap restores the tracked changelog,
+# but SIGKILL/power loss can strand the generated +rN first-line suffix.
+# Any actual release note/metadata edit remains protected by preflight.
+rrpk_recover_build_changelog() (
+    local dir=$1 status first original package release version suffix backup lock
+    [[ -f "$dir/debian/changelog" && ! -L "$dir/debian/changelog" ]] || return 0
+    # Never touch staged changes, and only act on an unstaged modification.
+    [[ -z $(git -C "$dir" diff --cached --name-only -- debian/changelog) ]] || return 0
+    git -C "$dir" diff --quiet -- debian/changelog && return 0
+    [[ $(git -C "$dir" status --porcelain -- debian/changelog) == ' M debian/changelog' ]] || return 0
+    lock=$(git -C "$dir" rev-parse --git-path rrpk-deb-build.lock) || return 1
+    exec 9>"$lock" || return 1
+    if ! flock -n 9; then
+        printf '[UPDATE  ] %s: Debian packaging still holds the changelog lock\n' "$dir" >&2
+        return 0
+    fi
+    original=$(mktemp) || return 1
+    trap 'rm -f -- "$original"' EXIT
+    git -C "$dir" show HEAD:debian/changelog > "$original" || return 0
+    IFS= read -r first < "$dir/debian/changelog" || return 0
+    IFS= read -r release < "$original" || return 0
+    [[ $first =~ ^([^[:space:]]+)[[:space:]]+\\(([^)]*)\\)(.*)$ ]] || return 0
+    package=${BASH_REMATCH[1]}
+    version=${BASH_REMATCH[2]}
+    suffix=${BASH_REMATCH[3]}
+    [[ $version =~ ^(.+)\\+r([1-9][0-9]*)$ ]] || return 0
+    # Confirm every byte other than the generated version, including
+    # release notes, maintainer metadata, whitespace and newlines.
+    [[ $release == "$package (${BASH_REMATCH[1]})$suffix" ]] || return 0
+    local normalized
+    normalized=$(mktemp) || return 1
+    trap 'rm -f -- "$original" "$normalized"' EXIT
+    sed "1s/(${version//\\/\\\\})/(${BASH_REMATCH[1]})/" "$dir/debian/changelog" > "$normalized" || return 1
+    cmp -s "$original" "$normalized" || return 0
+    # Preserve the exact original bytes outside the worktree as a safety
+    # snapshot. git show restores the committed baseline, never a guess.
+    backup=$(git -C "$dir" rev-parse --git-path rrpk-recovered-changelog) || return 1
+    cp -p -- "$dir/debian/changelog" "$backup" || return 1
+    cp -- "$original" "$dir/debian/changelog" || return 1
+    printf '[UPDATE  ] %s: recovered interrupted rrpk +rN changelog (backup: %s)\n' "$dir" "$backup"
+)
+
 # Only repair untracked paths. Never stash, delete, or reset source edits.
 # Inspect destination ignore rules in a disposable Git tree.
 rrpk_source_preflight() (
     local dir=$1 sha=$2 dirty scratch entry path mode description exclude reason destination
     local -a blocked=()
+    rrpk_recover_build_changelog "$dir" || return
     dirty=$(git -C "$dir" status --porcelain --untracked-files=all --ignore-submodules=none) || return
     [[ -n $dirty ]] || return 0
     scratch=$(mktemp -d) || return
