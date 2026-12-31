@@ -43,6 +43,7 @@ for x in "${source_modules[@]}"; do
             if ((!RRPK_CFG_SERVER_RTLSDR)); then extras+=(USE_RTLSDR=false); fi ;;
         rustyrig-client)
             if ((!RRPK_CFG_CLIENT_GTK)); then extras+=(USE_GTK=false); fi
+            if ((!RRPK_CFG_CLIENT_OPENGL)); then extras+=(USE_OPENGL=false); fi
             if ((!RRPK_CFG_CLIENT_RTLSDR)); then extras+=(USE_RTLSDR=false); fi ;;
         rustyrig-modems)
             # Follow the same saved modem choice as Debian packaging.
