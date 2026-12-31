@@ -97,7 +97,7 @@ if ((RRPK_CFG_SERVER)); then
 fi
 if ((RRPK_CFG_CLIENT)); then
     section 'Client features'
-    for key in CLIENT_GTK CLIENT_CODECS CLIENT_RTLSDR; do
+    for key in CLIENT_GTK CLIENT_OPENGL CLIENT_CODECS CLIENT_RTLSDR; do
         ask_setting "$key"
     done
 fi
