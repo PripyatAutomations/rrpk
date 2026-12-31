@@ -178,9 +178,10 @@ if ((RRPK_CFG_CLIENT)); then
     menu_checklist "Client modules" \
         "TUI is part of the core client. GTK and local RTL-SDR are optional." \
         CLIENT_GTK "GTK desktop frontend and gmatrix" "$(flag CLIENT_GTK)" \
+        CLIENT_OPENGL "OpenGL GPU for 3D waterfalls (libepoxy; default ON)" "$(flag CLIENT_OPENGL)" \
         CLIENT_CODECS "Optional FLAC/Ogg recording codec module" "$(flag CLIENT_CODECS)" \
         CLIENT_RTLSDR "RTL-SDR worker in optional bridge package" "$(flag CLIENT_RTLSDR)" || exit $?
-    menu_apply "$(< "$menu_choices")" CLIENT_GTK CLIENT_CODECS CLIENT_RTLSDR
+    menu_apply "$(< "$menu_choices")" CLIENT_GTK CLIENT_OPENGL CLIENT_CODECS CLIENT_RTLSDR
 fi
 # One modem chooser for both packages. GPLv3 workers remain isolated in
 # their own package and are offered here when that add-on is enabled on page 2.
