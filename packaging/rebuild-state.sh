@@ -80,7 +80,14 @@ rrpk_rebuild_prepare() {
         elif ! changed=$(git -C "src/$module" diff --name-only --diff-filter=ACMRTD "$previous_head" "$head"); then
             full_clean=1
             reason='cannot inspect changed build inputs'
-        elif [[ -n $changed ]] && grep -Eq '(^|/)(Makefile|GNUmakefile|CMakeLists.txt|meson.build|configure|configure.ac|debian/(rules|control))$|\\.(mk|in)
+        elif [[ -n $changed ]] && grep -Eq '(^|/)(Makefile|GNUmakefile|CMakeLists.txt|meson.build|configure|configure.ac|debian/(rules|control))$|\.(mk|in)$' <<< "$changed"; then
+            full_clean=1
+            reason='build recipe changed'
+        elif [[ -n $changed ]] &&
+             grep -Eq '\.(h|hh|hpp)$' <<< "$changed" &&
+             ! rrpk_rebuild_client_depfiles_ready "$module"; then
+            full_clean=1
+            reason='header changed without complete compiler dependency files'
         elif git -C "src/$module" diff --name-only --diff-filter=D "$previous_head" "$head" |
              grep -q .; then
             full_clean=1
