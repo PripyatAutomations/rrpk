@@ -95,11 +95,242 @@ rrpk_recover_build_changelog() (
     git -C "$dir" show HEAD:debian/changelog > "$original" || return 0
     IFS= read -r first < "$dir/debian/changelog" || return 0
     IFS= read -r release < "$original" || return 0
-    [[ $first =~ ^([^[:space:]]+)[[:space:]]+\\(([^)]*)\\)(.*)$ ]] || return 0
+    local headline_pattern='^([^[:space:]]+)[[:space:]]+\\(([^)]*)\\)(.*)
+    # Confirm every byte other than the generated version, including
+    # release notes, maintainer metadata, whitespace and newlines.
+    [[ $release == "$package ($base)$suffix" ]] || return 0
+    local normalized
+    normalized=$(mktemp) || return 1
+    trap 'rm -f -- "$original" "$normalized"' EXIT
+    sed -E "1s/\\([^)]*\\)/($base)/" "$dir/debian/changelog" > "$normalized" || return 1
+    cmp -s "$original" "$normalized" || return 0
+    # Preserve the exact original bytes outside the worktree as a safety
+    # snapshot. git show restores the committed baseline, never a guess.
+    backup=$(git -C "$dir" rev-parse --git-path rrpk-recovered-changelog) || return 1
+    cp -p -- "$dir/debian/changelog" "$backup" || return 1
+    cp -- "$original" "$dir/debian/changelog" || return 1
+    printf '[UPDATE  ] %s: recovered interrupted rrpk +rN changelog (backup: %s)\n' "$dir" "$backup"
+)
+
+# Only repair untracked paths. Never stash, delete, or reset source edits.
+# Inspect destination ignore rules in a disposable Git tree.
+rrpk_source_preflight() (
+    local dir=$1 sha=$2 dirty scratch entry path mode description exclude reason destination
+    local -a blocked=()
+    rrpk_recover_build_changelog "$dir" || return
+    dirty=$(git -C "$dir" status --porcelain --untracked-files=all --ignore-submodules=none) || return
+    [[ -n $dirty ]] || return 0
+    scratch=$(mktemp -d) || return
+    trap 'rm -rf -- "$scratch"' EXIT
+    git init -q --template= "$scratch/ignore" || return
+    git -C "$dir" ls-tree -r -z "$sha" > "$scratch/tree" || return
+    while IFS= read -r -d '' entry; do
+        path=${entry#*$'\t'}
+        mode=${entry%% *}
+        case "$path" in
+            .gitignore|*/.gitignore)
+                [[ $mode == 100644 || $mode == 100755 ]] || continue
+                mkdir -p -- "$scratch/ignore/$(dirname -- "$path")" || return
+                git -C "$dir" show "$sha:$path" > "$scratch/ignore/$path" || return ;;
+        esac
+    done < "$scratch/tree"
+    exclude=$(git -C "$dir" rev-parse --path-format=absolute --git-path info/exclude) || return
+    while IFS= read -r entry; do
+        reason=''
+        path=${entry:3}
+        # Only auto-repair literal paths that cannot become ignore wildcards.
+        if [[ ${entry:0:3} == '?? ' && $path =~ ^[a-zA-Z0-9_./+-]+$ ]]; then
+            destination=$(git -C "$dir" ls-tree "$sha" -- "$path") || return
+            if [[ -z $destination ]]; then
+                if git -C "$scratch/ignore" -c core.excludesFile=/dev/null check-ignore -q -- "$path"; then
+                    reason='already ignored by destination revision'
+                elif [[ -f "$dir/$path" && ! -L "$dir/$path" ]] && command -v file >/dev/null 2>&1; then
+                    description=$(LC_ALL=C file -b -- "$dir/$path") || return
+                    case "$description" in
+                        ELF*executable*|ELF*"shared object"*|ELF*relocatable*|PE32*executable*|Mach-O*executable*|Mach-O*"dynamically linked shared library"*|Mach-O*object*)
+                            reason='recognized compiled binary' ;;
+                        "current ar archive"*)
+                            if [[ $path == *.a ]]; then reason='recognized static library'; fi ;;
+                    esac
+                fi
+            fi
+        fi
+        if [[ -n $reason ]]; then
+            # Exact local exclusion; do not alter tracked .gitignore files.
+            if ! grep -Fxq -- "/$path" "$exclude"; then
+                printf '\n# rrpk: recovered generated or upstream-ignored file\n/%s\n' "$path" >> "$exclude" || return
+            fi
+            if git -C "$dir" check-ignore -q -- "$path" || [[ $reason == 'already ignored by destination revision' ]]; then
+                printf '[UPDATE  ] %s: preserving %s (%s; local exclusion)\n' "$dir" "$path" "$reason"
+                continue
+            fi
+        fi
+        blocked+=("$entry")
+    done <<< "$dirty"
+    if ((${#blocked[@]})); then
+        printf '\n[ERROR   ] Cannot update %s: local changes need review.\n' "$dir" >&2
+        for entry in "${blocked[@]}"; do
+            if [[ ${entry:0:3} == '?? ' ]]; then
+                printf '  Untracked (not recognized as safely ignorable): %s\n' "${entry:3}" >&2
+            else
+                printf '  Tracked/staged change: %s\n' "$entry" >&2
+            fi
+        done
+        printf '  Inspect: git -C %q status --short\n' "$dir" >&2
+        printf '  Keep intentional changes by committing them or using git -C %q stash push -u.\n' "$dir" >&2
+        printf '  If an untracked file is a build artifact, report its path so its ignore rule can be fixed.\n' >&2
+        printf '  No files were deleted or stashed. Resolve the listed changes and retry the original command.\n' >&2
+        return 1
+    fi
+    return 0
+)
+
+# Discover remote HEAD rather than assuming every repository uses main.
+rrpk_default_branch() {
+    local result
+    result=$(git -C "$1" ls-remote --symref origin HEAD) || return
+    awk '$1=="ref:" && $3=="HEAD" {sub(/^refs\/heads\//,"",$2); print $2; exit}' <<< "$result"
+}
+
+rrpk_remote_branch_exists() {
+    git -C "$1" ls-remote --exit-code --heads origin "refs/heads/$2" >/dev/null
+}
+
+rrpk_track_branch() {
+    local dir=$1 branch=$2 mapping
+    # Old --depth=1 clones track only the original branch. Add the new
+    # mapping so normal git pull works after selecting a development branch.
+    mapping="+refs/heads/$branch:refs/remotes/origin/$branch"
+    if ! git -C "$dir" config --get-all remote.origin.fetch |
+         grep -Fxq -e '+refs/heads/*:refs/remotes/origin/*' -e 'refs/heads/*:refs/remotes/origin/*' \
+                    -e "$mapping" -e "${mapping#+}"; then
+        git -C "$dir" config --add remote.origin.fetch "$mapping" || return
+    fi
+    git -C "$dir" branch --set-upstream-to="origin/$branch" "$branch" >/dev/null
+}
+
+
+    local revision_pattern='^(.+)\\+r([1-9][0-9]*)
+    # Confirm every byte other than the generated version, including
+    # release notes, maintainer metadata, whitespace and newlines.
+    [[ $release == "$package (${BASH_REMATCH[1]})$suffix" ]] || return 0
+    local normalized
+    normalized=$(mktemp) || return 1
+    trap 'rm -f -- "$original" "$normalized"' EXIT
+    sed "1s/(${version//\\/\\\\})/(${BASH_REMATCH[1]})/" "$dir/debian/changelog" > "$normalized" || return 1
+    cmp -s "$original" "$normalized" || return 0
+    # Preserve the exact original bytes outside the worktree as a safety
+    # snapshot. git show restores the committed baseline, never a guess.
+    backup=$(git -C "$dir" rev-parse --git-path rrpk-recovered-changelog) || return 1
+    cp -p -- "$dir/debian/changelog" "$backup" || return 1
+    cp -- "$original" "$dir/debian/changelog" || return 1
+    printf '[UPDATE  ] %s: recovered interrupted rrpk +rN changelog (backup: %s)\n' "$dir" "$backup"
+)
+
+# Only repair untracked paths. Never stash, delete, or reset source edits.
+# Inspect destination ignore rules in a disposable Git tree.
+rrpk_source_preflight() (
+    local dir=$1 sha=$2 dirty scratch entry path mode description exclude reason destination
+    local -a blocked=()
+    rrpk_recover_build_changelog "$dir" || return
+    dirty=$(git -C "$dir" status --porcelain --untracked-files=all --ignore-submodules=none) || return
+    [[ -n $dirty ]] || return 0
+    scratch=$(mktemp -d) || return
+    trap 'rm -rf -- "$scratch"' EXIT
+    git init -q --template= "$scratch/ignore" || return
+    git -C "$dir" ls-tree -r -z "$sha" > "$scratch/tree" || return
+    while IFS= read -r -d '' entry; do
+        path=${entry#*$'\t'}
+        mode=${entry%% *}
+        case "$path" in
+            .gitignore|*/.gitignore)
+                [[ $mode == 100644 || $mode == 100755 ]] || continue
+                mkdir -p -- "$scratch/ignore/$(dirname -- "$path")" || return
+                git -C "$dir" show "$sha:$path" > "$scratch/ignore/$path" || return ;;
+        esac
+    done < "$scratch/tree"
+    exclude=$(git -C "$dir" rev-parse --path-format=absolute --git-path info/exclude) || return
+    while IFS= read -r entry; do
+        reason=''
+        path=${entry:3}
+        # Only auto-repair literal paths that cannot become ignore wildcards.
+        if [[ ${entry:0:3} == '?? ' && $path =~ ^[a-zA-Z0-9_./+-]+$ ]]; then
+            destination=$(git -C "$dir" ls-tree "$sha" -- "$path") || return
+            if [[ -z $destination ]]; then
+                if git -C "$scratch/ignore" -c core.excludesFile=/dev/null check-ignore -q -- "$path"; then
+                    reason='already ignored by destination revision'
+                elif [[ -f "$dir/$path" && ! -L "$dir/$path" ]] && command -v file >/dev/null 2>&1; then
+                    description=$(LC_ALL=C file -b -- "$dir/$path") || return
+                    case "$description" in
+                        ELF*executable*|ELF*"shared object"*|ELF*relocatable*|PE32*executable*|Mach-O*executable*|Mach-O*"dynamically linked shared library"*|Mach-O*object*)
+                            reason='recognized compiled binary' ;;
+                        "current ar archive"*)
+                            if [[ $path == *.a ]]; then reason='recognized static library'; fi ;;
+                    esac
+                fi
+            fi
+        fi
+        if [[ -n $reason ]]; then
+            # Exact local exclusion; do not alter tracked .gitignore files.
+            if ! grep -Fxq -- "/$path" "$exclude"; then
+                printf '\n# rrpk: recovered generated or upstream-ignored file\n/%s\n' "$path" >> "$exclude" || return
+            fi
+            if git -C "$dir" check-ignore -q -- "$path" || [[ $reason == 'already ignored by destination revision' ]]; then
+                printf '[UPDATE  ] %s: preserving %s (%s; local exclusion)\n' "$dir" "$path" "$reason"
+                continue
+            fi
+        fi
+        blocked+=("$entry")
+    done <<< "$dirty"
+    if ((${#blocked[@]})); then
+        printf '\n[ERROR   ] Cannot update %s: local changes need review.\n' "$dir" >&2
+        for entry in "${blocked[@]}"; do
+            if [[ ${entry:0:3} == '?? ' ]]; then
+                printf '  Untracked (not recognized as safely ignorable): %s\n' "${entry:3}" >&2
+            else
+                printf '  Tracked/staged change: %s\n' "$entry" >&2
+            fi
+        done
+        printf '  Inspect: git -C %q status --short\n' "$dir" >&2
+        printf '  Keep intentional changes by committing them or using git -C %q stash push -u.\n' "$dir" >&2
+        printf '  If an untracked file is a build artifact, report its path so its ignore rule can be fixed.\n' >&2
+        printf '  No files were deleted or stashed. Resolve the listed changes and retry the original command.\n' >&2
+        return 1
+    fi
+    return 0
+)
+
+# Discover remote HEAD rather than assuming every repository uses main.
+rrpk_default_branch() {
+    local result
+    result=$(git -C "$1" ls-remote --symref origin HEAD) || return
+    awk '$1=="ref:" && $3=="HEAD" {sub(/^refs\/heads\//,"",$2); print $2; exit}' <<< "$result"
+}
+
+rrpk_remote_branch_exists() {
+    git -C "$1" ls-remote --exit-code --heads origin "refs/heads/$2" >/dev/null
+}
+
+rrpk_track_branch() {
+    local dir=$1 branch=$2 mapping
+    # Old --depth=1 clones track only the original branch. Add the new
+    # mapping so normal git pull works after selecting a development branch.
+    mapping="+refs/heads/$branch:refs/remotes/origin/$branch"
+    if ! git -C "$dir" config --get-all remote.origin.fetch |
+         grep -Fxq -e '+refs/heads/*:refs/remotes/origin/*' -e 'refs/heads/*:refs/remotes/origin/*' \
+                    -e "$mapping" -e "${mapping#+}"; then
+        git -C "$dir" config --add remote.origin.fetch "$mapping" || return
+    fi
+    git -C "$dir" branch --set-upstream-to="origin/$branch" "$branch" >/dev/null
+}
+
+
+    [[ $first =~ $headline_pattern ]] || return 0
     package=${BASH_REMATCH[1]}
     version=${BASH_REMATCH[2]}
     suffix=${BASH_REMATCH[3]}
-    [[ $version =~ ^(.+)\\+r([1-9][0-9]*)$ ]] || return 0
+    [[ $version =~ $revision_pattern ]] || return 0
+    local base=${BASH_REMATCH[1]}
     # Confirm every byte other than the generated version, including
     # release notes, maintainer metadata, whitespace and newlines.
     [[ $release == "$package (${BASH_REMATCH[1]})$suffix" ]] || return 0
