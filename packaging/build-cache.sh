@@ -41,9 +41,13 @@ rrpk_build_inputs() {
     if [[ $module == rustyrig-modems ]]; then
         printf 'sstv=%s\n' "$WITH_SSTV"
     fi
-    # Changes to the actual compiler invocation invalidate its outputs.
-    # Do not hash this entire file or the full Debian driver.
-    printf 'recipe=%s\n' "$(declare -f rrpk_compile_module | sha256sum | awk '{print $1}')"
+    # Do not hash the entire build-driver shell function: a GTK-only
+    # argument change must not rebuild all shared libraries. Explicitly
+    # version the generic packaging contract; bump when it materially changes.
+    printf 'recipe=rrpk-deb-incremental-v2\n'
+    if [[ $module == rustyrig-client ]]; then
+        printf 'client-opt-notify=%s\n' "${RRPK_CFG_OPT_NOTIFY:-0}"
+    fi
     local head dirty submodules
     head=$(git -C "src/$module" rev-parse HEAD) || return
     dirty=$(git -C "src/$module" diff --binary HEAD -- | sha256sum | awk '{print $1}') || return
@@ -59,7 +63,7 @@ rrpk_cache_miss() {
 
 rrpk_cache_reuse() {
     local module=$1 wanted=$2 inputs=$3 file name version arch query installed hash key path untracked
-    local cache="deb/.rrpk-build-cache/$module" changes
+    local cache="deb/.rrpk-build-cache/$module" changes legacy_recipe=0
     local -a reused=() restore=()
     RRPK_REUSED_DEBS=()
     if [[ ${RRPK_FORCE_REBUILD:-0} == 1 ]]; then
@@ -74,14 +78,28 @@ rrpk_cache_reuse() {
     fi
     IFS= read -r key < "$cache" || return 1
     if [[ $key != "$wanted" ]]; then
-        if [[ -f $cache.inputs ]]; then
-            changes=$(diff -u "$cache.inputs" <(printf '%s\n' "$inputs") |
-                sed -nE 's/^\+([^+=]+)=.*/\1/p' | paste -sd, -) || :
-            rrpk_cache_miss "$module" "changed build inputs: ${changes:-fingerprint}"
-        else
-            rrpk_cache_miss "$module" 'old cache schema or changed build inputs'
+        # One-time migration: old recipe hashes included client-specific
+        # details for all packages. Reuse only installed, checksum-verified
+        # shared-library artifacts with otherwise byte-identical inputs.
+        case "$module" in
+            librustyaxe|librrprotocol|librustyrig|librustyrig-patchbay|callsign-lookup)
+                if [[ -f $cache.inputs ]] &&
+                   grep -Eq '^recipe=[0-9a-f]{64}$' "$cache.inputs" &&
+                   cmp -s <(sed '/^recipe=/d' "$cache.inputs") \
+                          <(sed '/^recipe=/d' <<< "$inputs"); then
+                    legacy_recipe=1
+                fi ;;
+        esac
+        if (( ! legacy_recipe )); then
+            if [[ -f $cache.inputs ]]; then
+                changes=$(diff -u "$cache.inputs" <(printf '%s\n' "$inputs") |
+                    sed -nE 's/^\\+([^+=]+)=.*/\\1/p' | paste -sd, -) || :
+                rrpk_cache_miss "$module" "changed build inputs: ${changes:-fingerprint}"
+            else
+                rrpk_cache_miss "$module" 'old cache schema or changed build inputs'
+            fi
+            return 1
         fi
-        return 1
     fi
     # Do not ignore actual untracked build inputs. Report the first path
     # rather than hiding it or silently recompiling the whole collection.
@@ -139,6 +157,15 @@ rrpk_cache_reuse() {
         cp --reflink=auto -- "deb/.rrpk-build-cache/artifacts/$module/$file" "deb/$file" || return
     done
     RRPK_REUSED_DEBS=("${reused[@]}")
+    if ((legacy_recipe)); then
+        # All existing artifact, dpkg and dirty-tree validation passed.
+        local migration
+        migration=$(mktemp "$cache.migrate.XXXXXX") || return 1
+        { printf '%s\n' "$wanted"; tail -n +2 "$cache"; } > "$migration" || return 1
+        mv -f -- "$migration" "$cache" || return 1
+        printf '%s\n' "$inputs" > "$cache.inputs" || return 1
+        rrpk_note ok CACHED "$module: retained verified artifacts (recipe key migration)"
+    fi
 }
 
 rrpk_cache_store() {
