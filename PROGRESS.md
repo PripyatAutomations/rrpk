@@ -126,6 +126,12 @@ This is the **living cross-project backlog**, reconstructed from RustyRig conver
 - **Local SDR / AF / Output Switch shared splice:** `librustyaxe/v1.2.1-pre` `dbf7245f`, `4aad3e18` make same-source fanout with a short nearby AF destination use a common 16px stem as distant same-output consumers, subject to obstacle-clearance check. This aims to place the visual split at the shared vertical trunk turn below the waterfall, rather than immediately on the SDR output. **Visual test pending**; no change to persisted graph cables, socket IDs or executable DSP.
 - No builds/CI run; no promotion to `main`.
 
+## December 31 waterfall origins and SDR directory page stability (SOURCE FIX / VERIFY)
+
+- `rustyrig-client/v1.2.1-pre` `9b4df4a3`, `cdef59e9`, `ac85416b`, `309c4520`: Independent per-view, per-mode four-way waterfall history origins (Top / Bottom / Left / Right). AF and RF 2D raster and Cairo 3D use the selected origin; OpenGL 3D receives the same logical horizontal/reverse time transform. Existing per-view horizontal flow settings seed initial origins. Saved separately per widget for 2D/3D, no FFT data resets. Source contract `93dee3a2`, docs `7bfadf98`. Tester verify origin/axis/hover correctness for all four directions and fullscreen, including GL fallback.
+- `rustyrig-client/v1.2.1-pre` `c1856529` preserves active GtkNotebook page by widget when disconnect removes a room/chat tab (not numeric index); `1537c217` / `c3927b8a` ensure `&local-sdr` tab creation triggered from the selected SDR directory cannot steal the directory view. Source contract `29ff0351`. Tester verify right-click Disconnect, Cancel Connection, Cancel Connection Attempts, active connection teardown, and repeated connect/disconnect without switching tabs.
+- Source changes committed; no builds/CI executed; awaiting tester verification before main promotion.
+
 ## December 31 SQL debug logging and 2D waterfall density (SOURCE FIX / VERIFY)
 
 - Confirmed SQL statement tracing in `rustyrig-client/v1.2.1-pre` `rrclient/database.c` already emits `LOG_DEBUG` at `db.debug`, behind `debug.db.show-sql`; `rustyrig-rrserver/v1.2.1-pre` `rrserver/database.c` also already emits `LOG_DEBUG` at `db.debug`. The INFO `debug.db` flooding reported by tester matches older `main` source, not current preview. Preserve SQL execution failures and slow-operation alerts at operational warning/error levels (those aren't statement tracing). Guard commits: client `a269e066` and server `2d095d4c`. Do not promote to main until build verification.
