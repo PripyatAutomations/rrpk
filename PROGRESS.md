@@ -126,6 +126,11 @@ This is the **living cross-project backlog**, reconstructed from RustyRig conver
 - **Local SDR / AF / Output Switch shared splice:** `librustyaxe/v1.2.1-pre` `dbf7245f`, `4aad3e18` make same-source fanout with a short nearby AF destination use a common 16px stem as distant same-output consumers, subject to obstacle-clearance check. This aims to place the visual split at the shared vertical trunk turn below the waterfall, rather than immediately on the SDR output. **Visual test pending**; no change to persisted graph cables, socket IDs or executable DSP.
 - No builds/CI run; no promotion to `main`.
 
+## December 31 OpenGL waterfall diagnostics and retry (SOURCE FIX / VERIFY)
+
+- `rustyrig-client/v1.2.1-pre` adds Debug > OpenGL > Re-Initialize OpenGL and OpenGL Stats (Log tab), with a standalone fallback OpenGL toolbar menu for non-extensible Debug widgets. `gtk.waterfall.debug` records compile flag support, RR_WATERFALL_SOFTWARE override, per-view GL context errors, renderer string, initialize attempts, ready/failed state and frames drawn. Reinitialize releases GPU resources, re-creates available GtkGLArea contexts, clears transient retry state and queues rendering without resetting FFT history. `rrclient/tests/test_waterfall_opengl_debug.py` source guard added, not executed. Verify menu visibility, log output, GL retry on desktop, and software fallback; no builds/CI run.
+- Build guidance: `USE_OPENGL ?= true`; non-Windows and `pkg-config --exists epoxy` are needed for `-DRR_WATERFALL_GPU_GL=1`. `RR_WATERFALL_SOFTWARE=1` forces Cairo at runtime. A compiled GPU renderer can still be rejected for llvmpipe/swrast/software or GL 3.2 context failure.
+
 ## December 31 waterfall origins and SDR directory page stability (SOURCE FIX / VERIFY)
 
 - `rustyrig-client/v1.2.1-pre` `70e73171`: clarified `&local-sdr` tab lifecycle: generic `gtk_chat_room_remove` on bridge/room disconnect or cancellation leaves local SDR tab intact; only explicit chat tab close calls `gtk_chat_room_remove_internal(room,TRUE)` after its existing disconnect/part sequence. Source regression contract `cdeabca3`. Verify connect, cancel and disconnect retain `&local-sdr` until explicitly closed, then reopening works; no builds/CI run.
