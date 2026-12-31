@@ -797,7 +797,7 @@ for wave in 0 1 2 3; do
         fi
         module_cached_safe[$x]=0
         if ! (cd "$dir" && DEB_BUILD_PROFILES="$build_profiles" dpkg-checkbuilddeps); then
-            echo "Unmet build dependencies for $source. Run sudo ./install-deps.sh." >&2
+            echo "Unmet build dependencies for $source. Run ./toolkit install-deps, then retry ./toolkit build." >&2
             exit 1
         fi
         rrpk_rebuild_prepare "$x" "deb.$RRPK_SCOPE"
