@@ -66,6 +66,7 @@ rrpk_cache_reuse() {
     local cache="deb/.rrpk-build-cache/$module" changes legacy_recipe=0
     local -a reused=() restore=()
     RRPK_REUSED_DEBS=()
+    RRPK_CACHE_REUSED=0
     if [[ ${RRPK_FORCE_REBUILD:-0} == 1 ]]; then
         rrpk_cache_miss "$module" 'explicit reinstall requires fresh compilation'
         return 1
@@ -85,15 +86,18 @@ rrpk_cache_reuse() {
             librustyaxe|librrprotocol|librustyrig|librustyrig-patchbay|callsign-lookup)
                 if [[ -f $cache.inputs ]] &&
                    grep -Eq '^recipe=[0-9a-f]{64}$' "$cache.inputs" &&
-                   cmp -s <(sed '/^recipe=/d' "$cache.inputs") \
-                          <(sed '/^recipe=/d' <<< "$inputs"); then
+                   { cmp -s <(sed '/^recipe=/d' "$cache.inputs") \
+                              <(sed '/^recipe=/d' <<< "$inputs") ||
+                     { [[ ${RRPK_CACHE_DEPENDENCIES_MIGRATABLE:-0} == 1 ]] &&
+                       cmp -s <(sed -e '/^recipe=/d' -e '/^dependencies=/d' "$cache.inputs") \
+                              <(sed -e '/^recipe=/d' -e '/^dependencies=/d' <<< "$inputs"); }; }; then
                     legacy_recipe=1
                 fi ;;
         esac
         if (( ! legacy_recipe )); then
             if [[ -f $cache.inputs ]]; then
                 changes=$(diff -u "$cache.inputs" <(printf '%s\n' "$inputs") |
-                    sed -nE 's/^\\+([^+=]+)=.*/\\1/p' | paste -sd, -) || :
+                    sed -nE 's/^\+([^+=]+)=.*/\1/p' | paste -sd, -) || :
                 rrpk_cache_miss "$module" "changed build inputs: ${changes:-fingerprint}"
             else
                 rrpk_cache_miss "$module" 'old cache schema or changed build inputs'
@@ -157,6 +161,7 @@ rrpk_cache_reuse() {
         cp --reflink=auto -- "deb/.rrpk-build-cache/artifacts/$module/$file" "deb/$file" || return
     done
     RRPK_REUSED_DEBS=("${reused[@]}")
+    RRPK_CACHE_REUSED=1
     if ((legacy_recipe)); then
         # All existing artifact, dpkg and dirty-tree validation passed.
         local migration
