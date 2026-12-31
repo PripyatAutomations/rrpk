@@ -126,6 +126,10 @@ This is the **living cross-project backlog**, reconstructed from RustyRig conver
 - **Local SDR / AF / Output Switch shared splice:** `librustyaxe/v1.2.1-pre` `dbf7245f`, `4aad3e18` make same-source fanout with a short nearby AF destination use a common 16px stem as distant same-output consumers, subject to obstacle-clearance check. This aims to place the visual split at the shared vertical trunk turn below the waterfall, rather than immediately on the SDR output. **Visual test pending**; no change to persisted graph cables, socket IDs or executable DSP.
 - No builds/CI run; no promotion to `main`.
 
+## December 31 object descriptor wire serialization login loop (SOURCE FIX / VERIFY)
+
+- Tester server logs show `Invalid outgoing field protocol.profile for object.descriptor` followed by `Aborting catalog snapshot initial-objects`, wire-send failures, disconnect and repeated login. Cause: `rrserver/relay.catalog.c` puts `protocol.profile` in signed server-to-server node catalog descriptors but client-facing cloned relayed `object.descriptor` frames omit stripping this server-only field; strict `librrprotocol` outgoing schema rejects it. `rustyrig-rrserver/v1.2.1-pre` `838a545f` adds `protocol.profile` to the existing `rr_relay_strip_catalog_identity` filter; the original internal signed mesh descriptor stays unchanged. Regression guard `de5cf7f9` (not run). Verify login + initial object snapshots on a relayed multi-server setup, especially nycvny37 link. Do not mask serialization errors or relax wire schema. No builds/CI run.
+
 ## December 31 repeated librustyaxe rebuild on GTK-only changes (SOURCE FIX / VERIFY)
 
 - `rrpk/master` `159a86d2`: removed global hash of `rrpk_compile_module` from every package's cache recipe; replaced it with an explicit generic recipe-contract ID and client-only libnotify build key. Client GTK flag changes cannot invalidate an unchanged `librustyaxe` package.
