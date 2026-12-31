@@ -753,3 +753,13 @@ Also https://github.com/PripyatAutomations/rustyrig-client/blob/v1.2.1-pre/doc/F
   implement a dedicated authenticated binary mesh media lane with
   generation-bound session identity, independent LQ/HQ streams, bounded
   queues and safe teardown. No runtime code, build or CI changed.
+
+- 2026-12-30 follow-up: transport substrate review refined the Remote Trunk
+  design. `librustyaxe/transport.h` and native WSS already expose binary
+  message send/receive; rrserver's authenticated mesh adapter currently
+  handles text only and `rrserver_links_send()` has no binary counterpart.
+  Therefore extend the existing authenticated mesh link with negotiated,
+  identity/session-bound binary dispatch and forwarding rather than adding
+  another socket or routing PCM through JSON/base64. Server design note:
+  `rustyrig-rrserver` `c84f25c7`; checklist refinement:
+  `rustyrig-client` `cf4202e1`. No runtime behavior changed.
