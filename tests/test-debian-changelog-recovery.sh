@@ -2,6 +2,8 @@
 # Focused source-update safety regression (no package builds).
 set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+# A malformed duplicate function once blocked the entire installer at source.
+bash -n "$root/scripts/source-git-safety.sh"
 . "$root/scripts/source-git-safety.sh"
 scratch=$(mktemp -d)
 trap 'rm -rf -- "$scratch"' EXIT
