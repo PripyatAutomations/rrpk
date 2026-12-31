@@ -95,8 +95,8 @@ rrpk_recover_build_changelog() (
     git -C "$dir" show HEAD:debian/changelog > "$original" || return 0
     IFS= read -r first < "$dir/debian/changelog" || return 0
     IFS= read -r release < "$original" || return 0
-    local headline_pattern='^([^[:space:]]+)[[:space:]]+\\(([^)]*)\\)(.*)$'
-    local revision_pattern='^(.+)\\+r([1-9][0-9]*)$'
+    local headline_pattern='^([^[:space:]]+)[[:space:]]+\(([^)]*)\)(.*)$'
+    local revision_pattern='^(.+)\+r([1-9][0-9]*)$'
     [[ $first =~ $headline_pattern ]] || return 0
     package=${BASH_REMATCH[1]}
     version=${BASH_REMATCH[2]}
