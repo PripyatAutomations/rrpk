@@ -120,6 +120,13 @@ This is the **living cross-project backlog**, reconstructed from RustyRig conver
 - `fbb8e0a1`: right-click **Properties** on control faces in UI view stays enabled even with disconnected bindings; graph `control.<UUID>` resolves to the existing control property editor instead of accidentally creating another numeric widget. `ccc6f7f9`: Properties shows read-only **Internal name** (`control.<UUID>`) for both switches and other compact controls.
 - **VERIFY:** edits and restart persistence (including old saved widgets), switching between UI/routing, right-click on title and interactive knob/toggle/selector faces, disconnected target behavior, graph UUID source wiring, long Unicode titles/HiDPI, panel docking and roll-up, and menu/drag interactions. No builds/tests/CI by assistant; keep `main` as validated baseline.
 
+## December 31 AF/RF waterfall 3D renderer policy and sampling (IMPLEMENTED / VERIFY)
+
+- **GPU/CPU visibility:** `rustyrig-client/v1.2.1-pre` `a4118bb6`, `82e76857`, `32cb3e40` report selected compiled/runtime OpenGL backend, actual GPU renderer, and Cairo fallback/context failures through `LOG_INFO`/`LOG_WARN` in the `gtk.waterfall` subsystem. OpenGL startup is provisional until the context is initialized.
+- **Hardware-only 3D option:** Same source commits add the shared, persisted AF/RF menu checkbox "Disable 3D when GPU unavailable". Default remains OFF (software 3D allowed); ON preserves the stored mode while displaying 2D if OpenGL perspective rendering is inactive, including unsupported horizontal-flow 3D. Toggling immediately repaints all viewers.
+- **GPU column sampling:** `46902902` samples FFT strength once per frequency column per ridge, reusing the next value for adjacent segment shading instead of duplicate calls. Existing 3D complexity budgets and resize-driven local history remain intact.
+- **Open:** User-run compile and GTK runtime checks for GL/context fallback, hardware-only toggle in AF/RF and fullscreen, OpenGL/CPU log messages, quality controls and the existing waterfall resize/AUTO-rate regressions. No CI or local builds run. No main promotion.
+
 ## December 30 control widget Title regression hardening (IMPLEMENTED / VERIFY)
 
 - `rustyrig-client/v1.2.1-pre` `f72fe241`: toggle-switch transactional Properties updates now prevalidate the new `title` field's length and newline restrictions before applying **any** field. Prevents partial mutation when Title is invalid and other switch properties are changed in the same dialog.
