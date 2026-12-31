@@ -772,3 +772,5 @@ Also https://github.com/PripyatAutomations/rustyrig-client/blob/v1.2.1-pre/doc/F
   renderer regression `1cbd376a` checks both branch departure and arrival.
   Client checklist `4edc3a73`. No build/test/CI run; pending operator verification.
   Follow-up `librustyaxe` `ca99cf62` forces actual fanout/fanin splice routes to orthogonal geometry even when ordinary wires are configured Curved; non-splice wires keep their preference. Client checklist `a7553f77`.
+
+- 2026-12-31: Listening-path map annotation decluttering on `rustyrig-client/v1.2.1-pre`: `1a7d88e8` + `e88dd1d3` score distance/bearing caption placement against receiver-hub density and previously drawn sampled great-circle path segments, favoring the less cluttered end of each path. Existing label collision/spot endpoint/map-edge avoidance remains; captions can be omitted if both ends are crowded. Checklist `e16ab1ca`. No build/test/CI run; pending visual verification.
