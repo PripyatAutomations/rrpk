@@ -112,11 +112,11 @@ rrpk_toolkit_require_menuconfig() {
    fi
    if [[ $action == reinstall ]]; then
       echo 'No saved configuration; opening interactive configuration before package build.' >&2
+      # Let menuconfig.sh validate its actual /dev/tty dimensions.
+      # tput can report 0 or stale dimensions from redirected wrappers.
       if command -v whiptail >/dev/null 2>&1 &&
          [[ -n ${TERM:-} && ${TERM:-dumb} != dumb ]] &&
-         { ! command -v tput >/dev/null 2>&1 ||
-           { [[ $(tput lines 2>/dev/null || echo 0) -ge 20 ]] &&
-             [[ $(tput cols 2>/dev/null || echo 0) -ge 70 ]]; }; }; then
+         (: </dev/tty >/dev/tty) 2>/dev/null; then
          bash "$root/packaging/menuconfig.sh" || return $?
       else
          bash "$root/packaging/config-prompts.sh" || return $?
@@ -232,13 +232,17 @@ case "$action" in
       exec bash "$root/packaging/first-run.sh" "$@" ;;
    help|-h|--help) usage ;;
    menuconfig)
-      if ! command -v whiptail >/dev/null 2>&1 ||
-         [[ -z ${TERM:-} || ${TERM:-dumb} == dumb ]] ||
-         { command -v tput >/dev/null 2>&1 &&
-           { [[ $(tput lines 2>/dev/null || echo 0) -lt 20 ]] ||
-             [[ $(tput cols 2>/dev/null || echo 0) -lt 70 ]]; }; }; then
-         echo 'Full-screen menu unavailable; using plain-text configuration.' >&2
-         echo 'To use the full-screen menu, install whiptail (libnewt) and rerun ./toolkit menuconfig.' >&2
+      # The menu reads the real controlling tty with stty and sizes its
+      # dialogs accordingly. Do not preempt it using tput's possibly stale
+      # dimensions (or an arbitrarily larger minimum).
+      if ! command -v whiptail >/dev/null 2>&1; then
+         echo 'whiptail unavailable; using plain-text configuration.' >&2
+         echo 'Install whiptail (libnewt) for the full-screen menu.' >&2
+         exec bash "$root/packaging/config-prompts.sh" "$@"
+      fi
+      if [[ -z ${TERM:-} || ${TERM:-dumb} == dumb ]] ||
+         ! (: </dev/tty >/dev/tty) 2>/dev/null; then
+         echo 'No usable interactive terminal; using plain-text configuration.' >&2
          exec bash "$root/packaging/config-prompts.sh" "$@"
       fi
       exec bash "$root/packaging/menuconfig.sh" "$@" ;;
