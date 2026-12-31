@@ -4,6 +4,26 @@
 
 This is the **living cross-project backlog**, reconstructed from RustyRig conversations, implementation handoffs, release notes, and repository spot checks spanning March 2025–December 2026, with some gaps in retrieved conversations (especially early 2026). It is **not a claim that every historical conversation or commit was recovered**. Where completion was only reported in a prior discussion, mark it *implemented / verify* rather than *verified*. Keep detailed subsystem engineering logs in their source repos; update this summary when working on them.
 
+## 2026-12-31 patchbay cable aisle length and fan-in junction placement (IMPLEMENTED / VERIFY)
+
+- `librustyaxe/v1.2.1-pre` `9d62b266`: obstacle-aware orthogonal routing now
+  evaluates the initially clear route against alternate clear corridors and
+  chooses the shortest, rather than accepting an unnecessarily long
+  bottom-of-block detour. `b24814c6` adds a headless regression case.
+- Fan-in groups now place their shared splice farther upstream, scaling
+  with producer count and clamping to available horizontal clearance
+  (`b671dbc9`). The source stem is clamped ahead of the splice so a large
+  lane offset cannot reverse the route (`373a3076`). Renderer regression
+  cases cover two- and three-producer groups (`21c89cf5`).
+- `librustyrig-client/v1.2.1-pre` `b2b9b833`: selected-block Pack actions
+  leave 56 graph units between blocks for cable aisles; `librustyaxe`
+  `810d20a1` clarifies the menu labels.
+- **VERIFY:** tester should confirm the new shortest aisle is still clear
+  of every block, shared fan-in paths branch earlier without pin crossings,
+  and packed layouts leave adequate room at normal/HiDPI zoom. Manual node
+  positions are not silently changed during redraw. No builds/tests/CI run;
+  keep changes on v1.2.1-pre until tester validation.
+
 ## 2026-12-31 patchbay parallel virtual-outlet cable overlap (IMPLEMENTED / VERIFY)
 
 - Reproduced from the user's Output Switch -> Trunk A screenshot: numbered
