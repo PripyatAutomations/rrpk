@@ -4,6 +4,13 @@
 
 This is the **living cross-project backlog**, reconstructed from RustyRig conversations, implementation handoffs, release notes, and repository spot checks spanning March 2025–December 2026, with some gaps in retrieved conversations (especially early 2026). It is **not a claim that every historical conversation or commit was recovered**. Where completion was only reported in a prior discussion, mark it *implemented / verify* rather than *verified*. Keep detailed subsystem engineering logs in their source repos; update this summary when working on them.
 
+## 2026-12-31 routing overlap deconfliction and AF UI rate contract (SOURCE FIX / VERIFY)
+
+- `librustyaxe/v1.2.1-pre` `da642bc8`, `925d6c6a`: shared GTK patchbay painter adds a view-only bounded post-router pass to detect coincident orthogonal runs and attempt 16px offset jogs; same-source/same-target same-state electrical stems remain intentionally shared. This must not change graph socket IDs, runtime edges, or user-placed block positions.
+- `db7a8e66`: correct jog entry/exit placement: the initial +/-12px overlap padding itself triggered the >=12px overlap test, so otherwise-valid detours were discarded. Retain at most 8px terminal leads; use +/-2px overrun around coincident stretches. `f215e4ac` adds source-level C regression scenarios for long shared vertical alleys, blocked jog candidates, and exact endpoint preservation.
+- `rustyrig-client/v1.2.1-pre` `7b50e833`: graph-owned AF waterfall tooltip no longer tells users to wire only 16 kHz mono; documents L/R graph inputs, native-rate AUTO (16/44.1/48 kHz), and fixed-rate matching policy.
+- **VERIFY:** user build/runtime required. At normal and HiDPI scales, inspect inactive/active and separately colored live wires sharing long corridors, reverse-facing fanouts, and actual splice ownership. Ensure no new block crossings, no alternate-color flicker, no CPU regression on large graphs, and picking follows displayed wire paths. AF AUTO remains an **open runtime bug** (manual 48 kHz works); tooltip correction is not a claimed functional fix. No assistant builds or CI; do not promote to `main` until tested.
+
 ## 2026-12-31 structured patchbay module logging (IMPLEMENTED / VERIFY)
 
 - `rustyrig-client/v1.2.1-pre` `75215c51`: logic module startup, activation,
