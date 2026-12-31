@@ -742,3 +742,14 @@ These are historical **commits/features reported or inspected**, not blanket acc
 - **2026-12-29:** Historical backlog consolidated from prior discussions (Aug–Dec 2026), recent feature-recovery lists and current repo spot checks. No builds/CI. Items tagged INVESTIGATE or IMPLEMENTED / VERIFY intentionally remain open until code/test evidence confirms closure.
 
 Also https://github.com/PripyatAutomations/rustyrig-client/blob/v1.2.1-pre/doc/FEATURE-RECOVERY-CHECKLIST.md
+
+- 2026-12-30: Remote Trunk PCM C01 source audit on `rustyrig-rrserver`
+  `work/remote-trunk-pcm-20261230` (`5a9d4bf1`) and matching
+  `rustyrig-client` checklist update (`21fbd9c6`). Confirmed the
+  reciprocal nonce-bound probe and short-lived graph admission API exist,
+  but no trunk media session is connected to existing rig/VFO fwdsp workers.
+  Existing inter-server room/client media relay uses fragmented base64
+  dictionary messages and is not the right PCM data plane. Next: design and
+  implement a dedicated authenticated binary mesh media lane with
+  generation-bound session identity, independent LQ/HQ streams, bounded
+  queues and safe teardown. No runtime code, build or CI changed.
