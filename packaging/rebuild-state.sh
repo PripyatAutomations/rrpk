@@ -39,6 +39,20 @@ rrpk_rebuild_mark_pending() {
     echo "Marked $module $version for a full rebuild on the next build (no build started)."
 }
 
+# The client emits GCC dependency files for every compiled GTK/core object.
+# When present, a header change should rebuild only including objects, not
+# delete the entire tree. Fail closed if the dependency inventory is incomplete.
+rrpk_rebuild_client_depfiles_ready() {
+    local module=$1 object found=0
+    [[ $module == rustyrig-client ]] || return 1
+    [[ -d src/$module/build/rrclient ]] || return 1
+    while IFS= read -r -d '' object; do
+        found=1
+        [[ -s ${object%.o}.d ]] || return 1
+    done < <(find "src/$module/build/rrclient" -type f -name '*.o' -print0)
+    ((found))
+}
+
 # The stamp is scoped by build type and target family. A --with-client
 # build must not claim to have rebuilt the server (or vice versa).
 rrpk_rebuild_prepare() {
@@ -66,9 +80,124 @@ rrpk_rebuild_prepare() {
         elif ! changed=$(git -C "src/$module" diff --name-only --diff-filter=ACMRTD "$previous_head" "$head"); then
             full_clean=1
             reason='cannot inspect changed build inputs'
-        elif [[ -n $changed ]] && grep -Eq '(^|/)(Makefile|GNUmakefile|CMakeLists.txt|meson.build|configure|configure.ac|debian/(rules|control))$|\\.(h|hh|hpp|mk|in)$' <<< "$changed"; then
+        elif [[ -n $changed ]] && grep -Eq '(^|/)(Makefile|GNUmakefile|CMakeLists.txt|meson.build|configure|configure.ac|debian/(rules|control))$|\\.(mk|in)
+        elif git -C "src/$module" diff --name-only --diff-filter=D "$previous_head" "$head" |
+             grep -q .; then
             full_clean=1
-            reason='header or build recipe changed'
+            reason='source file deleted'
+        else
+            # Git checkout can preserve/replay timestamps. Force changed
+            # tracked source files newer than their existing object files so
+            # make/deb can do a genuine incremental rebuild.
+            mapfile -d '' -t paths < <(
+                git -C "src/$module" diff --name-only -z --diff-filter=ACMRT \
+                    "$previous_head" "$head"
+            )
+            for changed_path in "${paths[@]}"; do
+                [[ -f src/$module/$changed_path ]] ||
+                    continue
+                touch -c -- "src/$module/$changed_path"
+            done
+            if declare -F rrpk_note >/dev/null; then
+                rrpk_note step INCR "$module ($scope, source changed; preserving compiler objects)"
+            else
+                echo "=== Incremental rebuild: $module ($scope, source changed; preserving compiler objects) ==="
+            fi
+        fi
+    fi
+    if ((full_clean)); then
+        if declare -F rrpk_note >/dev/null; then
+            rrpk_note warn CLEAN "$module ($scope: $reason)"
+        else
+            echo "=== Full rebuild required: $module ($scope: $reason) ==="
+        fi
+        # Keep pending and last-good markers intact until build/install
+        # succeeds. Failed builds still retry the appropriate cleanup.
+        if grep -Eq '^[[:space:]]*distclean[[:space:]]*:' \
+            "src/$module/Makefile" "src/$module/GNUmakefile" 2>/dev/null; then
+            make -C "src/$module" distclean
+        else
+            make -C "src/$module" clean
+        fi
+    fi
+}
+
+rrpk_rebuild_complete() {
+    local module=$1 scope=$2 version head temp temp_head
+    version=$(rrpk_rebuild_version "$module") || return
+    head=$(rrpk_rebuild_head "$module") || return
+    mkdir -p "$RRPK_REBUILD_DIR"
+    temp=$(mktemp "$RRPK_REBUILD_DIR/$module.$scope.XXXXXX")
+    temp_head=$(mktemp "$RRPK_REBUILD_DIR/$module.$scope.XXXXXX")
+    printf '%s\n' "$version" > "$temp"
+    printf '%s\n' "$head" > "$temp_head"
+    mv -f -- "$temp" "$RRPK_REBUILD_DIR/$module.$scope.version"
+    mv -f -- "$temp_head" "$RRPK_REBUILD_DIR/$module.$scope.head"
+    rm -f -- "$RRPK_REBUILD_DIR/$module.pending"
+}
+ <<< "$changed"; then
+            full_clean=1
+            reason='build recipe changed'
+        elif [[ -n $changed ]] &&
+             grep -Eq '\\.(h|hh|hpp)
+        elif git -C "src/$module" diff --name-only --diff-filter=D "$previous_head" "$head" |
+             grep -q .; then
+            full_clean=1
+            reason='source file deleted'
+        else
+            # Git checkout can preserve/replay timestamps. Force changed
+            # tracked source files newer than their existing object files so
+            # make/deb can do a genuine incremental rebuild.
+            mapfile -d '' -t paths < <(
+                git -C "src/$module" diff --name-only -z --diff-filter=ACMRT \
+                    "$previous_head" "$head"
+            )
+            for changed_path in "${paths[@]}"; do
+                [[ -f src/$module/$changed_path ]] ||
+                    continue
+                touch -c -- "src/$module/$changed_path"
+            done
+            if declare -F rrpk_note >/dev/null; then
+                rrpk_note step INCR "$module ($scope, source changed; preserving compiler objects)"
+            else
+                echo "=== Incremental rebuild: $module ($scope, source changed; preserving compiler objects) ==="
+            fi
+        fi
+    fi
+    if ((full_clean)); then
+        if declare -F rrpk_note >/dev/null; then
+            rrpk_note warn CLEAN "$module ($scope: $reason)"
+        else
+            echo "=== Full rebuild required: $module ($scope: $reason) ==="
+        fi
+        # Keep pending and last-good markers intact until build/install
+        # succeeds. Failed builds still retry the appropriate cleanup.
+        if grep -Eq '^[[:space:]]*distclean[[:space:]]*:' \
+            "src/$module/Makefile" "src/$module/GNUmakefile" 2>/dev/null; then
+            make -C "src/$module" distclean
+        else
+            make -C "src/$module" clean
+        fi
+    fi
+}
+
+rrpk_rebuild_complete() {
+    local module=$1 scope=$2 version head temp temp_head
+    version=$(rrpk_rebuild_version "$module") || return
+    head=$(rrpk_rebuild_head "$module") || return
+    mkdir -p "$RRPK_REBUILD_DIR"
+    temp=$(mktemp "$RRPK_REBUILD_DIR/$module.$scope.XXXXXX")
+    temp_head=$(mktemp "$RRPK_REBUILD_DIR/$module.$scope.XXXXXX")
+    printf '%s\n' "$version" > "$temp"
+    printf '%s\n' "$head" > "$temp_head"
+    mv -f -- "$temp" "$RRPK_REBUILD_DIR/$module.$scope.version"
+    mv -f -- "$temp_head" "$RRPK_REBUILD_DIR/$module.$scope.head"
+    rm -f -- "$RRPK_REBUILD_DIR/$module.pending"
+}
+ <<< "$changed" &&
+             ! rrpk_rebuild_client_depfiles_ready "$module"; then
+            full_clean=1
+            reason='header changed without complete compiler dependency files'
         elif git -C "src/$module" diff --name-only --diff-filter=D "$previous_head" "$head" |
              grep -q .; then
             full_clean=1
