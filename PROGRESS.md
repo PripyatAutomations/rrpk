@@ -4,6 +4,22 @@
 
 This is the **living cross-project backlog**, reconstructed from RustyRig conversations, implementation handoffs, release notes, and repository spot checks spanning March 2025–December 2026, with some gaps in retrieved conversations (especially early 2026). It is **not a claim that every historical conversation or commit was recovered**. Where completion was only reported in a prior discussion, mark it *implemented / verify* rather than *verified*. Keep detailed subsystem engineering logs in their source repos; update this summary when working on them.
 
+## 2026-12-31 reverse-facing fan-out and panel stacking menu cleanup (IMPLEMENTED / VERIFY)
+
+- `librustyaxe/v1.2.1-pre` `368f4a6d`: reverse-facing fan-out bundles now
+  invoke the bounded obstacle maze even when the fallback U-route is clear;
+  the renderer keeps the shorter clear result. This specifically targets
+  filter-to-waterfall layouts where facing sockets point away from each other
+  and a narrow gap between block faces can serve as a much shorter aisle.
+  Renderer test `c24dd800` + `f292f2c5` exercises two branches and asserts
+  that the path uses the inter-block aisle and beats the full perimeter detour.
+- `rustyrig-client/v1.2.1-pre` `0cca301f`: remove the duplicate standalone
+  Bring to Front action from the panel settings menu; retain it under
+  Stacking. The separate right-click chrome shortcut remains available.
+- **VERIFY:** user build/manual check pending; no builds/tests/CI run. Inspect
+  Low-pass Filter → AF Waterfall fan-out and other reverse-facing bundles,
+  ensuring paths clear both block faces and remain readable at HiDPI.
+
 ## 2026-12-31 patchbay cable aisle length and fan-in junction placement (IMPLEMENTED / VERIFY)
 
 - `librustyaxe/v1.2.1-pre` `9d62b266`: obstacle-aware orthogonal routing now
