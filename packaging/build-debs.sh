@@ -263,7 +263,7 @@ rrpk_sdk_header_key() {
 
 # Source names and output prefixes must be unique because dpkg-buildpackage
 # writes binary artifacts into the shared src/ parent directory.
-declare -A module_key=() module_inputs=() module_source=() module_profile=() module_started_at=() module_number=() seen_source=() module_needs_build=()
+declare -A module_key=() module_inputs=() module_source=() module_profile=() module_started_at=() module_number=() seen_source=() module_needs_build=() module_cached_safe=()
 selected_modules=()
 for x in $BUILD; do
     if [[ $x == rustyrig-client && $RRPK_SCOPE == server ]]; then
@@ -756,7 +756,13 @@ for wave in 0 1 2 3; do
         # Hash actual upstream build keys rather than the preceding unrelated
         # component. Workers retain the stable SDK-header cache boundary.
         rrpk_dependency_key=""
+        # A legacy recipe-only cache migration can propagate through a
+        # dependency layer only if EVERY prerequisite was actually reused,
+        # never if any prerequisite needed compilation or replacement.
+        RRPK_CACHE_DEPENDENCIES_MIGRATABLE=1
         for dep in $(rrpk_schedule_dependencies "$x"); do
+            [[ ${module_cached_safe[$dep]:-0} == 1 ]] ||
+                RRPK_CACHE_DEPENDENCIES_MIGRATABLE=0
             [[ -n ${module_key[$dep]:-} ]] || { echo "Missing dependency key: $x -> $dep" >&2; exit 1; }
             if [[ $dep == librustyrig-patchbay ]]; then
                 # Only exported ABI/SDK changes invalidate runtime plugin hosts.
@@ -783,11 +789,13 @@ for wave in 0 1 2 3; do
         module_key[$x]=$cache_key
         module_inputs[$x]=$inputs
         if rrpk_cache_reuse "$x" "$cache_key" "$inputs"; then
+            module_cached_safe[$x]=1
             rrpk_note ok CACHED "[$module_index/$module_total] $source: ${#RRPK_REUSED_DEBS[@]} verified packages"
             current_build_debs+=("${RRPK_REUSED_DEBS[@]}")
             reused_count=$((reused_count + ${#RRPK_REUSED_DEBS[@]}))
             continue
         fi
+        module_cached_safe[$x]=0
         if ! (cd "$dir" && DEB_BUILD_PROFILES="$build_profiles" dpkg-checkbuilddeps); then
             echo "Unmet build dependencies for $source. Run sudo ./install-deps.sh." >&2
             exit 1
