@@ -126,6 +126,11 @@ This is the **living cross-project backlog**, reconstructed from RustyRig conver
 - **Local SDR / AF / Output Switch shared splice:** `librustyaxe/v1.2.1-pre` `dbf7245f`, `4aad3e18` make same-source fanout with a short nearby AF destination use a common 16px stem as distant same-output consumers, subject to obstacle-clearance check. This aims to place the visual split at the shared vertical trunk turn below the waterfall, rather than immediately on the SDR output. **Visual test pending**; no change to persisted graph cables, socket IDs or executable DSP.
 - No builds/CI run; no promotion to `main`.
 
+## December 31 OpenGL waterfall initialization gating regression (SOURCE FIX / VERIFY)
+
+- Tester reports **Disable 3D when GPU unavailable** forces AF/RF back into 2D even on accelerated Mesa hardware. `rustyrig-client/v1.2.1-pre` `cfa16127` enables GTK GLArea auto render and initializes the shader/context before first FFT/radio data arrives. The old GL render callback returned early for `!count`, leaving `state->ready` false; the checkbox then treated a merely unprobed renderer as unavailable. The first hardware probe now refreshes the software overlay immediately. `d88190e3` prevents repeated fallback redraws on failed shader/context init. `a52b09ca` guards early init and auto-render in the opt-in source test.
+- **Still needs user compile/runtime verification** of real `gtk.waterfall` GPU renderer line, AF/RF 3D availability and fallback, GTK GL-area compositing, and lack of redraw loops. Hardware acceleration cannot be inferred solely from checkbox behavior. No builds/CI or main promotion.
+
 ## December 31 AF/RF waterfall 3D renderer policy and sampling (IMPLEMENTED / VERIFY)
 
 - **GPU/CPU visibility:** `rustyrig-client/v1.2.1-pre` `a4118bb6`, `82e76857`, `32cb3e40` report selected compiled/runtime OpenGL backend, actual GPU renderer, and Cairo fallback/context failures through `LOG_INFO`/`LOG_WARN` in the `gtk.waterfall` subsystem. OpenGL startup is provisional until the context is initialized.
