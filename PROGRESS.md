@@ -4,6 +4,21 @@
 
 This is the **living cross-project backlog**, reconstructed from RustyRig conversations, implementation handoffs, release notes, and repository spot checks spanning March 2025–December 2026, with some gaps in retrieved conversations (especially early 2026). It is **not a claim that every historical conversation or commit was recovered**. Where completion was only reported in a prior discussion, mark it *implemented / verify* rather than *verified*. Keep detailed subsystem engineering logs in their source repos; update this summary when working on them.
 
+## 2026-12-31 structured patchbay module logging (IMPLEMENTED / VERIFY)
+
+- `rustyrig-client/v1.2.1-pre` `75215c51`: logic module startup, activation,
+  generation swaps, scan completion, and failures now use the structured
+  logger under `module.logic` (`LOG_INFO` for successful lifecycle/reload
+  events; `LOG_WARN` for rejected, missing, or failed providers).
+- `rustyrig-client/v1.2.1-pre` `e732f2c1`: all 11 native patchbay processor,
+  meter, generator, multiport, watcher, handoff, and activation log calls
+  move from `audio.plugins` to `module.patchbay`, preserving severity.
+  The user-visible GLib `g_message()`/`g_warning()` reload lines are gone.
+- Checklist update: `rustyrig-client` `bf759041`.
+- **VERIFY:** confirm reload messages appear in the normal logger and can
+  be filtered independently with `module.logic` and `module.patchbay`.
+  No builds/tests/CI run.
+
 ## 2026-12-31 reverse-facing fan-out and panel stacking menu cleanup (IMPLEMENTED / VERIFY)
 
 - `librustyaxe/v1.2.1-pre` `368f4a6d`: reverse-facing fan-out bundles now
