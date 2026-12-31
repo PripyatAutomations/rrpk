@@ -266,6 +266,13 @@ This is the **living cross-project backlog**, reconstructed from RustyRig conver
 - Fix: client `v1.2.1-pre` `23ac2cae` has GNU Make write all effective flags directly to a signature-input file using `$(file ...)`, then hashes the file. No compiler flags are interpolated into shell source. `681186fb` adds a regression guard to `test_gtk_notify_module.py`.
 - **VERIFY:** user should retry the same Debian/toolkit build. No build or test run by assistant; `main` unchanged.
 
+## December 30 automatic patchbay control pin ranges and step suggestions (IMPLEMENTED / VERIFY)
+
+- `rustyrig-client/v1.2.1-pre` `e8793ec0`, `2c0ae968`: compact controls now adopt utility pin `has_range/minimum/maximum/step` descriptors as inherited hints at control creation, restore/rebind and drag-to-pin connection. Hints are persisted independently from explicit override flags. User-defined minimum/maximum/step remain authoritative; disabling an override resumes the pin's metadata. LV2 low/high/step hints continue through the same effective range path. Empty pin units are preserved rather than defaulting to dB.
+- `rrclient/audio.blocks.c` `7671fbdd`, `01211fc8`: Beep Buster SENSITIVITY advertises 0..10 with a suggested step of 0.1, allowing finer adjustment of its sensitivity.
+- Regression guards: `test_gtk_control_pin_hints.py` `ee48bb4d`, delimiter correction `3c64c5c5`, run from `test_utility_single_executor.sh` `e9c1a860`.
+- **VERIFY:** user to test Beep Buster control creation and drag binding, range/step overrides and clearing, restored settings, empty units, and LV2 property controls. No builds/tests/CI run by assistant; `main` untouched.
+
 ## How to maintain this file
 
 - **DONE** = implementation exists and a tester has established it works in the intended environment; **IMPLEMENTED / VERIFY** = committed or previously reported, but complete integration/runtime verification is missing; **ACTIVE** = partially wired / incomplete; **TODO** = requested but not demonstrably implemented; **INVESTIGATE** = historical idea, status unknown, determine whether still wanted/relevant; **REGRESSION** = known failure or behavior to restore.
