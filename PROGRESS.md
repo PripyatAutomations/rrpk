@@ -4,6 +4,12 @@
 
 This is the **living cross-project backlog**, reconstructed from RustyRig conversations, implementation handoffs, release notes, and repository spot checks spanning March 2025–December 2026, with some gaps in retrieved conversations (especially early 2026). It is **not a claim that every historical conversation or commit was recovered**. Where completion was only reported in a prior discussion, mark it *implemented / verify* rather than *verified*. Keep detailed subsystem engineering logs in their source repos; update this summary when working on them.
 
+## 2026-12-31 per-view AF/RF waterfall exaggeration (IMPLEMENTED / VERIFY)
+
+- `rustyrig-client/v1.2.1-pre` `0bbb6aef`: AF and RF waterfall right-click menus now include a live Exaggeration slider (1.0–5.0×, 0.1 increments, default 1.0). Independent SQLite settings per viewer/member; stable panel member rebind reloads its own preference. Fullscreen and docked drawings redraw together.
+- Display-only contrast function `clamp(0.20+(normalized-0.20)*factor,0,1)` leaves FFT/PCM, source frequency and gain unchanged. Applied consistently to AF 2D trace, AF 2D mono/stereo pixel raster, RF 2D waterfall raster, AF/RF Cairo 3D ridge height/palette and AF/RF OpenGL 3D sampler. Existing 3D Peak Height remains a separate geometric setting.
+- `eb466bd7` adds source-contract regression checks for the control, persistence and rendering paths. **No build or tests run by assistant**; user verification needed on AF/RF 2D, Cairo 3D, OpenGL 3D, multiple independent views, dragging scale inside GTK menus, fullscreen, switching tabs/restart and neutral 1.0× baseline. Keep out of `main` until tested.
+
 ## 2026-12-31 AF Waterfall AUTO native-clock race (SOURCE FIX / VERIFY)
 
 - Tester continues to reproduce blank AF waterfall with rate=Auto while setting fixed 48 kHz works. Traced `audio_pcm_publish_subscribers` → `rr_audio_utility_feed_format_collect` → `util_feed_af` → `rr_af_spectrum_push_rate` → `rr_af_spectrum_read_rate`.
