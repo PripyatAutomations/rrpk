@@ -80,6 +80,7 @@ setup_summary() {
     fi
     if ((RRPK_CFG_CLIENT)); then
         ((RRPK_CFG_CLIENT_GTK)) && echo '  Client: GTK'
+        ((RRPK_CFG_CLIENT_GTK && RRPK_CFG_CLIENT_OPENGL)) && echo '  Client: OpenGL 3D waterfalls (libepoxy)'
         ((RRPK_CFG_CLIENT_RTLSDR)) && echo '  Client: RTL-SDR'
     fi
     echo
