@@ -118,6 +118,37 @@ rrpk_as_root() {
 }
 
 
+# Offer a one-time, explicitly approved dependency repair. Running the
+# installer as a child returns here, so the current build wave and its cache
+# state are retained. Never prompt or request sudo in CI/piped builds.
+rrpk_offer_build_deps() {
+    local source=$1 answer config
+    if ((defer_app_install)) || [[ ${CI:-} == true || ${RRPK_CI_EPHEMERAL:-0} == 1 ]] ||
+       ! (: </dev/tty >/dev/tty) 2>/dev/null; then
+        echo "Unmet build dependencies for $source. Run ./toolkit install-deps, then retry ./toolkit build." >&2
+        return 1
+    fi
+    printf 'Install missing build dependencies and continue building %s? [Y/n] ' "$source" >/dev/tty
+    IFS= read -r answer </dev/tty || return 1
+    case "${answer,,}" in
+        ''|y|yes) ;;
+        *)
+            echo 'Dependency installation declined; build stopped without installing dependencies.' >&2
+            return 1 ;;
+    esac
+    # The builder, unlike toolkit's top-level install-deps action, must not
+    # exec the installer: its own pending build wave resumes afterwards.
+    . packaging/sudo-consent.sh
+    rrpk_sudo_consent 'installing missing build dependencies' || return 1
+    config=${RRPK_CONFIG_FILE:-"$PWD/.rrpk-build.conf"}
+    [[ $config == /* ]] || config="$PWD/$config"
+    if ! rrpk_as_root env RRPK_CONFIG_FILE="$config" bash packaging/install-deps-deb.sh; then
+        echo 'Dependency installation failed; build stopped.' >&2
+        return 1
+    fi
+    return 0
+}
+
 # Restore the specific shared packages needed by an interrupted RustyRig
 # upgrade, if their EXACT .debs are already in rrpk's local build outputs.
 # Never downgrade, remove packages, or guess a version from the filename.
@@ -797,8 +828,12 @@ for wave in 0 1 2 3; do
         fi
         module_cached_safe[$x]=0
         if ! (cd "$dir" && DEB_BUILD_PROFILES="$build_profiles" dpkg-checkbuilddeps); then
-            echo "Unmet build dependencies for $source. Run ./toolkit install-deps, then retry ./toolkit build." >&2
-            exit 1
+            rrpk_offer_build_deps "$source" || exit 1
+            if ! (cd "$dir" && DEB_BUILD_PROFILES="$build_profiles" dpkg-checkbuilddeps); then
+                echo "Build dependencies for $source are still unmet after installation; stopping." >&2
+                exit 1
+            fi
+            rrpk_note ok DEPS "Dependencies installed; continuing the current build at $source"
         fi
         rrpk_rebuild_prepare "$x" "deb.$RRPK_SCOPE"
         rm -f -- "src/${source}_"*.changes
