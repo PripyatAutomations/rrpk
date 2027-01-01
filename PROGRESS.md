@@ -4,6 +4,10 @@
 
 This is the **living cross-project backlog**, reconstructed from RustyRig conversations, implementation handoffs, release notes, and repository spot checks spanning March 2025–December 2026, with some gaps in retrieved conversations (especially early 2026). It is **not a claim that every historical conversation or commit was recovered**. Where completion was only reported in a prior discussion, mark it *implemented / verify* rather than *verified*. Keep detailed subsystem engineering logs in their source repos; update this summary when working on them.
 
+## Patchbay 14-digit generation discovery regression (SOURCE FIX / VERIFY)
+
+- User Debian librustyrig `test-audio-fanout` failed because rrpb-core registry silently filtered all new 14-digit module filenames. `librustyrig-patchbay/v1.2.1-pre` `ff1bd908` accepts both 10 and 14 digit generation suffixes, retains absolute directory/no symlink/regular file and descriptor ABI checks. `70f47b64` updates header docs; `10e94782` fixes expected full scan module count (12 families plus engine); `fffb4bfc` uses actual new filename for live reload fixture. Existing watch test exercises legacy width. Rebuild/install patchbay core before retrying librustyrig; restarting consumers required for pinned engine selection. No assistant build/CI/tests run. Verify clean module scan, engine and watched reload.
+
 ## Missing native providers and saved utility restoration (SOURCE IMPLEMENTED / VERIFY)
 
 - REL-02/03, PB-10: `rustyrig-client/v1.2.1-pre` `1fe4ef6c`, `571293c4`, `0ebed414` share canonical provider type IDs and distinguish a registered failed native utility from normal disconnected SDR/room endpoints; GTK offers safe rescan for live failed instances without recreating them. Missing face styling, tooltip and normal properties remain. `0e7d6a44` TUI inspector/list show the missing provider ID, lowercase u requests existing safe rescan path.
