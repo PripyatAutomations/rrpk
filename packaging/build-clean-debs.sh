@@ -38,8 +38,8 @@ chmod 0755 "$hooks/D10apt-update"
 mkdir -p "$repo" "$results" "$logs"
 # The output set for this invocation must not mix manifests from older runs.
 find "$results" -maxdepth 1 -type f \( -name "*.changes" -o -name "*.buildinfo" -o -name "*.deb" \) -delete
-# Default to four compiler jobs; -jN/--jobs=N overrides this.
-if [[ -n ${RRPK_BUILD_JOBS:-} ]]; then jobs=$RRPK_BUILD_JOBS; else jobs=4; fi
+# Default to available CPUs; -jN/--jobs=N overrides this.
+if [[ -n ${RRPK_BUILD_JOBS:-} ]]; then jobs=$RRPK_BUILD_JOBS; else . packaging/build-config.sh; jobs=$(rrpk_config_cpu_jobs); fi
 [[ $jobs =~ ^[1-9][0-9]*$ ]] || { echo "Invalid job count" >&2; exit 2; }
 if (( EUID == 0 )); then root=(); else root=(sudo); fi
 # For reproducible dependency testing, a fresh APT index per run.

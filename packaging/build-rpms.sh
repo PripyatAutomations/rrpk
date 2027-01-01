@@ -24,7 +24,7 @@ elif [[ $tag =~ ^[0-9]{8}\.[0-9]{2}-daily$ ]]; then
 else
   echo "Invalid release tag: $tag" >&2; exit 2
 fi
-jobs=${RRPK_BUILD_JOBS:-4}
+jobs=${RRPK_BUILD_JOBS:-$(rrpk_config_cpu_jobs)}
 [[ $jobs =~ ^[1-9][0-9]*$ ]] || exit 2
 work="$root/build/rpm"
 stage="$work/stage"

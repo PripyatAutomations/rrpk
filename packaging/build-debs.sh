@@ -58,7 +58,7 @@ RRPK_REPORT_STAGE="package database and build preparation"
 
 # Treat -jN as the total compiler budget across concurrently built sources.
 # Install dependency layers serially; never run concurrent APT transactions.
-# Default to -j4 unless an explicit -jN/--jobs=N or DEB_BUILD_OPTIONS
+# Default to available CPUs unless an explicit -jN/--jobs=N or DEB_BUILD_OPTIONS
 # parallel=N overrides it. Never pass compiler parallelism to APT.
 jobs="${RRPK_BUILD_JOBS:-}"
 if [[ -n "$jobs" ]]; then
@@ -71,7 +71,8 @@ else
     if [[ $options =~ [[:space:]]parallel=([^[:space:]]+) ]]; then
         jobs="${BASH_REMATCH[1]}"
     else
-        jobs=4
+        . packaging/build-config.sh
+        jobs=$(rrpk_config_cpu_jobs)
         export DEB_BUILD_OPTIONS="${DEB_BUILD_OPTIONS:+$DEB_BUILD_OPTIONS }parallel=$jobs"
     fi
 fi

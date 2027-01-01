@@ -91,7 +91,7 @@ COMMON OPTIONS
   Targets are normally set by menuconfig, not command-line flags.
   Old --with-* / --all flags ask interactive users to use menuconfig.
   CI retains temporary compatibility for existing automated workflows.
-  -jN      Override saved compiler jobs (default from menuconfig: 4).
+  -jN      Override saved compiler jobs (new configurations default to available CPUs).
   -l       Override saved load throttle: unlimited; -lN sets a load limit.
   -b/-t/-c Branch, tag or named collection; --default-refs resets refs.
 

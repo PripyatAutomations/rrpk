@@ -1,6 +1,23 @@
 #!/usr/bin/env bash
 # rrpk build feature plan. Settings are data, not executable shell code.
 # This file may be sourced by build, update, clean, and dependency helpers.
+# Use the number of CPUs available to this build, when detectable.
+# nproc honors Linux affinity/cpuset limits; getconf/sysctl are portable
+# alternatives. Retain a small fallback if none can report a usable count.
+rrpk_config_cpu_jobs() {
+    local count=''
+    if command -v nproc >/dev/null 2>&1; then
+        count=$(nproc 2>/dev/null) || count=''
+    fi
+    if [[ ! $count =~ ^[1-9][0-9]*$ ]] && command -v getconf >/dev/null 2>&1; then
+        count=$(getconf _NPROCESSORS_ONLN 2>/dev/null) || count=''
+    fi
+    if [[ ! $count =~ ^[1-9][0-9]*$ ]] && command -v sysctl >/dev/null 2>&1; then
+        count=$(sysctl -n hw.ncpu 2>/dev/null) || count=''
+    fi
+    [[ $count =~ ^[1-9][0-9]*$ ]] || count=4
+    printf '%s\n' "$count"
+}
 rrpk_config_defaults() {
     RRPK_CFG_COLLECTION=dev  # Rolling remote default branches (main/master)
     RRPK_CFG_SERVER=1
@@ -63,7 +80,7 @@ rrpk_config_defaults() {
     RRPK_CFG_OPT_ALSA_TOOLS=0    # aplay/arecord/amixer
     RRPK_CFG_OPT_DEBUG_TOOLS=0   # gdb/strace
     RRPK_CFG_DEBUG_SYMBOLS=0  # Optional Debian -dbgsym packages
-    RRPK_CFG_JOBS=4            # Total compiler budget
+    RRPK_CFG_JOBS=$(rrpk_config_cpu_jobs) # Default total compiler budget = available CPUs
     RRPK_CFG_LOAD=inherit     # inherit, unlimited, or positive load average
     if [[ $(uname -s) == Darwin ]]; then
         # Hardware and Linux-only backends are opt-in on macOS. CoreAudio

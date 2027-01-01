@@ -8,7 +8,8 @@ rrpk_config_require_buildable
 [[ $(uname -s) == Darwin ]] || { echo 'Native macOS builder requires Darwin.' >&2; exit 2; }
 client=$RRPK_CFG_CLIENT
 server=$RRPK_CFG_SERVER
-jobs=${RRPK_MACOS_JOBS:-4}
+ . "$root/packaging/build-config.sh"
+jobs=${RRPK_MACOS_JOBS:-$(rrpk_config_cpu_jobs)}
 while (($#)); do
    case "$1" in
       -j[0-9]*) jobs=${1#-j};;
@@ -23,7 +24,7 @@ while (($#)); do
    shift
 done
 case "$jobs" in ''|*[!0-9]*) echo "Invalid -j value: $jobs" >&2; exit 2;; esac
-((jobs>=1 && jobs<=64)) || { echo 'Build jobs must be 1-64' >&2; exit 2; }
+((jobs>=1)) || { echo 'Build jobs must be positive' >&2; exit 2; }
 mode=both
 if ((client && !server)); then mode=client
 elif ((!client && server)); then mode=server

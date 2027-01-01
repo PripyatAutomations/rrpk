@@ -10,7 +10,8 @@ rrpk_report_begin 'SOURCE BUILD'
 rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$status"; }
 rrpk_config_require_buildable || exit $?
 # Keep the same default as the Debian packager; -jN overrides it.
-jobs="${RRPK_BUILD_JOBS:-4}"
+. packaging/build-config.sh
+jobs="${RRPK_BUILD_JOBS:-$(rrpk_config_cpu_jobs)}"
 [[ $jobs =~ ^[1-9][0-9]*$ ]] || { echo "Invalid job count: $jobs" >&2; exit 2; }
 
 ./scripts/update-all.sh "$@" || { status=$?; trap - EXIT; exit "$status"; }
