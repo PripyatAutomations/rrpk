@@ -91,9 +91,10 @@ for key in SERVER CLIENT PULSE ALSA FWDSP LV2DSP BRIDGE CALLSIGN MODEMS MODEMS_G
 done
 if ((RRPK_CFG_SERVER)); then
     section 'Server backends'
-    for key in SERVER_HAMLIB SERVER_GPSD SERVER_UDEV SERVER_GPIO SERVER_RTLSDR SERVER_HTTP; do
+    for key in SERVER_HAMLIB SERVER_GPSD SERVER_UDEV SERVER_GPIO SERVER_SBITX SERVER_RTLSDR SERVER_HTTP; do
         ask_setting "$key"
     done
+    if ((RRPK_CFG_SERVER_SBITX)); then RRPK_CFG_SERVER_GPIO=1; fi
 fi
 if ((RRPK_CFG_CLIENT)); then
     section 'Client features'

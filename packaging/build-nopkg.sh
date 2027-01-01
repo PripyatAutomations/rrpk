@@ -39,7 +39,8 @@ for x in "${source_modules[@]}"; do
         rustyrig-rrserver)
             if ((!RRPK_CFG_SERVER_HAMLIB)); then extras+=(WITH_HAMLIB=no); else extras+=(WITH_HAMLIB=yes); fi
             if ((!RRPK_CFG_SERVER_GPSD)); then extras+=(USE_GPSD=false); fi
-            if ((!RRPK_CFG_SERVER_GPIO)); then extras+=(USE_GPIO=false); fi
+            if ((RRPK_CFG_SERVER_SBITX)); then extras+=(USE_SBITX=true USE_GPIO=true); else extras+=(USE_SBITX=false); fi
+            if ((!RRPK_CFG_SERVER_GPIO && !RRPK_CFG_SERVER_SBITX)); then extras+=(USE_GPIO=false); fi
             if ((!RRPK_CFG_SERVER_RTLSDR)); then extras+=(USE_RTLSDR=false); fi ;;
         rustyrig-client)
             if ((!RRPK_CFG_CLIENT_GTK)); then extras+=(USE_GTK=false); fi
