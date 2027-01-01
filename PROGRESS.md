@@ -4,6 +4,10 @@
 
 This is the **living cross-project backlog**, reconstructed from RustyRig conversations, implementation handoffs, release notes, and repository spot checks spanning March 2025–December 2026, with some gaps in retrieved conversations (especially early 2026). It is **not a claim that every historical conversation or commit was recovered**. Where completion was only reported in a prior discussion, mark it *implemented / verify* rather than *verified*. Keep detailed subsystem engineering logs in their source repos; update this summary when working on them.
 
+## Satellite track count and world wrapping (SOURCE FIX / VERIFY)
+
+- User reports three current ISS tracks. `rustyrig-client/v1.2.1-pre` `4052b0b3` replaces three solid and three dashed orbital periods with one centered current orbit (-0.5P..+0.5P) and one subsequent dashed orbit (+0.5P..+1.5P) for fast-orbit satellites; samples exact endpoints, renders satellite layer once rather than inside base-world tile loop, unwraps horizon ring. `538a84f5` normalizes live ISS fallback marker and unwraps fallback horizon ring. Receiver-specific AOS/LOS prediction unchanged; slow-orbit track behavior retained. Verify ISS tracks, seam/pan/zoom, ring, fallback and other visible satellites. No build/CI or promotion.
+
 ## Map layer drag-and-drop (SOURCE FIX / VERIFY)
 
 - User confirms Layers sidebar allocation improved but reorder drag failed. `rustyrig-client/v1.2.1-pre` `97a0b64a` gives each layer row an event-box drop target, adds a larger explicit drag grip with motion/button events and grip-to-grip drop support; inserts before/after target by pointer half and stable layer IDs. Same-section reorder retains enabled state, opacity and refresh; cross-section semantics unchanged. `0f0f1b2f` adds Move up/down to layer context menu as an alternative, sharing the reorder helper. Existing map_layers_apply persists and redraws the stack. Verify drag over checkbox/row/grip, both directions, hidden section and restart. Root cause inferred from source, runtime unverified; no build/CI or promotion.
