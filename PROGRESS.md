@@ -4,6 +4,10 @@
 
 This is the **living cross-project backlog**, reconstructed from RustyRig conversations, implementation handoffs, release notes, and repository spot checks spanning March 2025–December 2026, with some gaps in retrieved conversations (especially early 2026). It is **not a claim that every historical conversation or commit was recovered**. Where completion was only reported in a prior discussion, mark it *implemented / verify* rather than *verified*. Keep detailed subsystem engineering logs in their source repos; update this summary when working on them.
 
+## 2026-12-31 IRC WHOIS transport leak (SOURCE FIX / VERIFY)
+
+- EFnet returned 421 for native `talk.whois` JSON targeting `irc.deft.com`. `rustyrig-client/v1.2.1-pre` `08dfc9dc`: send IRC WHOIS via `irc_send` and retain pending-reply routing; skip automatic WHOIS on dotted server hostname tabs. Native requests remain on the existing native transport. Verify explicit and automatic nickname WHOIS, notice tabs, simultaneous native/IRC connections and failed-send cleanup. No builds/tests/CI run. The appended PRIVMSG text in the reported error has not been independently traced.
+
 ## 2026-12-31 AF cursor readout, classic Panels menu and Layers usability (SOURCE FIX / VERIFY)
 
 - `rustyrig-client/v1.2.1-pre` `2c1c9466`: wire AF pointer motion, leave and release on both the Cairo drawing and optional GL area, not just the enclosing event box. Keep the existing frequency transform and fullscreen mapping; ignore parent-to-child crossing as a leave.
