@@ -8,6 +8,8 @@ This is the **living cross-project backlog**, reconstructed from RustyRig conver
 
 - EFnet returned 421 for native `talk.whois` JSON targeting `irc.deft.com`. `rustyrig-client/v1.2.1-pre` `08dfc9dc`: send IRC WHOIS via `irc_send` and retain pending-reply routing; skip automatic WHOIS on dotted server hostname tabs. Native requests remain on the existing native transport. Verify explicit and automatic nickname WHOIS, notice tabs, simultaneous native/IRC connections and failed-send cleanup. No builds/tests/CI run. The appended PRIVMSG text in the reported error has not been independently traced.
 
+- Follow-up transport audit: `022bd4a5` adds fail-closed `dest->is_ws` guard to client `ws_send_dict` before wire encoding (both IRC and native use the native transport interface). `c6c7dfb3` rejects native destinations in `irc_send`. `1746d8eb` pins chat commands to validated connection and blocks IRC /room. `5de59bf5` guards QRZ server fallback, `c837142c` guards remote VFO selection, `c76f90e5` includes IRC declaration for WHOIS. `abfd9d3c` fixes legacy socket sendq flushing after short writes (including a trailing LF). **VERIFY:** mixed IRC/native connections, IRC WHOIS/PRIVMSG/NOTICE/JOIN/PART/LIST/TOPIC, rejected native actions, native chat and reconnect, partial socket writes. The exact concatenated PRIVMSG report was not reproduced; no build/CI/tests run. Keep on preview.
+
 ## 2026-12-31 AF cursor readout, classic Panels menu and Layers usability (SOURCE FIX / VERIFY)
 
 - `rustyrig-client/v1.2.1-pre` `2c1c9466`: wire AF pointer motion, leave and release on both the Cairo drawing and optional GL area, not just the enclosing event box. Keep the existing frequency transform and fullscreen mapping; ignore parent-to-child crossing as a leave.
