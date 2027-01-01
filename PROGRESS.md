@@ -4,6 +4,13 @@
 
 This is the **living cross-project backlog**, reconstructed from RustyRig conversations, implementation handoffs, release notes, and repository spot checks spanning March 2025–December 2026, with some gaps in retrieved conversations (especially early 2026). It is **not a claim that every historical conversation or commit was recovered**. Where completion was only reported in a prior discussion, mark it *implemented / verify* rather than *verified*. Keep detailed subsystem engineering logs in their source repos; update this summary when working on them.
 
+## 2026-12-31 AF cursor readout, classic Panels menu and Layers usability (SOURCE FIX / VERIFY)
+
+- `rustyrig-client/v1.2.1-pre` `2c1c9466`: wire AF pointer motion, leave and release on both the Cairo drawing and optional GL area, not just the enclosing event box. Keep the existing frequency transform and fullscreen mapping; ignore parent-to-child crossing as a leave.
+- `5144698c`, `14d13fca0`: `ui.new-panel-menu` boolean defaults false; restore native four-square menu, keep the experimental expander popover opt-in, share current callbacks and preserve originating page for visibility actions and the bulk chooser.
+- `85d26e2a`: map Layers sidebar puts per-layer settings and source status in collapsed Options, wraps toggle names and respects explicit hide across show-all. Reset stale SatNOGS status widget pointer on rebuilding. User complaint did not identify a precise Layers failure, so these are usability changes rather than a confirmed runtime diagnosis.
+- **VERIFY:** user build/GTK smoke test; AF hover/drag and leave on Cairo, GL and fullscreen, both menu modes and bulk visibility, map layer checkboxes, Options, search, drag order and hide/show. No assistant builds, tests or CI; no promotion to main.
+
 ## 2026-12-31 per-view AF/RF waterfall exaggeration (IMPLEMENTED / VERIFY)
 - Tester reported Exaggeration slider could not move. Initial GtkScale was embedded directly inside GtkMenuItem; GtkMenuShell consumes input grabs. `rustyrig-client/v1.2.1-pre` `5ac74b8c`, `47b49f1f`: replace with normal Exaggeration… menu action; open native GTK slider dialog from a deferred idle callback *after* menu releases grab, preserve 1–5× live redraw/save for AF/RF. `45b3a5a0`: update source regression checks. **Await user smoke test**, no assistant builds/CI.
 
