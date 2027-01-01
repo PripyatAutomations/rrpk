@@ -4,6 +4,11 @@
 
 This is the **living cross-project backlog**, reconstructed from RustyRig conversations, implementation handoffs, release notes, and repository spot checks spanning March 2025–December 2026, with some gaps in retrieved conversations (especially early 2026). It is **not a claim that every historical conversation or commit was recovered**. Where completion was only reported in a prior discussion, mark it *implemented / verify* rather than *verified*. Keep detailed subsystem engineering logs in their source repos; update this summary when working on them.
 
+## TUI recovery and patchbay telemetry (SOURCE IMPLEMENTED / VERIFY)
+
+- PB-10 / F09 / F11: `rustyrig-client/v1.2.1-pre` `2373049f` resolves registered TUI conversation owners without stale cptr fallback; local SDR remains special, workspace and server-status views cannot become chat targets. `aeff529c` enables existing Config and log workspace navigation and validates /win input. `2a8c4a5a` resolves friendly room and owner state in top line, avoids IRC VFO display. Existing empty prompt callback already produces `> ` with renderer; duplicate status rows still require live inspection. `eb90b13e` pins plain chat sends to the authenticated connection.
+- PB-09 / F08: `9b3574f3` exposes existing snapshot PCM input/output frame counts (including zero, unknown as dash), sample rate, queue ms, dropped frames and starvation events in TUI graph inspector and list. This is presentation of existing telemetry, not universal new instrumentation. Remaining: identify uninstrumented nodes, CV SELECT widgets and module recovery, TUI Admin and remote graph parity. Verify mixed IRC/native tabs, offline owner, server notice, Config/log navigation, local SDR, compact terminal dimensions, counters vs GTK. No assistant build/tests/CI or promotion.
+
 ## 2026-12-31 Patchbay build generation overflow (SOURCE FIX / VERIFY)
 
 - User build reached +r100 and Debian packaging rejected revisions >99. `librustyrig-patchbay/v1.2.1-pre` `683b85b2`, `1ae73565`, `4f2949e4`, `b6206bee` expand generation suffix to six fixed digits (1–999999), including standalone default/docs. Loader uses numeric uint64_t generations; Debian install wildcard unaffected. Verify next package build, install and live module reload. Existing same-date revision reuse remains disallowed by allocation policy. No builds or CI run.
