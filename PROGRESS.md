@@ -4,6 +4,10 @@
 
 This is the **living cross-project backlog**, reconstructed from RustyRig conversations, implementation handoffs, release notes, and repository spot checks spanning March 2025–December 2026, with some gaps in retrieved conversations (especially early 2026). It is **not a claim that every historical conversation or commit was recovered**. Where completion was only reported in a prior discussion, mark it *implemented / verify* rather than *verified*. Keep detailed subsystem engineering logs in their source repos; update this summary when working on them.
 
+## TUI routing selection and exit confirmation (SOURCE IMPLEMENTED / VERIFY)
+
+- PB-10 / UI-02: `rustyrig-client/v1.2.1-pre` `3df92359` retains selected routing-list block by stable ID across live snapshot/PCM telemetry list rebuilds. `138a9ea6`, `06c907f8`, `a8c9d1d7`, `cb82d6ca` reuse existing Ctrl+C exit-confirm modal for unforced `/quit`, copy reason for asynchronous dialog lifetime, submit normal server quit only after confirmation, preserve forced quit. Remove NYI immediate-exit stub. Verify cancel/confirm/force, custom reason, active telemetry selection and window navigation. No build/test/CI or promotion. Remote Admin and Remote Trunk PCM execution remain open.
+
 ## Satellite track count and world wrapping (SOURCE FIX / VERIFY)
 
 - User reports three current ISS tracks. `rustyrig-client/v1.2.1-pre` `4052b0b3` replaces three solid and three dashed orbital periods with one centered current orbit (-0.5P..+0.5P) and one subsequent dashed orbit (+0.5P..+1.5P) for fast-orbit satellites; samples exact endpoints, renders satellite layer once rather than inside base-world tile loop, unwraps horizon ring. `538a84f5` normalizes live ISS fallback marker and unwraps fallback horizon ring. Receiver-specific AOS/LOS prediction unchanged; slow-orbit track behavior retained. Verify ISS tracks, seam/pan/zoom, ring, fallback and other visible satellites. No build/CI or promotion.
