@@ -13,11 +13,6 @@ cd "$(dirname "$0")/.."
 rrpk_report_begin 'DEBIAN BUILD'
 rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$status"; }
 rrpk_config_require_buildable || exit $?
-# Never use a leftover historical checkout, even on direct or no-update builds.
-if [[ -e src/rustyrig-fw || -L src/rustyrig-fw ]]; then
-    . scripts/source-git-safety.sh
-    rrpk_quarantine_retired_source || exit $?
-fi
 # Stop before touching dpkg or build manifests if rrpk upgrades itself.
 if [[ ${RRPK_SOURCES_UPDATED:-0} != 1 ]]; then
     ./scripts/update-all.sh "$@" || { status=$?; trap - EXIT; exit "$status"; }

@@ -1,35 +1,8 @@
 #!/usr/bin/env bash
 # Clone, ignore rules, dirty-tree preflight and remote branch helpers.
-# Retired checkout is never a source input. Preserve every byte (including
-# local changes, ignored build artifacts and .git) outside the source tree.
-rrpk_quarantine_retired_source() {
-    local root=${1:-$PWD} src quarantine dest
-    src="$root/src/rustyrig-fw"
-    [[ -e "$src" || -L "$src" ]] || return 0
-    quarantine="$root/.rrpk-retired"
-    if [[ -L "$quarantine" ]]; then
-        printf 'Refusing symlink quarantine directory: %s\n' "$quarantine" >&2
-        return 1
-    fi
-    # Linked worktrees/submodule checkouts have external Git metadata.
-    # Never relocate them behind Git's back.
-    if [[ ! -L "$src" && -f "$src/.git" ]]; then
-        printf 'Retired linked checkout %s: move it outside src/ with Git first.\n' "$src" >&2
-        return 1
-    fi
-    mkdir -p -- "$quarantine" || return
-    dest=$(mktemp -d "$quarantine/rustyrig-fw.XXXXXXXX") || return
-    if ! mv -- "$src" "$dest/rustyrig-fw"; then
-        printf 'Unable to quarantine %s; inspect %s before retrying.\n' "$src" "$dest" >&2
-        return 1
-    fi
-    [[ ! -e "$src" && ! -L "$src" ]] || return 1
-    printf '[RETIRED ] Preserved legacy checkout outside src/: %s/rustyrig-fw\n' "$dest"
-}
-
 rrpk_clone_source() {
     local module=$1 dir="src/$1"
-    [[ $module != rustyrig-fw ]] || { rrpk_ref_error "rustyrig-fw is retired; use the split repositories"; return 1; }
+    rrpk_module_ok "$module" || { rrpk_ref_error "Unknown source module: $module"; return 1; }
     if [[ -d "$dir/.git" || -f "$dir/.git" ]]; then
         return 0
     fi

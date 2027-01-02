@@ -62,28 +62,11 @@ reject() {
         exit 1
     fi
 }
-# The historical checkout must not be selected, fetched or lost.
-mkdir -p src/rustyrig-fw/.git
-printf 'uncommitted work\n' > src/rustyrig-fw/local.c
-reject rrpk_module_ok rustyrig-fw
-reject rrpk_clone_source rustyrig-fw
-rrpk_quarantine_retired_source
-[[ ! -e src/rustyrig-fw && ! -L src/rustyrig-fw ]]
-preserved=(.rrpk-retired/rustyrig-fw.*/rustyrig-fw)
-[[ ${#preserved[@]} == 1 && -d "${preserved[0]}/.git" ]]
-[[ $(cat "${preserved[0]}/local.c") == 'uncommitted work' ]]
-rrpk_quarantine_retired_source
-# A dangling symlink must also be moved without following its target.
-ln -s missing-target src/rustyrig-fw
-rrpk_quarantine_retired_source
-[[ ! -L src/rustyrig-fw ]]
-# External Git metadata cannot be moved with plain mv.
-mkdir src/rustyrig-fw
-printf 'gitdir: /external\n' > src/rustyrig-fw/.git
-reject rrpk_quarantine_retired_source
-[[ -f src/rustyrig-fw/.git ]]
-rm src/rustyrig-fw/.git
-rmdir src/rustyrig-fw
+# Unconfigured checkouts are not managed source modules.
+mkdir -p src/unconfigured-repo/.git
+printf 'local work\n' > src/unconfigured-repo/local.c
+reject rrpk_module_ok unconfigured-repo
+reject rrpk_clone_source unconfigured-repo
 original=$(sha librustyaxe)
 rrpk_scope_parse -b semantic-actions -j8
 [[ $RRPK_BUILD_JOBS == 8 && $RRPK_REF_MODE == branch && $RRPK_REF_VALUE == semantic-actions ]]
@@ -91,6 +74,7 @@ reject rrpk_scope_parse -b semantic-actions -t v1
 reject rrpk_scope_parse -b
 reject rrpk_scope_parse --tag=
 select_refs -b semantic-actions
+[[ $(cat src/unconfigured-repo/local.c) == 'local work' ]]
 [[ $(branch librustyaxe) == semantic-actions && $(branch rustyrig-rrserver) == semantic-actions ]]
 [[ $(branch librrprotocol) == master && $(sha librustyaxe) != "$original" ]]
 [[ -f .rrpk-build-state/librrprotocol.pending ]]

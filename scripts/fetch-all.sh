@@ -9,7 +9,6 @@ cd "$(dirname "$0")/.."
 rrpk_report_begin "SOURCE FETCH"
 rrpk_scope_parse "$@" || { status=$?; [[ $status == 10 ]] && exit 0; exit "$status"; }
 
-rrpk_quarantine_retired_source || exit $?
 mkdir -p cross deb src
 if [[ -n $RRPK_REF_MODE ]]; then
    rrpk_select_refs
@@ -17,7 +16,7 @@ if [[ -n $RRPK_REF_MODE ]]; then
 fi
 
 for i in $(rrpk_selected_sources); do
-   [[ $i != rustyrig-fw ]] || { rrpk_ref_error "rustyrig-fw is retired"; exit 1; }
+   rrpk_module_ok "$i" || { rrpk_ref_error "Unknown source module: $i"; exit 1; }
    if [[ -d "src/$i/.git" ]]; then
       rrpk_debian_excludes "src/$i"
       rrpk_note ok CACHED "Already cloned: src/$i"

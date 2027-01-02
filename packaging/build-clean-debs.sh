@@ -11,11 +11,6 @@ cd "$(dirname "$0")/.."
 rrpk_report_begin 'CLEAN DEBIAN BUILD'
 rrpk_scope_parse "$@" || { rc=$?; [[ $rc == 10 ]] && exit 0; exit "$rc"; }
 rrpk_config_require_buildable || exit $?
-# Never use a leftover historical checkout, even on direct or no-update builds.
-if [[ -e src/rustyrig-fw || -L src/rustyrig-fw ]]; then
-    . scripts/source-git-safety.sh
-    rrpk_quarantine_retired_source || exit $?
-fi
 # A normal clean build archives the current checkouts; explicit selection
 # resolves the requested collection before archiving any source.
 if [[ -n $RRPK_REF_MODE ]]; then

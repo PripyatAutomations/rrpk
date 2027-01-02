@@ -19,7 +19,6 @@ rrpk_select_refs() {
         *) rrpk_ref_error "No reference selection requested"; return 1 ;;
     esac
 
-    rrpk_quarantine_retired_source || return
     mkdir -p src
     for module in "${modules[@]}"; do
         rrpk_clone_source "$module" || return

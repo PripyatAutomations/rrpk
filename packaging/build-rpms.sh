@@ -3,11 +3,6 @@
 set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$root"
-# Never use a leftover historical checkout, even on direct or no-update builds.
-if [[ -e src/rustyrig-fw || -L src/rustyrig-fw ]]; then
-    . scripts/source-git-safety.sh
-    rrpk_quarantine_retired_source || exit $?
-fi
 . packaging/build-config.sh
 rrpk_config_load
 [[ -f /etc/fedora-release ]] || {

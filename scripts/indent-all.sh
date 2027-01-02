@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Format tracked, first-party C sources in every rrpk source checkout.
-# Use the maintained client formatter, never the historical monorepo.
+# Use the maintained client formatter.
 set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$root"
@@ -24,11 +24,6 @@ while (($#)); do
 done
 [[ "$mode" != --self-test || -z "$target_file" ]] || { usage >&2; exit 2; }
 
-# Never use a leftover historical checkout, even on direct or no-update builds.
-if [[ -e src/rustyrig-fw || -L src/rustyrig-fw ]]; then
-    . scripts/source-git-safety.sh
-    rrpk_quarantine_retired_source || exit $?
-fi
 format_root="$root/src/rustyrig-client"
 if [[ ! -f "$format_root/.clang-format" ||
       ! -f "$format_root/tools/indent.sh" ]]; then
@@ -65,21 +60,11 @@ discover_repo() {
    [[ ! -v seen["$top"] ]] || return 0
    seen["$top"]=1
    repos+=("$top")
-   local child
-   for child in "$top"/*; do
-      [[ -d "$child" && ! -L "$child" ]] || continue
-      case "${child##*/}" in
-         rustyrig-fw|.rrpk-retired|ext|vendor|third_party|third-party|build|debian|node_modules|snippets|www) continue ;;
-      esac
-      if [[ -e "$child/.git" ]]; then
-         discover_repo "$child"
-      fi
-   done
+
 }
 discover_repo "$root"
 . "$root/.modules"
 for module in $SOURCES $TESTDATA_BUILD; do
-   [[ $module != rustyrig-fw ]] || continue
    discover_repo "$root/src/$module"
 done
 
