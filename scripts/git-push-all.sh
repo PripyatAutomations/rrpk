@@ -36,7 +36,7 @@ while (($#)); do
 done
 
 source ./.modules
-allowed=(librustyaxe librrprotocol callsign-lookup rustyrig-fw)
+allowed=(librustyaxe librustyrig-patchbay librrprotocol callsign-lookup librustyrig rustyrig-rrserver rustyrig-client rustyrig-rrbridge rustyrig-modems)
 validate() {
    local name=$1 dir="$ROOT/src/$1" origin branch expected
    [[ " $BUILD " == *" $name "* ]] || return 1

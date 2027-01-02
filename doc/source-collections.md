@@ -3,12 +3,8 @@
 rrpk itself stays on master. The toolkit selects references in the source
 repositories under src/, not in rrpk.
 
-`rustyrig-fw` is retired and must never appear in a source collection or
-be built, linked, fetched or edited. If an old checkout remains under
-`src/rustyrig-fw`, source selection and builds move it to an ignored,
-unique `.rrpk-retired/rustyrig-fw.*/rustyrig-fw` directory, preserving all
-local changes and Git history. Linked Git worktrees require manual relocation
-before continuing. No source files are deleted by this migration.
+Only repositories declared in `.modules` are managed by rrpk. Other
+local checkouts are outside the toolkit's source set.
 
 ## Quick start
 

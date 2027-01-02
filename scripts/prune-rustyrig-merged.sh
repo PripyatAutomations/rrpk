@@ -60,7 +60,6 @@ printf '%-39s %-62s %-13s\n' REPOSITORY BRANCH STATUS
 # from the Dec 4 audit. Never expand it to REVIEW or PROTECTED entries.
 while IFS=$'\t' read -r repo branch; do
   [[ -n $repo && -n $branch ]] || continue
-  [[ $repo != PripyatAutomations/rustyrig-fw ]] || continue # Preserve historical refs.
   [[ -z $repo_filter || $repo == "$repo_filter" ]] || continue
   if $apply && ((deleted>=limit)); then
     echo "Reached --limit=$limit; rerun this script to process the next batch."
