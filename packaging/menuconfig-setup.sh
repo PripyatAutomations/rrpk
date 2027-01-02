@@ -76,6 +76,7 @@ setup_summary() {
         ((RRPK_CFG_SERVER_HAMLIB)) && echo '  Server: Hamlib'
         ((RRPK_CFG_SERVER_GPSD)) && echo '  Server: GPSD'
         ((RRPK_CFG_SERVER_GPIO)) && echo '  Server: GPIO'
+        ((RRPK_CFG_SERVER_SBITX)) && echo '  Server: native sBitx (DE / V2+, experimental RX; TX gated)'
         ((RRPK_CFG_SERVER_RTLSDR)) && echo '  Server: RTL-SDR'
     fi
     if ((RRPK_CFG_CLIENT)); then
