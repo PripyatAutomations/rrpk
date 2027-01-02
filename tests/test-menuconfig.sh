@@ -43,6 +43,19 @@ rrpk_config_load
 [[ $RRPK_CFG_LV2DSP == 1 ]]
 grep -Fq 'LV2DSP "Native LV2 DSP subprocess' packaging/menuconfig.sh
 grep -Fq 'FWDSP "GStreamer DSP worker' packaging/menuconfig.sh
+# sBitx is a saved OFF-by-default optional rrserver selection, supporting
+# stock DE and V2+ boards (including V3). Selecting it enables GPIO SDKs.
+grep -Fq 'SERVER_SBITX "Native sBitx DE / V2+' packaging/menuconfig.sh
+grep -Fq '((RRPK_CFG_SERVER_SBITX)) && echo' packaging/menuconfig-setup.sh
+rrpk_config_defaults
+[[ $RRPK_CFG_SERVER_SBITX == 0 && $RRPK_CFG_SERVER_GPIO == 0 ]]
+RRPK_CFG_SERVER_SBITX=1
+[[ " $(rrpk_config_profiles rustyrig-rrserver) " == *' pkg.rustyrig.sbitx '* ]]
+[[ " $(rrpk_config_profiles rustyrig-rrserver) " == *' pkg.rustyrig.gpio '* ]]
+RRPK_CFG_SERVER_SBITX=0
+[[ " $(rrpk_config_profiles rustyrig-rrserver) " != *' pkg.rustyrig.sbitx '* ]]
+[[ " $(rrpk_config_profiles rustyrig-rrserver) " == *' pkg.rustyrig.no-gpio '* ]]
+
 grep -Fq 'whiptail is optional. Continuing with plain-text configuration.' packaging/menuconfig.sh
 ! grep -Fq 'apt-get install -y --no-install-recommends whiptail' packaging/menuconfig.sh
 ! grep -Fq 'brew install newt' packaging/menuconfig.sh
