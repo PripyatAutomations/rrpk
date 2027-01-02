@@ -170,10 +170,12 @@ if ((RRPK_CFG_SERVER)); then
         SERVER_GPSD "GPSD provider" "$(flag SERVER_GPSD)" \
         SERVER_UDEV "USB/ALSA hotplug provider (optional libudev)" "$(flag SERVER_UDEV)" \
         SERVER_GPIO "GPIO v2 provider (requires libgpiod >= 2)" "$(flag SERVER_GPIO)" \
-        SERVER_SBITX "Native sBitx v3 (ALSA codec, GPIO; experimental RX)" "$(flag SERVER_SBITX)" \
+        SERVER_SBITX "Native sBitx DE / V2+ (experimental RX; GPIO)" "$(flag SERVER_SBITX)" \
         SERVER_RTLSDR "RTL-SDR worker in optional bridge package" "$(flag SERVER_RTLSDR)" \
         SERVER_HTTP "Server catalog fetch and optional mesh enrollment" "$(flag SERVER_HTTP)" || exit $?
     menu_apply "$(< "$menu_choices")" SERVER_HAMLIB SERVER_GPSD SERVER_UDEV SERVER_GPIO SERVER_SBITX SERVER_RTLSDR SERVER_HTTP
+    # An sBitx selection requires the optional GPIO provider. Do not
+    # silently deselect a dependency that the selected backend needs.
     if ((RRPK_CFG_SERVER_SBITX)); then RRPK_CFG_SERVER_GPIO=1; fi
 fi
 if ((RRPK_CFG_CLIENT)); then
