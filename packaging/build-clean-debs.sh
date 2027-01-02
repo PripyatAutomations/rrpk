@@ -11,6 +11,11 @@ cd "$(dirname "$0")/.."
 rrpk_report_begin 'CLEAN DEBIAN BUILD'
 rrpk_scope_parse "$@" || { rc=$?; [[ $rc == 10 ]] && exit 0; exit "$rc"; }
 rrpk_config_require_buildable || exit $?
+# Never use a leftover historical checkout, even on direct or no-update builds.
+if [[ -e src/rustyrig-fw || -L src/rustyrig-fw ]]; then
+    . scripts/source-git-safety.sh
+    rrpk_quarantine_retired_source || exit $?
+fi
 # A normal clean build archives the current checkouts; explicit selection
 # resolves the requested collection before archiving any source.
 if [[ -n $RRPK_REF_MODE ]]; then
@@ -45,11 +50,6 @@ if (( EUID == 0 )); then root=(); else root=(sudo); fi
 # For reproducible dependency testing, a fresh APT index per run.
 rm -f "$repo"/Packages "$repo"/Packages.gz
 find "$repo" -maxdepth 1 -type f \( -name '*.deb' -o -name '*.udeb' \) -delete
-server_profile="${PROFILE:-rrserver}"
-client_profile="${CLIENT_PROFILE:-rrclient}"
-for selected in "$server_profile" "$client_profile"; do
-    [[ $selected =~ ^[a-zA-Z0-9_-]+$ ]] || { echo "Invalid JSON profile name: $selected" >&2; exit 2; }
-done
 debopts="-j$jobs"
 mapfile -t modules < <(rrpk_selected_build_modules)
 while IFS= read -r m; do
@@ -70,31 +70,6 @@ for m in "${modules[@]}"; do
     mkdir -p "$work/$m"
     # A committed source snapshot prevents packaging developer build artifacts.
     git -C "$source_dir" archive HEAD | tar -x -C "$work/$m"
-    if [[ "$m" == rustyrig-fw ]]; then
-        for selected in "$server_profile" "$client_profile"; do
-            [[ -f "$work/$m/config/$selected.config.json" ]] || {
-                echo "Missing config/$selected.config.json" >&2; exit 1;
-            }
-        done
-        # Set the normal make defaults in the temporary source only; the
-        # original checkout is never rewritten by packaging.
-        sed -i "s/^PROFILE ?= rrserver$/PROFILE ?= $server_profile/; s/^CLIENT_PROFILE ?= rrclient$/CLIENT_PROFILE ?= $client_profile/" "$work/$m/debian/rules"
-        # Native source packages must contain their pinned MIT-licensed FT8
-        # dependency. pbuilder must not fetch a submodule from the network.
-        sub="$source_dir/ext/ft8_lib"
-        [[ -f "$sub/Makefile" && -d "$sub/.git" || -f "$sub/Makefile" && -f "$sub/.git" ]] || {
-            echo "Initialize the FT8 submodule: git -C $source_dir submodule update --init ext/ft8_lib" >&2
-            exit 1
-        }
-        pinned=$(git -C "$source_dir" rev-parse HEAD:ext/ft8_lib)
-        checked_out=$(git -C "$sub" rev-parse HEAD)
-        [[ "$pinned" == "$checked_out" ]] || {
-            echo "FT8 checkout is not at pinned commit $pinned (found $checked_out)" >&2
-            exit 1
-        }
-        mkdir -p "$work/$m/ext/ft8_lib"
-        git -C "$sub" archive HEAD | tar -x -C "$work/$m/ext/ft8_lib"
-    fi
     # Do not inadvertently package stale objects or user secrets.
     (
         cd "$work/$m"

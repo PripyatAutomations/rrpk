@@ -34,3 +34,6 @@ __pycache__/
 
 # Local menuconfig selections (never commit host-specific build choices).
 /.rrpk-build.conf
+
+# Preserved historical checkouts; never source inputs.
+/.rrpk-retired/

@@ -4,6 +4,7 @@ set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$root"
 module=${1:?Usage: ci-pin-source.sh REPO}
+[[ $module != rustyrig-fw ]] || { echo "rustyrig-fw is retired" >&2; exit 2; }
 collection=${RRPK_RELEASE_COLLECTION:?RRPK_RELEASE_COLLECTION required}
 [[ $module =~ ^[a-zA-Z0-9_-]+$ && $collection =~ ^[a-zA-Z0-9._-]+$ ]] || exit 2
 file="collections/$collection.refs"

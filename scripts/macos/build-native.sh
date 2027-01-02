@@ -12,6 +12,13 @@ case "$mode" in client|server|both) ;; *) echo "Usage: $0 [client|server|both]" 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 work=${RRPK_MACOS_WORK:-"$root/build/macos"}
 src=${RRPK_MACOS_SOURCE_DIR:-"$work/src"}
+. "$root/scripts/source-git-safety.sh"
+rrpk_quarantine_retired_source "$root" || exit $?
+# Native staging may use a separate source directory; refuse an old checkout there.
+if [[ -e "$src/rustyrig-fw" || -L "$src/rustyrig-fw" ]]; then
+    echo "Retired rustyrig-fw checkout in $src; move it outside the source tree." >&2
+    exit 1
+fi
 prefix="$work/prefix"
 jobs=${RRPK_MACOS_JOBS:-2}
 [[ "$jobs" =~ ^[0-9]+$ ]] && ((jobs>=1 && jobs<=64)) || { echo "Invalid RRPK_MACOS_JOBS: $jobs" >&2; exit 2; }

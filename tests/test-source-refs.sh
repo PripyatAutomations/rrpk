@@ -25,13 +25,13 @@ cp "$root/scripts/source-refs.sh" "$root/scripts/source-collection-defs.sh" \
    "$root/scripts/source-git-safety.sh" "$root/scripts/source-sync.sh" \
    "$root/scripts/collections.sh" "$tmp/work/scripts/"
 cat > "$tmp/work/.modules" <<'EOF'
-BUILD="librustyaxe rustyrig-fw librrprotocol"
+BUILD="librustyaxe rustyrig-rrserver librrprotocol"
 OPTIONAL_BUILD=""
 TESTDATA_BUILD=""
 SOURCES="$BUILD"
 rrpk_selected_sources() { printf '%s\n' "$SOURCES"; }
 EOF
-for module in librustyaxe rustyrig-fw librrprotocol; do
+for module in librustyaxe rustyrig-rrserver librrprotocol; do
     default=main
     [[ $module != librrprotocol ]] || default=master
     git init -q -b "$default" "$tmp/$module"
@@ -62,6 +62,28 @@ reject() {
         exit 1
     fi
 }
+# The historical checkout must not be selected, fetched or lost.
+mkdir -p src/rustyrig-fw/.git
+printf 'uncommitted work\n' > src/rustyrig-fw/local.c
+reject rrpk_module_ok rustyrig-fw
+reject rrpk_clone_source rustyrig-fw
+rrpk_quarantine_retired_source
+[[ ! -e src/rustyrig-fw && ! -L src/rustyrig-fw ]]
+preserved=(.rrpk-retired/rustyrig-fw.*/rustyrig-fw)
+[[ ${#preserved[@]} == 1 && -d "${preserved[0]}/.git" ]]
+[[ $(cat "${preserved[0]}/local.c") == 'uncommitted work' ]]
+rrpk_quarantine_retired_source
+# A dangling symlink must also be moved without following its target.
+ln -s missing-target src/rustyrig-fw
+rrpk_quarantine_retired_source
+[[ ! -L src/rustyrig-fw ]]
+# External Git metadata cannot be moved with plain mv.
+mkdir src/rustyrig-fw
+printf 'gitdir: /external\n' > src/rustyrig-fw/.git
+reject rrpk_quarantine_retired_source
+[[ -f src/rustyrig-fw/.git ]]
+rm src/rustyrig-fw/.git
+rmdir src/rustyrig-fw
 original=$(sha librustyaxe)
 rrpk_scope_parse -b semantic-actions -j8
 [[ $RRPK_BUILD_JOBS == 8 && $RRPK_REF_MODE == branch && $RRPK_REF_VALUE == semantic-actions ]]
@@ -69,7 +91,7 @@ reject rrpk_scope_parse -b semantic-actions -t v1
 reject rrpk_scope_parse -b
 reject rrpk_scope_parse --tag=
 select_refs -b semantic-actions
-[[ $(branch librustyaxe) == semantic-actions && $(branch rustyrig-fw) == semantic-actions ]]
+[[ $(branch librustyaxe) == semantic-actions && $(branch rustyrig-rrserver) == semantic-actions ]]
 [[ $(branch librrprotocol) == master && $(sha librustyaxe) != "$original" ]]
 [[ -f .rrpk-build-state/librrprotocol.pending ]]
 [[ $(git -C src/librustyaxe rev-parse --abbrev-ref '@{upstream}') == origin/semantic-actions ]]
@@ -80,31 +102,31 @@ select_refs -b semantic-actions
 feature=$(sha librustyaxe)
 # Explicit mixed refs and exact snapshot management.
 bash scripts/collections.sh set mixed librustyaxe branch semantic-actions
-bash scripts/collections.sh set mixed rustyrig-fw tag v1
+bash scripts/collections.sh set mixed rustyrig-rrserver tag v1
 bash scripts/collections.sh set mixed librrprotocol default
 select_refs -c mixed
-[[ $(sha librustyaxe) == "$feature" && -z $(branch rustyrig-fw) ]]
-[[ $(sha rustyrig-fw) == "$(git -C "$tmp/rustyrig-fw" rev-parse v1)" ]]
+[[ $(sha librustyaxe) == "$feature" && -z $(branch rustyrig-rrserver) ]]
+[[ $(sha rustyrig-rrserver) == "$(git -C "$tmp/rustyrig-rrserver" rev-parse v1)" ]]
 bash scripts/collections.sh save pinned
 bash scripts/collections.sh list
 bash scripts/collections.sh show pinned
 bash scripts/collections.sh status
 select_refs --default-refs
-[[ $(branch librustyaxe) == main && $(branch rustyrig-fw) == main ]]
+[[ $(branch librustyaxe) == main && $(branch rustyrig-rrserver) == main ]]
 select_refs -c pinned
 [[ -z $(branch librustyaxe) && $(sha librustyaxe) == "$feature" ]]
 # A moving dev collection must advance with upstream main/master, even if
 # source checkouts currently point at an old tag or staging branch.
 cat > collections/dev.refs <<'EOF'
 librustyaxe default -
-rustyrig-fw default -
+rustyrig-rrserver default -
 librrprotocol default -
 EOF
 # Old user-local dev pins must not override the canonical moving alias.
 printf 'librustyaxe commit %s\n' "$original" > .rrpk-collections/dev.refs
 [[ $(rrpk_collection_file dev) == collections/dev.refs ]]
 select_refs -c dev
-[[ $(branch librustyaxe) == main && $(branch rustyrig-fw) == main ]]
+[[ $(branch librustyaxe) == main && $(branch rustyrig-rrserver) == main ]]
 [[ $(branch librrprotocol) == master ]]
 rm -f .rrpk-build-state/*.pending
 git -C "$tmp/librustyaxe" switch -q main
@@ -123,53 +145,53 @@ for module in $BUILD; do
 done
 # Generated packaging files must not prevent switching even when an old
 # branch has no .gitignore. User exclusions must survive repeated selection.
-mkdir -p src/rustyrig-fw/debian/rustyrig-server/DEBIAN \
-         src/rustyrig-fw/debian/.debhelper src/rustyrig-fw/.pc
-touch src/rustyrig-fw/debian/rustyrig-server/DEBIAN/control \
-      src/rustyrig-fw/debian/.debhelper/generated \
-      src/rustyrig-fw/debian/files src/rustyrig-fw/debian/files.new \
-      src/rustyrig-fw/debian/rustyrig-server.substvars \
-      src/rustyrig-fw/debian/rustyrig-server.postinst.debhelper \
-      src/rustyrig-fw/.pc/applied-patches src/rustyrig-fw/test.deb
-printf '\n/local-user-file\n' >> src/rustyrig-fw/.git/info/exclude
-touch src/rustyrig-fw/local-user-file
+mkdir -p src/rustyrig-rrserver/debian/rustyrig-server/DEBIAN \
+         src/rustyrig-rrserver/debian/.debhelper src/rustyrig-rrserver/.pc
+touch src/rustyrig-rrserver/debian/rustyrig-server/DEBIAN/control \
+      src/rustyrig-rrserver/debian/.debhelper/generated \
+      src/rustyrig-rrserver/debian/files src/rustyrig-rrserver/debian/files.new \
+      src/rustyrig-rrserver/debian/rustyrig-server.substvars \
+      src/rustyrig-rrserver/debian/rustyrig-server.postinst.debhelper \
+      src/rustyrig-rrserver/.pc/applied-patches src/rustyrig-rrserver/test.deb
+printf '\n/local-user-file\n' >> src/rustyrig-rrserver/.git/info/exclude
+touch src/rustyrig-rrserver/local-user-file
 select_refs --default-refs
-[[ -z $(git -C src/rustyrig-fw status --porcelain) ]]
-[[ -f src/rustyrig-fw/debian/rustyrig-server/DEBIAN/control ]]
-before_exclude=$(git -C src/rustyrig-fw hash-object .git/info/exclude)
+[[ -z $(git -C src/rustyrig-rrserver status --porcelain) ]]
+[[ -f src/rustyrig-rrserver/debian/rustyrig-server/DEBIAN/control ]]
+before_exclude=$(git -C src/rustyrig-rrserver hash-object .git/info/exclude)
 select_refs -t v1
-[[ $(git -C src/rustyrig-fw hash-object .git/info/exclude) == "$before_exclude" ]]
+[[ $(git -C src/rustyrig-rrserver hash-object .git/info/exclude) == "$before_exclude" ]]
 # Source packaging metadata is not an artifact.
-touch src/rustyrig-fw/debian/rustyrig-server.install
+touch src/rustyrig-rrserver/debian/rustyrig-server.install
 reject select_refs --default-refs
-rm src/rustyrig-fw/debian/rustyrig-server.install
+rm src/rustyrig-rrserver/debian/rustyrig-server.install
 # Even a tracked file matching an artifact pattern must block switching.
-git -C src/rustyrig-fw add -f debian/files
-printf 'tracked edit\n' > src/rustyrig-fw/debian/files
+git -C src/rustyrig-rrserver add -f debian/files
+printf 'tracked edit\n' > src/rustyrig-rrserver/debian/files
 reject select_refs --default-refs
-git -C src/rustyrig-fw reset -q HEAD -- debian/files
+git -C src/rustyrig-rrserver reset -q HEAD -- debian/files
 
 # Failure must occur before changing any existing HEAD.
 before=$(sha librustyaxe)
-touch src/rustyrig-fw/untracked
+touch src/rustyrig-rrserver/untracked
 reject select_refs --default-refs
 [[ $(sha librustyaxe) == "$before" && -z $(branch librustyaxe) ]]
-rm src/rustyrig-fw/untracked
+rm src/rustyrig-rrserver/untracked
 reject select_refs -b nonexistent
 [[ $(sha librustyaxe) == "$before" ]]
 reject select_refs -t nonexistent
 [[ $(sha librustyaxe) == "$before" ]]
-bash scripts/collections.sh set missing rustyrig-fw branch nonexistent
+bash scripts/collections.sh set missing rustyrig-rrserver branch nonexistent
 reject select_refs -c missing
 [[ $(sha librustyaxe) == "$before" ]]
 # No reset of an unpushed branch, even if it is not currently checked out.
 select_refs --default-refs
-git -C src/rustyrig-fw commit -q --allow-empty -m local-only
-local_tip=$(sha rustyrig-fw)
-git -C src/rustyrig-fw switch -q semantic-actions
+git -C src/rustyrig-rrserver commit -q --allow-empty -m local-only
+local_tip=$(sha rustyrig-rrserver)
+git -C src/rustyrig-rrserver switch -q semantic-actions
 reject select_refs --default-refs
-[[ $(git -C src/rustyrig-fw rev-parse main) == "$local_tip" ]]
-[[ $(branch rustyrig-fw) == semantic-actions ]]
+[[ $(git -C src/rustyrig-rrserver rev-parse main) == "$local_tip" ]]
+[[ $(branch rustyrig-rrserver) == semantic-actions ]]
 bash scripts/collections.sh delete pinned
 [[ ! -e .rrpk-collections/pinned.refs ]]
 # A historical librustyrig revision need not know the FWDSP worker yet.

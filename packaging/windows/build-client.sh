@@ -4,6 +4,11 @@ set -euo pipefail
 [[ ${MSYSTEM:-} == UCRT64 ]] || { echo 'ERROR: use MSYS2 UCRT64' >&2; exit 2; }
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "$root"
+# Never use a leftover historical checkout, even on direct or no-update builds.
+if [[ -e src/rustyrig-fw || -L src/rustyrig-fw ]]; then
+    . scripts/source-git-safety.sh
+    rrpk_quarantine_retired_source || exit $?
+fi
 mkdir -p logs/windows src
 export PATH="/ucrt64/bin:$PATH"
 export PKG_CONFIG_PATH="/ucrt64/lib/pkgconfig:/ucrt64/share/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"

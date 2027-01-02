@@ -60,6 +60,7 @@ printf '%-39s %-62s %-13s\n' REPOSITORY BRANCH STATUS
 # from the Dec 4 audit. Never expand it to REVIEW or PROTECTED entries.
 while IFS=$'\t' read -r repo branch; do
   [[ -n $repo && -n $branch ]] || continue
+  [[ $repo != PripyatAutomations/rustyrig-fw ]] || continue # Preserve historical refs.
   [[ -z $repo_filter || $repo == "$repo_filter" ]] || continue
   if $apply && ((deleted>=limit)); then
     echo "Reached --limit=$limit; rerun this script to process the next batch."
@@ -130,89 +131,6 @@ while IFS=$'\t' read -r repo branch; do
     exit 1
   fi
 done <<'RRPK_BRANCHES'
-PripyatAutomations/rustyrig-fw	audit-file-grants-tests-20261119
-PripyatAutomations/rustyrig-fw	auth-argon2id
-PripyatAutomations/rustyrig-fw	chatgpt/gtk-vertical-volume-lock
-PripyatAutomations/rustyrig-fw	diagnostic/gtk-notebook-minimum-width
-PripyatAutomations/rustyrig-fw	feature/chat-edge-panel-docking
-PripyatAutomations/rustyrig-fw	feature/compact-borderless-main-window
-PripyatAutomations/rustyrig-fw	feature/responsive-vfo-size-layouts
-PripyatAutomations/rustyrig-fw	feature/retro-gtk-connecting
-PripyatAutomations/rustyrig-fw	feature/reusable-canvas-annotations
-PripyatAutomations/rustyrig-fw	feature/routing-layout-size-profiles
-PripyatAutomations/rustyrig-fw	feature/tui-widget-views
-PripyatAutomations/rustyrig-fw	fix/bridge-queued-mode-and-gps-snapshot-debug-20261120
-PripyatAutomations/rustyrig-fw	fix/buildlog13-module-and-bridge-regressions-20261119
-PripyatAutomations/rustyrig-fw	fix/buildlog14-selftest-bridge-20261120
-PripyatAutomations/rustyrig-fw	fix/buildlog14-selftest-bridge-dsp-link-20261120
-PripyatAutomations/rustyrig-fw	fix/buildlog15-fixture-ptt-gtk-resources-20261120
-PripyatAutomations/rustyrig-fw	fix/buildlog15-gps-audio-fixtures-20261120
-PripyatAutomations/rustyrig-fw	fix/buildlog15-ptt-audio-link-20261120
-PripyatAutomations/rustyrig-fw	fix/buildlog18-mesh-plaintext-fwdsp-path
-PripyatAutomations/rustyrig-fw	fix/chat-dock-visibility-reflow
-PripyatAutomations/rustyrig-fw	fix/client-isolated-fixtures-20261120
-PripyatAutomations/rustyrig-fw	fix/decouple-zoom-from-window-size
-PripyatAutomations/rustyrig-fw	fix/explorer-min-width-wrap
-PripyatAutomations/rustyrig-fw	fix/files-live-direct-loader-path-20261119
-PripyatAutomations/rustyrig-fw	fix/files-live-private-identity-20261119
-PripyatAutomations/rustyrig-fw	fix/full-suite-fwdsp-fixture-config-20261121
-PripyatAutomations/rustyrig-fw	fix/fwdsp-gst-shutdown-and-test-regressions-20261119
-PripyatAutomations/rustyrig-fw	fix/fwdsp-late-decoder-callback-20261120
-PripyatAutomations/rustyrig-fw	fix/fwdsp-switching-remote-demand-fixture-20261120
-PripyatAutomations/rustyrig-fw	fix/gps-live-isolate-audio-and-ack-order-20261120
-PripyatAutomations/rustyrig-fw	fix/gps-snapshot-wire-trace-20261120
-PripyatAutomations/rustyrig-fw	fix/gtk-min-width-xfce-tiling
-PripyatAutomations/rustyrig-fw	fix/hamlib-db-template-path-and-build-warnings-20261119
-PripyatAutomations/rustyrig-fw	fix/hamlib-module-asan-test-link-20261121
-PripyatAutomations/rustyrig-fw	fix/hamlib-module-harness-isolation-20261119
-PripyatAutomations/rustyrig-fw	fix/hamlib-module-path-and-disconnect-20261120
-PripyatAutomations/rustyrig-fw	fix/literal-newline-build-breakage-20261119
-PripyatAutomations/rustyrig-fw	fix/live-auth-tls-test-regressions-20261119
-PripyatAutomations/rustyrig-fw	fix/mesh-probe-includes-and-live-test-diagnostics-20261119
-PripyatAutomations/rustyrig-fw	fix/mesh-probe-required-ttl-20261120
-PripyatAutomations/rustyrig-fw	fix/mesh-ttl-string-switching-glib-20261120
-PripyatAutomations/rustyrig-fw	fix/modems-upstream-checkout-diagnostics
-PripyatAutomations/rustyrig-fw	fix/native-binframe-v2-live-test-headers-20261120
-PripyatAutomations/rustyrig-fw	fix/native-serial-webcam-live-tests-20261120
-PripyatAutomations/rustyrig-fw	fix/normal-window-xfce-tiling
-PripyatAutomations/rustyrig-fw	fix/profile-driven-modem-source-fetch
-PripyatAutomations/rustyrig-fw	fix/remaining-headless-test-linking-20261120
-PripyatAutomations/rustyrig-fw	fix/routing-draw-toolbar-overflow
-PripyatAutomations/rustyrig-fw	fix/routing-ptt-pin-rendering
-PripyatAutomations/rustyrig-fw	fix/serial-live-unknown-export-20261120
-PripyatAutomations/rustyrig-fw	fix/server-test-profile-paths-20261119
-PripyatAutomations/rustyrig-fw	fix/test-env-and-multirig-harnesses-20261119
-PripyatAutomations/rustyrig-fw	fix/test-live-tls-fixtures-20261119
-PripyatAutomations/rustyrig-fw	fix/test-runner-profile-propagation-20261119
-PripyatAutomations/rustyrig-fw	fix/test-wire-schema-selection-20261119
-PripyatAutomations/rustyrig-fw	fix/vfo-keypad-numeric-entry
-PripyatAutomations/rustyrig-fw	fix/webcam-live-pace-and-fwdsp-diag-20261120
-PripyatAutomations/rustyrig-fw	fix/websdr-configured-receiver-test-20261119
-PripyatAutomations/rustyrig-fw	fix/zoom-touch-recheck-build
-PripyatAutomations/rustyrig-fw	fix-irc-library-link-tests-20261119
-PripyatAutomations/rustyrig-fw	fix-irc-pkgconfig-diagnostic-20261119
-PripyatAutomations/rustyrig-fw	fix-test-ctrl-c-20261118
-PripyatAutomations/rustyrig-fw	librustyui-foundation
-PripyatAutomations/rustyrig-fw	move-pipeline-editor-gtk-20261119
-PripyatAutomations/rustyrig-fw	remove-standalone-rrpipelines-20261119
-PripyatAutomations/rustyrig-fw	security-audit-hardening-20261118
-PripyatAutomations/rustyrig-fw	security-baseline-regressions-20261118
-PripyatAutomations/rustyrig-fw	security-bound-mesh-catalog-sync-20261119
-PripyatAutomations/rustyrig-fw	security-flawfinder-triage-20261118
-PripyatAutomations/rustyrig-fw	security-format-audit-20261118
-PripyatAutomations/rustyrig-fw	security-scanview-triage-20261118
-PripyatAutomations/rustyrig-fw	security-triage-fixes-20261118
-PripyatAutomations/rustyrig-fw	test/fwdsp-switching-spawn-diagnostics-20261120
-PripyatAutomations/rustyrig-fw	test/hamlib-leak-check-before-unload-20261121
-PripyatAutomations/rustyrig-fw	test/hamlib-standalone-leak-baseline-20261121
-PripyatAutomations/rustyrig-fw	test/hamlib-successful-connection-leak-baseline-20261121
-PripyatAutomations/rustyrig-fw	test-harness-repair-20261118
-PripyatAutomations/rustyrig-fw	test-harness-round3-20261118
-PripyatAutomations/rustyrig-fw	test-harness-round4-20261118
-PripyatAutomations/rustyrig-fw	test-harness-round5-20261119
-PripyatAutomations/rustyrig-fw	test-native-files-tls-20261119
-PripyatAutomations/rustyrig-fw	tui-script-picker
-PripyatAutomations/rustyrig-fw	v1.1/frontend-threading
 PripyatAutomations/librustyaxe	feature/tui-widget-views
 PripyatAutomations/librustyaxe	fix-irc-standalone-parent-build-20261119
 PripyatAutomations/librustyaxe	fix-repo-owned-build-paths-20261119

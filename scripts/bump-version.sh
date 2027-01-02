@@ -46,7 +46,7 @@ done
 
 source ./.modules
 source ./packaging/rebuild-state.sh
-allowed=(librustyaxe librrprotocol callsign-lookup rustyrig-fw rustyrig-modems-gpl3)
+allowed=(librustyaxe librustyrig-patchbay librrprotocol callsign-lookup librustyrig rustyrig-rrserver rustyrig-client rustyrig-rrbridge rustyrig-modems rustyrig-modems-gpl3)
 modules=()
 for module in $BUILD $OPTIONAL_BUILD; do
    valid=false

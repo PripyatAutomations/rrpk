@@ -5,7 +5,7 @@
 # are ever deleted by this script.
 set -euo pipefail
 
-REPOS=(PripyatAutomations/rustyrig-fw PripyatAutomations/librustyaxe \
+REPOS=(PripyatAutomations/librustyaxe \
        PripyatAutomations/librrprotocol PripyatAutomations/rustyrig-www)
 APPLY=0 REVIEW=0 YES=0 LIMIT=5 DELAY=75
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/rustyrig-branch-prune"
@@ -54,7 +54,7 @@ done
 if ((${#CUSTOM[@]})); then REPOS=("${CUSTOM[@]}"); fi
 for repo in "${REPOS[@]}"; do
   case "$repo" in
-    PripyatAutomations/rustyrig-fw|PripyatAutomations/librustyaxe|\
+    PripyatAutomations/librustyaxe|\
     PripyatAutomations/librrprotocol|PripyatAutomations/rustyrig-www) ;;
     *) echo "Refusing unexpected repository: $repo" >&2; exit 2;;
   esac

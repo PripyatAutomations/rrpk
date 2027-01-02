@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Format tracked, first-party C sources in every rrpk source checkout.
-# The authoritative clang-format profile and smoke test live in rustyrig-fw.
+# Use the maintained client formatter, never the historical monorepo.
 set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$root"
@@ -24,10 +24,15 @@ while (($#)); do
 done
 [[ "$mode" != --self-test || -z "$target_file" ]] || { usage >&2; exit 2; }
 
-format_root="$root/src/rustyrig-fw"
+# Never use a leftover historical checkout, even on direct or no-update builds.
+if [[ -e src/rustyrig-fw || -L src/rustyrig-fw ]]; then
+    . scripts/source-git-safety.sh
+    rrpk_quarantine_retired_source || exit $?
+fi
+format_root="$root/src/rustyrig-client"
 if [[ ! -f "$format_root/.clang-format" ||
       ! -f "$format_root/tools/indent.sh" ]]; then
-   printf 'Missing rustyrig-fw formatter configuration: %s\n' "$format_root" >&2
+   printf 'Missing rustyrig-client formatter configuration: %s\n' "$format_root" >&2
    printf 'Run ./toolkit fetch (or update) first.\n' >&2
    exit 1
 fi
@@ -48,9 +53,8 @@ style="file:$format_root/.clang-format"
 workdir=$(mktemp -d)
 trap 'rm -rf "$workdir"' EXIT
 
-# Include rrpk itself and every Git checkout under src/. Descend into owned
-# nested repositories (e.g. rustyrig-fw/librustyaxe) without visiting vendor
-# or external trees. Git's own tracked-file list excludes untracked/generated.
+# Include rrpk and only configured first-party source repositories.
+# Git's tracked-file list excludes untracked/generated files.
 declare -A seen=()
 repos=()
 discover_repo() {
@@ -65,7 +69,7 @@ discover_repo() {
    for child in "$top"/*; do
       [[ -d "$child" && ! -L "$child" ]] || continue
       case "${child##*/}" in
-         ext|vendor|third_party|third-party|build|debian|node_modules|snippets|www) continue ;;
+         rustyrig-fw|.rrpk-retired|ext|vendor|third_party|third-party|build|debian|node_modules|snippets|www) continue ;;
       esac
       if [[ -e "$child/.git" ]]; then
          discover_repo "$child"
@@ -73,9 +77,10 @@ discover_repo() {
    done
 }
 discover_repo "$root"
-for dir in "$root"/src/*; do
-   [[ -d "$dir" && ! -L "$dir" ]] || continue
-   discover_repo "$dir"
+. "$root/.modules"
+for module in $SOURCES $TESTDATA_BUILD; do
+   [[ $module != rustyrig-fw ]] || continue
+   discover_repo "$root/src/$module"
 done
 
 total=0

@@ -7,7 +7,7 @@ rrpk_collection_name_ok() {
 }
 
 rrpk_module_ok() {
-    [[ " $SOURCES $TESTDATA_BUILD " == *" $1 "* && -n $1 && $1 != *[[:space:]]* ]]
+    [[ $1 != rustyrig-fw && " $SOURCES $TESTDATA_BUILD " == *" $1 "* && -n $1 && $1 != *[[:space:]]* ]]
 }
 
 rrpk_ref_ok() {
